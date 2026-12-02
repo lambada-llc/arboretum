@@ -1,0 +1,187 @@
+# zlib streams (RFC 1950) and the deflate data inside them (RFC 1951).
+# [compress] writes stored blocks only — a valid stream, not a small one;
+# [decompress] and [inflate] read all three kinds of block.
+
+_byte = List.take 8
+_u16le = \n [_byte n; _byte $ Nat.shr 8 n]
+_u32be = \n List.map (\k _byte $ Nat.shr k n) [24; 16; 8; 0]
+
+# Adler-32: running (a, s) folded mod 65521, packed s<<16 | a. (Shifting 0
+# leaves zeros a Nat does not otherwise have, hence the canonicalize.)
+_adler_step = \p \b Pair.match (\a \s
+  let (Nat.mod (Nat.add a b) 65521) $ \a2
+  Pair.create a2 (Nat.mod (Nat.add s a2) 65521)) p
+adler32 = \bytes Pair.match (\a \s Nat.canonicalize $ Nat.add (Nat.shl 16 s) a)
+  (List.foldl _adler_step (Pair.create 1 0) bytes)
+
+# ── Compressing ──────────────────────────────────────────────────────────────
+# Stored blocks of at most 65535 bytes, the last one marked final: a header
+# byte, then LEN and its ones' complement as little-endian 16-bit fields.
+_store = \final \data List.concat_list
+  [[final]; _u16le (List.length data); _u16le (Nat.sub 65535 $ List.length data); data]
+compress = \data
+  let (List.match [[]] (\_ \_ List.chunk 65535 data) data) $ \blocks
+  let (Nat.pred $ List.length blocks) $ \last
+  List.concat_list
+    [[120; 1]; List.concat_list $ List.mapi (\b \i _store (Bool.match 0 1 $ equal i last) b) blocks;
+     _u32be $ adler32 data]
+
+# ── Reading bits ─────────────────────────────────────────────────────────────
+# Deflate is read as bits, each byte's least significant first — which is also
+# the order of a Nat's bits, so n bits read are the number they spell as they
+# are. The readers are parsers in the sense of the Parser module, over bits.
+_bits = List.concat_map $ \b List.take 8 $ List.concat b $ List.repeat 8 false
+_read = \n \s let (List.take n s) $ \bits
+  Bool.match Parser.fail_result (Parser.return (Nat.canonicalize bits) $ List.drop n s) $ equal n $ List.length bits
+# n results of [p], in order.
+_times = \p fix $ \self \n Bool.match
+  (\n Parser.compose_dep p $ \x Parser.map (△ x) $ self $ Nat.pred n)
+  (\_ Parser.return [])
+  (Nat.is_zero n) n
+
+# ── Huffman codes ────────────────────────────────────────────────────────────
+# A code is a binary tree: a fork for each bit, a stem △ sym where a code word
+# ends, and △ where none leads. Canonical codes (§3.2.2) order their words by
+# length, then symbol — and that is also the order of their leaves from left
+# to right. So [_grow] takes the leaves (△ length symbol) in that order and
+# descends until it reaches the next one's depth. Every recursive call takes
+# the depth it is made at as an argument of its own branch: reduction is
+# eager, and a call that needed nothing but an outer depth would unfold
+# without end.
+_grow = fix $ \self \d \leaves List.match
+  (\_ Pair.create △ [])
+  (\leaf \rest \d Pair.match (\len \sym Bool.match
+      (\d Pair.match (\left \rest1 Pair.match (\right \rest2 Pair.create (△ left right) rest2) $
+            self (Nat.succ d) rest1) $
+          self (Nat.succ d) (△ leaf rest))
+      (\_ Pair.create (△ sym) rest)
+      (equal len d) d) leaf)
+  leaves d
+# The code with the given word length for each symbol 0, 1, …; 0 means unused.
+_code = \lengths
+  let (List.mapi (\len \sym △ len sym) lengths) $ \leaves
+  Pair.fst $ _grow 0 $ List.concat_map
+    (\len List.filter (\leaf equal len $ Pair.fst leaf) leaves)
+    (List.map Nat.succ $ List.range 15)
+_symbol = fix $ \self \code \s triage
+  (\_ Parser.fail_result)
+  (\sym Parser.return sym)
+  (\left \right List.match Parser.fail_result $ \bit self (Bool.match left right bit))
+  code s
+
+_fixed_literals = _code $ List.concat_list [List.repeat 144 8; List.repeat 112 9; List.repeat 24 7; List.repeat 8 8]
+_fixed_distances = _code $ List.repeat 30 5
+
+# ── Copies ───────────────────────────────────────────────────────────────────
+# A length or distance is a base plus that many extra bits (§3.2.5); each base
+# is the one before it plus 2^(the extra bits before it). The last length
+# code, 258, breaks the pattern.
+_bases = fix $ \self \at List.match [] $ \bits \rest △ (△ at bits) $ self (Nat.add at $ Nat.pow2 bits) rest
+_lengths = List.concat
+  (_bases 3 $ List.map (\i Bool.match (Nat.pred $ Nat.div i 4) 0 $ Nat.is_lt i 8) $ List.range 28)
+  [△ 258 0]
+_distances = _bases 1 $ List.map (\i Bool.match (Nat.pred $ Nat.div i 2) 0 $ Nat.is_lt i 2) $ List.range 30
+_value = \table \i Option.match Parser.fail (Pair.match $ \base \bits Parser.map (Nat.add base) $ _read bits) $ List.nth i table
+
+# Output is kept backwards, most recent byte first, which is where a copy
+# reaches back from: the [d] bytes before it, repeated until [len] are made.
+_copy = \len \d \out
+  let (List.reverse $ List.take d out) $ \window
+  List.concat (List.reverse $ List.take len $ List.concat_list $ List.repeat (Nat.succ $ Nat.div len d) window) out
+
+# Literals and copies onto [out] until the end-of-block symbol, 256.
+_codes = \literals \distances fix $ \self \out Parser.compose_dep (_symbol literals) $ \sym Bool.match
+  (Bool.match
+    (Parser.compose_dep (_value _lengths $ Nat.sub sym 257) $ \len
+     Parser.compose_dep (Parser.compose_dep (_symbol distances) $ _value _distances) $ \d
+     self $ _copy len d out)
+    (Parser.return out)
+    (equal sym 256))
+  (self $ △ sym out)
+  (Nat.is_lt sym 256)
+
+# ── Blocks ───────────────────────────────────────────────────────────────────
+# Stored: from the next byte boundary — where the bits left are a multiple of
+# 8 — LEN, its complement, and LEN bytes.
+_stored = \out \s
+  let (List.drop (Nat.mod (List.length s) 8) s) $ \s
+  Parser.compose_dep (_read 16) (\len Parser.compose_dep (_read 16) $ \nlen
+    Bool.match (\_ Parser.fail_result) (Parser.map (\bytes List.concat (List.reverse bytes) out) $ _times (_read 8) len)
+      (equal 65535 $ Nat.add len nlen)) s
+
+# Dynamic: the code-length code, then the lengths of both codes in its terms,
+# where 16 repeats the previous length 3–6 times and 17 and 18 stand for 3–10
+# and 11–138 zeros.
+_order = [16; 17; 18; 0; 8; 7; 9; 6; 10; 5; 11; 4; 12; 3; 13; 2; 14; 1; 15]
+_runs = [△ 16 (△ 2 3); △ 17 (△ 3 3); △ 18 (△ 7 11)]
+_run = \sym \acc Option.match
+  (Parser.return [sym])
+  (Pair.match $ \bits \base Parser.map
+    (\r List.repeat (Nat.add base r) $ Bool.match 0 (List.head_or 0 acc) $ equal sym 16)
+    (_read bits))
+  (List.lookup sym _runs)
+_code_lengths = \code fix $ \self \left \acc Bool.match
+  (\left Parser.compose_dep (_symbol code) $ \sym Parser.compose_dep (_run sym acc) $ \run
+     self (Nat.sub left $ List.length run) (List.concat run acc))
+  (\_ Parser.return $ List.reverse acc)
+  (Nat.is_zero left) left
+_dynamic = \out
+  Parser.compose_dep (_read 5) $ \hlit Parser.compose_dep (_read 5) $ \hdist Parser.compose_dep (_read 4) $ \hclen
+  Parser.compose_dep (_times (_read 3) $ Nat.add 4 hclen) $ \cl
+  let (_code $ List.map (\i List.lookup_or 0 i $ List.zip _order cl) $ List.range 19) $ \clcode
+  let (Nat.add 257 hlit) $ \nlit
+  Parser.compose_dep (_code_lengths clcode (Nat.add nlit $ Nat.succ hdist) []) $ \lengths
+  _codes (_code $ List.take nlit lengths) (_code $ List.drop nlit lengths) out
+
+# Each block: BFINAL, then BTYPE — stored, fixed codes, dynamic codes.
+_blocks = fix $ \self \out Parser.compose_dep (_read 1) $ \final Parser.compose_dep (_read 2) $ \type
+  Parser.compose_dep (List.nth_or Parser.fail type [_stored out; _codes _fixed_literals _fixed_distances out; _dynamic out]) $ \out
+  Bool.match (self out) (Parser.return out) (equal final 1)
+
+# The bytes a deflate stream stands for, or none if it is not one.
+inflate = \bytes Option.map List.reverse $ Parser.value (_blocks []) (_bits bytes)
+
+# A zlib stream: CMF and FLG (deflate, no preset dictionary, a multiple of 31
+# together), deflate data, and the Adler-32 of what it inflates to, big-endian,
+# from the next byte boundary.
+_header = List.match false $ \cmf List.match false $ \flg \_ List.all id
+  [equal 8 $ Nat.canonicalize $ List.take 4 cmf;
+   equal 0 $ Nat.mod (Nat.shr 5 flg) 2;
+   equal 0 $ Nat.mod (Nat.add (Nat.mul 256 cmf) flg) 31]
+_be = List.foldl (\n \b Nat.add (Nat.mul 256 n) b) 0
+decompress = \bytes Parser.match_result Option.none
+  (\out \rest
+    let (List.reverse out) $ \data
+    let (List.drop (Nat.mod (List.length rest) 8) rest) $ \rest
+    Bool.match Option.none (Option.some data) $ Bool.and (_header bytes) $
+      equal (adler32 data) (_be $ List.map Nat.canonicalize $ List.chunk 8 $ List.take 32 rest))
+  (_blocks [] $ _bits $ List.drop 2 bytes)
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+_hex = \s List.map Nat.from_hex $ List.chunk 2 s
+# The example on Wikipedia's page, 0x11E60398:
+_to_string = Nat.to_string
+adler32 "Wikipedia"
+# = 300286872
+
+_to_string = Option.to_source String.to_source
+# Stored blocks, written here:
+decompress $ compress "Hello, LambAda!"
+# = (some "Hello, LambAda!")
+decompress $ compress ""
+# = (some "")
+# Fixed codes, from Python's zlib.compress(b"Hello, Hello, Hello, Hello!", 9):
+# a literal "Hello, " and one copy 20 long, reaching back 7.
+decompress $ _hex "78daf348cdc9c9d751f0c0a414017d2c08d6"
+# = (some "Hello, Hello, Hello, Hello!")
+# Dynamic codes, from zlib.compress of the 168 bytes it says:
+decompress $ _hex "78da3d8d410e83300c04bfb20f403ca0b71efb8c25b8210ac4c83187febe4ea5729dd5ccbe1adc4490b8a76bbffa84d3341b8f0eb6152b9da0097c13741e825a02eb3b4069f981a534dae7d7e8339e7f3b7a116695a868b8760f3c693e6157ada0a378c7626c6993f81e97e7352816a60ad72cc39ef105cb3a3bbf"
+# = (some "In tree calculus, programs and data are the same kind of thing: binary trees. A program can take another program apart, look at its branches, and put it back together. ")
+# A checksum that does not match, and something that is not zlib at all:
+decompress $ _hex "78daf348cdc9c9d751f0c0a414017d2c08d7"
+# = none
+decompress "Hello"
+# = none
+# The deflate data alone, without zlib's header and checksum:
+inflate $ _hex "f348cdc9c9d751f0c0a41401"
+# = (some "Hello, Hello, Hello, Hello!")

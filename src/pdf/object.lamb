@@ -92,11 +92,10 @@ _literal = fix $ \self \depth \acc List.match Parser.fail_result $ \c \rest List
    △ ')' (\d \a Bool.match (self (Nat.pred d) $ △ c a) (Parser.return $ List.reverse a) $ Nat.is_zero d);
    △ '\' (\d \a List.match Parser.fail_result $ \e \r self d (△ (List.lookup_or e e _escapes) a) r)]
   depth acc rest
-# A hex string is pairs of hex digits, white space ignored, a lone last digit
-# followed by an implied 0.
-_hex = Parser.map
-  (\s List.map (\d Nat.from_hex $ List.take 2 $ List.concat d "0") $ List.chunk 2 $ List.filter (compose Bool.not is_space) s)
-  (Parser.take_until $ equal '>')
+# Pairs of hex digits as bytes, white space ignored, a lone last digit
+# followed by an implied 0 — a hex string's body, and ASCIIHexDecode's.
+from_hex = \s List.map (\d Nat.from_hex $ List.take 2 $ List.concat d "0") $ List.chunk 2 $ List.filter (compose Bool.not is_space) s
+_hex = Parser.map from_hex (Parser.take_until $ equal '>')
 
 object = fix $ \self Parser.any_of
   [Parser.map Dict $ Parser.seq_snd (keyword "<<") $

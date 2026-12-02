@@ -1,0 +1,161 @@
+# Stream filters (ISO 32000-1 §7.4): what turns the bytes a stream stores into
+# the data it stands for. [decode doc stream] applies each filter its /Filter
+# names, in order, with its /DecodeParms. Each filter is also a function of
+# its own, and [decoders] has them by name.
+#
+# Not decoded: the image-only filters (DCT, JPX, CCITTFax, JBIG2), Crypt, and
+# predictors on components other than 8 bits wide.
+
+_only = \ok \x Bool.match Option.none (Option.some x) ok
+_is_hex = \c Bool.or (Char.is_digit c) (Nat.in_range 'a' 'f' $ Char.to_lower c)
+_until = \c List.take_while (compose Bool.not $ equal c)
+_unspaced = List.filter (compose Bool.not Pdf.is_space)
+
+# ASCIIHexDecode: hex digits up to >, white space ignored.
+ascii_hex = \bytes
+  let (_unspaced $ _until '>' bytes) $ \digits
+  _only (List.all _is_hex digits) $ Pdf.from_hex digits
+
+# ASCII85Decode: five characters ! to u are four bytes in base 85, z is four
+# zero bytes, and ~ ends the data. A last group of n < 5 characters is padded
+# with u and gives n - 1 bytes.
+_word = \n \v List.take n $ List.map (\k Nat.canonicalize $ List.take 8 $ Nat.shr k v) [24; 16; 8; 0]
+_group = \g _word (Nat.pred $ List.length g) $
+  List.foldl (\v \c Nat.add (Nat.mul 85 v) $ Nat.sub c '!') 0 $ List.take 5 $ List.concat g "uuuu"
+_a85 = fix $ \self List.match [] $ \c \rest Bool.match
+  (\rest List.concat (_group $ List.take 5 $ △ c rest) $ self $ List.drop 4 rest)
+  (\rest List.concat [0; 0; 0; 0] $ self rest)
+  (equal c 'z') rest
+ascii85 = \bytes
+  let (_unspaced $ _until '~' bytes) $ \chars
+  _only (List.all (\c Bool.or (Nat.in_range '!' 'u' c) $ equal c 'z') chars) $ _a85 chars
+
+# RunLengthDecode: a length byte n, then n + 1 bytes to copy (n < 128) or one
+# byte to repeat 257 - n times (n > 128); 128 ends the data.
+run_length = fix $ \self List.match [] $ \n Bool.match
+  (Bool.match
+    (List.match [] $ \b \rest List.concat (List.repeat (Nat.sub 257 n) b) $ self rest)
+    (\_ [])
+    (equal n 128))
+  (\rest List.concat (List.take (Nat.succ n) rest) $ self $ List.drop (Nat.succ n) rest)
+  (Nat.is_lt n 128)
+
+# LZWDecode: codes of 9 to 12 bits, most significant bit first. 256 clears the
+# table and 257 ends the data; every other code but a first one adds an entry,
+# the previous code's bytes and the first of this code's. Codes widen when the
+# table is about to fill — /EarlyChange (default 1) codes before that.
+_msb_bits = List.concat_map $ \b List.reverse $ List.take 8 $ List.concat b $ List.repeat 8 false
+_width = \early \next Nat.add 9 $ List.length $ List.filter (\t Nat.is_lte t $ Nat.add next early) [512; 1024; 2048]
+_entry = \table \c Bool.match (Map.get c table) (Option.some [c]) (Nat.is_lt c 256)
+_lzw = \early fix $ \self \s \table \next \prev
+  let (_width early next) $ \w
+  let (List.take w s) $ \bits
+  let (Nat.canonicalize $ List.reverse bits) $ \code
+  Bool.match
+    (Bool.match
+      (\s
+        let (Option.get_or (List.concat prev $ List.take 1 prev) $ _entry table code) $ \entry
+        List.concat entry $ Bool.match
+          (\s self s (Map.set next (List.concat prev $ List.take 1 entry) table) (Nat.succ next) entry)
+          (\s self s table next entry)
+          (List.is_empty prev) s)
+      (\s self s Map.empty 258 [])
+      (equal code 256))
+    (\_ [])
+    (Bool.or (Nat.is_lt (List.length bits) w) $ equal code 257)
+    (List.drop w s)
+lzw = \early \bytes _lzw early (_msb_bits bytes) Map.empty 258 []
+
+# Predictors, after LZW or Flate: each byte was stored as its difference from
+# a guess made from the byte a pixel ([bpp] bytes) to its left, the one above,
+# and the one above that one's left. /Predictor 2 (TIFF) always guesses left;
+# 10 and up (PNG) put the kind of guess before each row as a byte.
+_paeth = \a \b \c
+  let (Nat.diff b c) $ \pa
+  let (Nat.diff a c) $ \pb
+  let (Nat.diff (Nat.add a b) (Nat.add c c)) $ \pc
+  Bool.match (Bool.match c b $ Nat.is_lte pb pc) a $ Bool.and (Nat.is_lte pa pb) (Nat.is_lte pa pc)
+_guess = \type \a \b \c List.nth_or 0 type [0; a; b; Nat.div (Nat.add a b) 2; _paeth a b c]
+# One row, given the one above.
+_row = \bpp \type \above \row List.reverse $ Pair.fst $ List.foldl
+  (\st \xb Pair.match (\out \ups Pair.match (\x \b
+     let (List.nth_or 0 (Nat.pred bpp) out) $ \a
+     let (List.nth_or 0 (Nat.pred bpp) ups) $ \c
+     Pair.create (△ (Nat.mod (Nat.add x $ _guess type a b c) 256) out) (△ b ups)) xb) st)
+  (Pair.create [] [])
+  (List.zip row above)
+_unpredict = \bpp \width \tagged fix $ \self \above List.match [] $ \h \t
+  let (Bool.match (△ 1 $ △ h t) (△ h t) tagged) $ Pair.match $ \type \data
+  let (_row bpp type above $ List.take width data) $ \row
+  List.concat row $ self row $ List.drop width data
+_parm = \parms \key \default Option.get_or default $ Option.map Int.to_nat $ Option.bind Pdf.as_number $ List.lookup key parms
+predict = \parms
+  let (_parm parms "Predictor" 1) $ \p
+  let (_parm parms "Colors" 1) $ \bpp
+  let (Nat.mul bpp $ _parm parms "Columns" 1) $ \width
+  Bool.match
+    (\bytes _only (equal 8 $ _parm parms "BitsPerComponent" 8) $
+       _unpredict bpp width (Nat.is_lte 10 p) (List.repeat width 0) bytes)
+    Option.some
+    (equal p 1)
+
+# Each filter by name, as a function of its parameter dictionary and the bytes.
+decoders = [
+  △ "ASCIIHexDecode" (\_ ascii_hex);
+  △ "ASCII85Decode" (\_ ascii85);
+  △ "RunLengthDecode" (\_ \bytes Option.some $ run_length bytes);
+  △ "LZWDecode" (\parms \bytes predict parms $ lzw (_parm parms "EarlyChange" 1) bytes);
+  △ "FlateDecode" (\parms \bytes Option.bind (predict parms) $ Zlib.decompress bytes)]
+
+# /Filter and /DecodeParms each hold one entry, or an array of them.
+_entries = \doc \key \stream Option.match [] (\o List.map (Pdf.resolve doc) $ Option.get_or [o] $ Pdf.as_array o) $
+  Pdf.follow doc key stream
+_apply = \data Pair.match $ \filter \parms Option.bind
+  (\name Option.bind (\f Option.bind (f $ Option.get_or [] $ Pdf.as_dict parms) data) $ List.lookup name decoders)
+  (Pdf.as_name filter)
+decode = \doc \stream
+  let (_entries doc "DecodeParms" stream) $ \parms
+  List.foldl _apply (Pdf.as_data stream) $ List.mapi (\f \i △ f $ List.nth_or Pdf.Null i parms) $ _entries doc "Filter" stream
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+_to_string = Option.to_source String.to_source
+# A lone last digit stands for itself and a 0: 7 is 70, a p.
+ascii_hex "48656c6C6f 2c20 7>"
+# = (some "Hello, p")
+ascii_hex "4G>"
+# = none
+# Two groups of five, then a group of three that gives two bytes:
+ascii85 "87cURD_*#QEb/f*+F!~>"
+# = (some "Hello, tree! x")
+
+_to_string = id
+run_length [2; 'a'; 'b'; 'c'; 254; 'z'; 128; 'x']
+# = abczzz
+# The example of ISO 32000-1 §7.4.4.2, codes 45 258 258 65 259 66 after a clear:
+lzw 1 [128; 11; 96; 80; 34; 12; 12; 133; 1]
+# = -----A---B
+
+_to_string = Option.to_source $ List.to_source Nat.to_string
+ascii85 "z~>"
+# = (some [0; 0; 0; 0])
+# Rows of three bytes, deflated by Python, the PNG predictor's guess kinds
+# none, up, left and Paeth in turn:
+List.lookup_or (\_ \_ Option.none) "FlateDecode" decoders [△ "Predictor" (Pdf.num 12); △ "Columns" (Pdf.num 3)] $
+  List.map Nat.from_hex $ List.chunk 2 "789c63e0129163620402565656164626660003f6005c"
+# = (some [10; 20; 30; 11; 21; 31; 5; 10; 15; 6; 12; 18])
+
+# A page's content stream as a file stores it — deflated, then spelled in hex —
+# read back and decoded.
+_content = "BT /F1 24 Tf 30 40 Td (Hello, tree calculus!) Tj ET"
+_stored = Pdf.Stream [△ "Filter" $ Pdf.Array [Pdf.Name "ASCIIHexDecode"; Pdf.Name "FlateDecode"]] $
+  List.concat (List.concat_map Nat.byte_to_hex $ Zlib.compress _content) ">"
+_to_string = Pdf.write
+_stored
+# = << /Length 125 /Filter [/ASCIIHexDecode /FlateDecode] >>
+#   stream
+#   7801013300CCFF4254202F4631203234205466203330203430205464202848656C6C6F2C20747265652063616C63756C7573212920546A20455451AA0E31>
+#   endstream
+_doc = Pdf.read $ Pdf.document [Pdf.Dict [△ "Type" $ Pdf.Name "Catalog"]; _stored]
+_to_string = Option.to_source String.to_source
+Option.bind (\d Option.bind (decode d) $ Pdf.load d 2) _doc
+# = (some "BT /F1 24 Tf 30 40 Td (Hello, tree calculus!) Tj ET")
