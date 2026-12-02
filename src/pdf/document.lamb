@@ -14,7 +14,8 @@ _entry = \at List.concat (String.pad_left 10 '0' $ Nat.to_string at) " 00000 n \
 _starts = fix $ \self \at List.match [at] $ \chunk \rest △ at $ self (Nat.add at $ List.length chunk) rest
 
 # The file of [objects], numbered from 1 in order; object 1 is the catalog.
-document = \objects
+# [document_with] adds entries to the trailer.
+document_with = \extra \objects
   let "%PDF-1.4\n" $ \header
   let (List.mapi (\o \i _object (Nat.succ i) o) objects) $ \bodies
   let (List.length objects) $ \count
@@ -23,14 +24,16 @@ document = \objects
     [header; List.concat_list bodies;
      "xref\n0 "; Nat.to_string (Nat.succ count); "\n0000000000 65535 f \n";
      List.concat_map _entry (List.take count starts);
-     "trailer\n"; Pdf.write (Pdf.Dict [△ "Size" (Pdf.num $ Nat.succ count); △ "Root" (Pdf.Ref 1)]);
+     "trailer\n"; Pdf.write (Pdf.Dict $ List.concat [△ "Size" (Pdf.num $ Nat.succ count); △ "Root" (Pdf.Ref 1)] extra);
      "\nstartxref\n"; Nat.to_string (List.head_or 0 $ List.drop count starts); "\n%%EOF\n"]
+document = document_with []
 
 # ── Reading ──────────────────────────────────────────────────────────────────
-# A file that was read: its bytes, △ number offset for each object in use, and
-# the trailer dictionary.
-Doc \= Doc bytes offsets trailer
-trailer = \doc doc $ \_ \_ \t t
+# A file that was read: its bytes, △ number offset for each object in use, the
+# trailer dictionary, and what to do to object n once it is parsed — nothing,
+# unless the file is encrypted (Pdf.unlock).
+Doc \= Doc bytes offsets trailer crypt
+trailer = \doc doc $ \_ \_ \t \_ t
 
 # Where [pattern] occurs in [l] first. The list comes first so that the
 # recursive call waits for it: reduction is eager, and [self (Nat.succ i)]
@@ -57,7 +60,7 @@ _xref = Parser.seq_snd (Pdf.keyword "xref") $ Parser.seq_pair
   (Parser.map List.concat_list $ Parser.many _section)
   (Parser.seq_snd (Pdf.keyword "trailer") Pdf.object)
 
-read = \bytes Option.bind (\at Option.map (Pair.match $ Doc bytes) $ Parser.value _xref $ List.drop at bytes) $ _startxref bytes
+read = \bytes Option.bind (\at Option.map (Pair.match $ \offsets \trailer Doc bytes offsets trailer $ \_ id) $ Parser.value _xref $ List.drop at bytes) $ _startxref bytes
 
 # "n 0 obj", the object, and if it is a stream's dictionary, the stream's bytes:
 # /Length of them, after the end of the line that says "stream".
@@ -76,9 +79,9 @@ _indirect = \resolve Parser.seq_snd (Parser.seq_snd Pdf.natural $ Parser.seq_snd
 # Object [n], parsed where the table says it starts. A reference that
 # /Length makes is resolved on the way; the number comes first for the reason
 # [_index]'s list does.
-_load = fix $ \self \n \doc doc $ \bytes \offsets \_
+_load = fix $ \self \n \doc doc $ \bytes \offsets \_ \crypt
   let (\o Option.match o (\m Option.get_or Pdf.Null $ self m doc) $ Pdf.as_ref o) $ \resolve
-  Option.bind (\at Parser.value (_indirect resolve) $ List.drop at bytes) $ List.lookup n offsets
+  Option.map (crypt n) $ Option.bind (\at Parser.value (_indirect resolve) $ List.drop at bytes) $ List.lookup n offsets
 load = \doc \n _load n doc
 
 # What an object stands for: the object a reference names (null if there is

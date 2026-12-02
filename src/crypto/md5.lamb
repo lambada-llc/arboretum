@@ -1,0 +1,65 @@
+# MD5 (RFC 1321). Not for security — it was broken long ago — but formats
+# such as PDF's standard encryption are built on it.
+#
+# A message is read as little-endian 32-bit words, and a Nat's bits are
+# least significant first, so the words are simply the message's bits, 32 at
+# a time: [_bits] lays each byte out as 8 of them, and the words are Bins.
+
+_bits = List.concat_map $ \b Bin.of_nat 8 b
+_word = \n Bin.of_nat 32 $ Nat.from_hex n
+_rotl = \k \w List.concat (List.drop (Nat.sub 32 k) w) (List.take (Nat.sub 32 k) w)
+
+# Per step i: the constant floor(2^32·|sin(i + 1)|), the rotation, the
+# message word used, and the round's mixing function.
+_k = List.map _word [
+  "d76aa478"; "e8c7b756"; "242070db"; "c1bdceee"; "f57c0faf"; "4787c62a"; "a8304613"; "fd469501";
+  "698098d8"; "8b44f7af"; "ffff5bb1"; "895cd7be"; "6b901122"; "fd987193"; "a679438e"; "49b40821";
+  "f61e2562"; "c040b340"; "265e5a51"; "e9b6c7aa"; "d62f105d"; "02441453"; "d8a1e681"; "e7d3fbc8";
+  "21e1cde6"; "c33707d6"; "f4d50d87"; "455a14ed"; "a9e3e905"; "fcefa3f8"; "676f02d9"; "8d2a4c8a";
+  "fffa3942"; "8771f681"; "6d9d6122"; "fde5380c"; "a4beea44"; "4bdecfa9"; "f6bb4b60"; "bebfbc70";
+  "289b7ec6"; "eaa127fa"; "d4ef3085"; "04881d05"; "d9d4d039"; "e6db99e5"; "1fa27cf8"; "c4ac5665";
+  "f4292244"; "432aff97"; "ab9423a7"; "fc93a039"; "655b59c3"; "8f0ccc92"; "ffeff47d"; "85845dd1";
+  "6fa87e4f"; "fe2ce6e0"; "a3014314"; "4e0811a1"; "f7537e82"; "bd3af235"; "2ad7d2bb"; "eb86d391"]
+_rounds = [
+  △ [7; 12; 17; 22] $ △ (\i i)                                (\x \y \z Bin.or (Bin.and x y) (Bin.and (Bin.not x) z));
+  △ [5; 9; 14; 20]  $ △ (\i Nat.add 1 $ Nat.mul 5 i)           (\x \y \z Bin.or (Bin.and x z) (Bin.and y $ Bin.not z));
+  △ [4; 11; 16; 23] $ △ (\i Nat.add 5 $ Nat.mul 3 i)           (\x \y \z Bin.xor x $ Bin.xor y z);
+  △ [6; 10; 15; 21] $ △ (\i Nat.mul 7 i)                       (\x \y \z Bin.xor y $ Bin.or x $ Bin.not z)]
+_steps = List.concat_list $ List.mapi
+  (\round \r Pair.match (\shifts \rest Pair.match (\index \mix
+     List.map (\j let (Nat.add (Nat.mul 16 r) j) $ \i
+       △ (List.nth_or [] i _k) $ △ (List.nth_or 0 (Nat.mod j 4) shifts) $ △ (Nat.mod (index i) 16) mix)
+     (List.range 16)) rest) round)
+  _rounds
+
+# One step turns (a, b, c, d) into (d, b + (a + f(b, c, d) + k + word) <<< s, b, c).
+_step = \words \state \step Pair.match (\k \rest Pair.match (\s \rest Pair.match (\g \mix
+  let (\i List.nth_or [] i state) $ \at
+  let (at 1) $ \b
+  [at 3; Bin.add b $ _rotl s $ Bin.add (Bin.add (at 0) $ mix b (at 2) (at 3)) $ Bin.add k $ List.nth_or [] g words; b; at 2]
+  ) rest) rest) step
+_block = \state \block
+  let (List.chunk 32 block) $ \words
+  List.zip_with Bin.add state $ List.foldl (_step words) state _steps
+
+_initial = List.map _word ["67452301"; "efcdab89"; "98badcfe"; "10325476"]
+
+# Padding: the byte 0x80, zeros up to 448 bits mod 512, and the length in bits.
+md5 = \bytes
+  let (_bits bytes) $ \bits
+  let (List.length bits) $ \n
+  let (Nat.mod (Nat.sub (Nat.add 448 $ Nat.mul 512 $ Nat.succ $ Nat.div n 512) $ Nat.add 8 n) 512) $ \zeros
+  List.map Nat.canonicalize $ List.chunk 8 $ List.concat_list $
+    List.foldl _block _initial $ List.chunk 512 $ List.concat_list [bits; Bin.of_nat 8 128; List.repeat zeros false; Bin.of_nat 64 n]
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+# The test suite of RFC 1321 §A.5, in part:
+_to_string = List.concat_map Nat.byte_to_hex
+md5 ""
+# = D41D8CD98F00B204E9800998ECF8427E
+md5 "abc"
+# = 900150983CD24FB0D6963F7D28E17F72
+md5 "message digest"
+# = F96B697D7CB7938D525A2F31AAF161D0
+md5 "12345678901234567890123456789012345678901234567890123456789012345678901234567890"
+# = 57EDF4A22BE3C955AC49DA2E2107B67A

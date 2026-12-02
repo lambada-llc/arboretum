@@ -1,0 +1,91 @@
+# AES-128 (FIPS 197), and CBC with PKCS#7 padding, as PDF encryption uses it.
+#
+# A byte is a Nat and, as an element of GF(2^8), a polynomial over GF(2):
+# adding is xor, and multiplying by x is a shift that folds 2^8 back in as
+# x^4 + x^3 + x + 1. Everything else — the S-box included — is computed from
+# that rather than copied from tables.
+
+_xtime = \b let (Nat.double b) $ \d Bool.match d (Nat.xor d 283) $ Nat.is_lte 256 d
+_mul = \a \b Pair.fst $ List.foldl
+  (\st \bit Pair.match (\acc \x Pair.create (Bool.match acc (Nat.xor acc x) bit) (_xtime x)) st)
+  (Pair.create 0 a) b
+_xor = List.zip_with Nat.xor
+
+# The S-box: the inverse in GF(2^8) (a^254; 0 for 0), then an affine map — the
+# byte xor its four left rotations, xor 0x63.
+_rotl = \k \b Nat.canonicalize $ let (Bin.of_nat 8 b) $ \bits List.concat (List.drop (Nat.sub 8 k) bits) (List.take (Nat.sub 8 k) bits)
+_affine = \b List.foldl Nat.xor 99 $ List.map (\k _rotl k b) [0; 1; 2; 3; 4]
+_sbox = List.foldl (\m \a Map.set a (_affine $ Fn.pow_fast 254 _mul 1 a) m) Map.empty $ List.range 256
+_inv_sbox = List.foldl (\m \a Map.set (Option.get_or 0 $ Map.get a _sbox) a m) Map.empty $ List.range 256
+_sub = \box List.map $ \b Option.get_or 0 $ Map.get b box
+
+# The state is 16 bytes, column by column. Row r turns r places left.
+_shift = \dir \s List.map (\i let (Nat.mod i 4) $ \r
+    List.nth_or 0 (Nat.add r $ Nat.mul 4 $ Nat.mod (dir (Nat.div i 4) r) 4) s)
+  (List.range 16)
+_rows = _shift (\c \r Nat.add c r)
+_inv_rows = _shift (\c \r Nat.add c $ Nat.sub 4 r)
+# Each column times a fixed polynomial: row r is the coefficients turned r right.
+_columns = \coeffs \s List.concat_map
+  (\col List.map (\r List.foldl Nat.xor 0 $ List.zip_with _mul col $ List.concat (List.drop (Nat.sub 4 r) coeffs) (List.take (Nat.sub 4 r) coeffs)) $ List.range 4)
+  (List.chunk 4 s)
+
+# Round keys: 44 words, each the one four back xor the one before — that one
+# turned, substituted and xored with a round constant, every fourth word.
+_rcon = [1; 2; 4; 8; 16; 32; 64; 128; 27; 54]
+_round_keys = \key List.map List.concat_list $ List.chunk 4 $ List.reverse $ List.foldl
+  (\ws \i
+    let (List.head_or [] ws) $ \prev
+    △ (_xor (List.nth_or [] 3 ws) $ Bool.match prev
+        (_xor [List.nth_or 0 (Nat.sub (Nat.div i 4) 1) _rcon; 0; 0; 0] $ _sub _sbox $ List.concat (List.drop 1 prev) $ List.take 1 prev)
+        (equal 0 $ Nat.mod i 4))
+      ws)
+  (List.reverse $ List.chunk 4 key)
+  (List.map (Nat.add 4) $ List.range 40)
+
+encrypt_block = \key \block
+  let (_round_keys key) $ \ks
+  _xor (List.nth_or [] 10 ks) $ _rows $ _sub _sbox $ List.foldl
+    (\s \k _xor k $ _columns [2; 3; 1; 1] $ _rows $ _sub _sbox s)
+    (_xor (List.head_or [] ks) block)
+    (List.take 9 $ List.drop 1 ks)
+decrypt_block = \key \block
+  let (List.reverse $ _round_keys key) $ \ks
+  _xor (List.nth_or [] 10 ks) $ _sub _inv_sbox $ _inv_rows $ List.foldl
+    (\s \k _columns [14; 11; 13; 9] $ _xor k $ _sub _inv_sbox $ _inv_rows s)
+    (_xor (List.head_or [] ks) block)
+    (List.take 9 $ List.drop 1 ks)
+
+# CBC: each block is xored with the ciphertext before it (the first with the
+# IV) and encrypted. PKCS#7 pads with n bytes of value n, 1 ≤ n ≤ 16. The IV
+# comes first in the output, as PDF stores it.
+encrypt_cbc = \key \iv \data
+  let (Nat.sub 16 $ Nat.mod (List.length data) 16) $ \n
+  List.concat_list $ List.reverse $ List.foldl
+    (\out \b △ (encrypt_block key $ _xor b $ List.head_or [] out) out)
+    [iv]
+    (List.chunk 16 $ List.concat data $ List.repeat n n)
+# Decrypting, none if the padding is not one.
+decrypt_cbc = \key \data
+  let (List.chunk 16 data) $ \blocks
+  let (List.concat_list $ List.zip_with (\prev \b _xor prev $ decrypt_block key b) blocks $ List.drop 1 blocks) $ \plain
+  let (List.head_or 0 $ List.reverse plain) $ \n
+  Bool.match Option.none (Option.some $ List.take (Nat.sub (List.length plain) n) plain) $
+    Bool.and (Nat.in_range 1 16 n) $ List.all (equal n) $ List.take n $ List.reverse plain
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+_hex = \s List.map Nat.from_hex $ List.chunk 2 s
+_to_string = List.concat_map Nat.byte_to_hex
+# The example of FIPS 197, Appendix C.1, both ways:
+encrypt_block (List.range 16) $ _hex "00112233445566778899aabbccddeeff"
+# = 69C4E0D86A7B0430D8CDB78070B4C55A
+decrypt_block (List.range 16) $ _hex "69c4e0d86a7b0430d8cdb78070b4c55a"
+# = 00112233445566778899AABBCCDDEEFF
+# CBC, checked against Python's cryptography package:
+encrypt_cbc (List.range 16) (List.repeat 16 7) "Hello, tree calculus!"
+# = 070707070707070707070707070707071A138F834D2B8AC1E62599C86D02D3DC81104A3DFD0016C6DAD3D6BD9E0ADCCC
+_to_string = Option.to_source String.to_source
+decrypt_cbc (List.range 16) $ encrypt_cbc (List.range 16) (List.repeat 16 7) "Hello, tree calculus!"
+# = (some "Hello, tree calculus!")
+decrypt_cbc (List.range 16) $ List.repeat 32 0
+# = none
