@@ -107,15 +107,12 @@ decoders = [
   △ "LZWDecode" (\parms \bytes predict parms $ lzw (_parm parms "EarlyChange" 1) bytes);
   △ "FlateDecode" (\parms \bytes Option.bind (predict parms) $ Zlib.decompress bytes)]
 
-# /Filter and /DecodeParms each hold one entry, or an array of them.
-_entries = \doc \key \stream Option.match [] (\o List.map (Pdf.resolve doc) $ Option.get_or [o] $ Pdf.as_array o) $
-  Pdf.follow doc key stream
 _apply = \data Pair.match $ \filter \parms Option.bind
   (\name Option.bind (\f Option.bind (f $ Option.get_or [] $ Pdf.as_dict parms) data) $ List.lookup name decoders)
   (Pdf.as_name filter)
 decode = \doc \stream
-  let (_entries doc "DecodeParms" stream) $ \parms
-  List.foldl _apply (Pdf.as_data stream) $ List.mapi (\f \i △ f $ List.nth_or Pdf.Null i parms) $ _entries doc "Filter" stream
+  let (Pdf.entries doc "DecodeParms" stream) $ \parms
+  List.foldl _apply (Pdf.as_data stream) $ List.mapi (\f \i △ f $ List.nth_or Pdf.Null i parms) $ Pdf.entries doc "Filter" stream
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 _to_string = Option.to_source String.to_source

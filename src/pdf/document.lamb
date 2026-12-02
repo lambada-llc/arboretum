@@ -86,6 +86,14 @@ load = \doc \n _load n doc
 resolve = \doc \o Option.match o (\n Option.get_or Pdf.Null $ load doc n) $ Pdf.as_ref o
 # The entry [key] of a dictionary, resolved.
 follow = \doc \key \o Option.map (resolve doc) $ Pdf.get key o
+# The same for an entry that holds one value or an array of them (/Filter,
+# /Contents, …): each of them, resolved.
+entries = \doc \key \o Option.match [] (\v List.map (resolve doc) $ Option.get_or [v] $ Pdf.as_array v) $ follow doc key o
+
+# The pages (§7.7.3): the leaves of the page tree under the catalog, in order.
+_pages = \doc fix $ \self \node Bool.match (List.concat_map self $ entries doc "Kids" node) [node] $
+  equal (Option.some "Page") $ Option.bind Pdf.as_name $ Pdf.get "Type" node
+pages = \doc Option.match [] (_pages doc) $ Option.bind (follow doc "Pages") $ follow doc "Root" $ trailer doc
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 # A one-page document saying hello: catalog, page tree, page, font, and the

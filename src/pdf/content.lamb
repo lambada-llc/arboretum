@@ -1,0 +1,84 @@
+# Content streams (ISO 32000-1 §7.8.2): what a page draws, as operators each
+# preceded by its operands — [operations] reads them as △ operator operands,
+# [unparse] writes them back — and the text a page shows.
+#
+# Inline images (BI … ID … EI) hold raw bytes that are not syntax: reading
+# stops at the first one.
+
+_operator = Pdf.token $ Parser.nonempty_take_while Pdf.is_regular
+operations = \bytes Option.get_or [] $ Parser.value
+  (Parser.many $ Parser.map Pair.swap $ Parser.seq_pair (Parser.many Pdf.object) _operator)
+  bytes
+unparse = \ops List.join "\n" $ List.map (Pair.match $ \op \args List.join " " $ List.concat (List.map Pdf.write args) [op]) ops
+
+# The decoded content of a page: its /Contents stream, or the streams of an
+# array of them, which read as one.
+contents = \doc \page List.join "\n" $ List.filter_map (Pdf.decode doc) $ Pdf.entries doc "Contents" page
+
+# ── Text ─────────────────────────────────────────────────────────────────────
+# The strings shown, in the order they are drawn, a line apiece where a text
+# operator moves to another line. Each byte is taken as the character it is in
+# a Latin encoding, so a font that uses its own codes (a /ToUnicode map, or an
+# /Encoding with /Differences) comes out as those codes.
+#
+#   Tj ' "     show a string (' and " on the next line)
+#   TJ         shows an array of strings and kerning; a kerning of -200 or
+#              less (thousandths of a text space) reads as a space
+#   T* Tm      move to another line, and so do Td and TD unless they only
+#              move along it
+_string = \o Option.get_or [] $ Pdf.as_str o
+_kern = \o Option.match [] (\i Bool.match "" " " $ Bool.and (Int.is_negative i) (Nat.is_lte 200 $ Int.abs i)) $ Pdf.as_number o
+_zero = \o List.all (\c List.any (equal c) "+-.0") $ Pdf.write o
+_move = \args Bool.match "\n" "" $ List.all _zero $ List.drop 1 args
+_shows = [
+  △ "Tj" (List.concat_map _string);
+  △ "'" (\args △ 10 $ List.concat_map _string args);
+  △ "\"" (\args △ 10 $ _string $ List.nth_or Pdf.Null 2 args);
+  △ "TJ" (\args List.concat_map (\o Option.get_or (_kern o) $ Pdf.as_str o) $ Option.get_or [] $ Option.bind Pdf.as_array $ List.head args);
+  △ "T*" (\_ "\n");
+  △ "Tm" (\_ "\n");
+  △ "Td" _move;
+  △ "TD" _move]
+text = \doc \page List.join "\n" $ List.filter List.is_not_empty $ List.split_on 10 $
+  List.concat_map (Pair.match $ \op List.lookup_or (\_ "") op _shows) $ operations $ contents doc page
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+# Two pages in Helvetica, the second one's content deflated.
+_font = Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" $ Pdf.Ref 5]]
+_page = \contents Pdf.Dict [△ "Type" (Pdf.Name "Page"); △ "Parent" (Pdf.Ref 2);
+  △ "MediaBox" (Pdf.Array $ List.map Pdf.num [0; 0; 300; 150]); △ "Resources" _font; △ "Contents" contents]
+_two = Pdf.document [
+  Pdf.Dict [△ "Type" (Pdf.Name "Catalog"); △ "Pages" (Pdf.Ref 2)];
+  Pdf.Dict [△ "Type" (Pdf.Name "Pages"); △ "Kids" (Pdf.Array [Pdf.Ref 3; Pdf.Ref 4]); △ "Count" (Pdf.num 2)];
+  _page (Pdf.Ref 6);
+  _page (Pdf.Array [Pdf.Ref 7; Pdf.Ref 8]);
+  Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Helvetica")];
+  Pdf.Stream [] "BT /F1 24 Tf 30 100 Td (Hello,) Tj 0 -40 Td [(tree) -250 (calc) 10 (ulus!)] TJ ET";
+  Pdf.Stream [△ "Filter" $ Pdf.Name "FlateDecode"] $ Zlib.compress "0.8 g 20 20 260 110 re f 0 g";
+  Pdf.Stream [△ "Filter" $ Pdf.Name "FlateDecode"] $ Zlib.compress "BT /F1 18 Tf 22 TL 30 100 Td (Page two) Tj T* (has two lines.) Tj ET"]
+file "pages.pdf" "application/pdf" _two
+# = pages.pdf application/pdf 1085 bytes sha256:eacc0d7b4fffae831bf8f99df8012f0325077f666aa797ec0942703a78d32aa4
+
+_doc = Option.get_or (Pdf.Doc [] [] Pdf.Null) $ Pdf.read _two
+_to_string = Nat.to_string
+List.length $ Pdf.pages _doc
+# = 2
+
+# What the first page draws, operation by operation:
+_to_string = id
+unparse $ operations $ contents _doc $ List.head_or Pdf.Null $ Pdf.pages _doc
+# = BT
+#   /F1 24 Tf
+#   30 100 Td
+#   (Hello,) Tj
+#   0 -40 Td
+#   [(tree) -250 (calc) 10 (ulus!)] TJ
+#   ET
+
+# and the text of each page:
+List.join "\n--\n" $ List.map (text _doc) $ Pdf.pages _doc
+# = Hello,
+#   tree calculus!
+#   --
+#   Page two
+#   has two lines.
