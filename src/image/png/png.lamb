@@ -1,14 +1,13 @@
 # PNG encoder (truecolor RGB, 8-bit, no interlace).
 # Turns a pixel function f : x -> y -> [r; g; b] into a full PNG byte stream.
-# Compression is deflate "stored" (uncompressed) blocks, so there is no LZ77 or
-# Huffman to implement — the aim is a valid file, not a small one. Integers are
+# The image data is Zlib.compress'ed, which stores it uncompressed — the aim is
+# a valid file, not a small one. Integers are
 # the little-endian bit-list Nats, so Nat.shr/xor/bit twiddling gives the CRC-32
 # and Adler-32 arithmetic the format needs.
 
 # Little-endian bit-list -> bytes. _byte keeps the low 8 bits of a nat.
 _byte  = List.take 8
 _u32be = \n [_byte (Nat.shr 24 n); _byte (Nat.shr 16 n); _byte (Nat.shr 8 n); _byte n]
-_u16le = \n [_byte n; _byte (Nat.shr 8 n)]
 
 # CRC-32, PNG polynomial 0xEDB88320 (reflected). A 256-entry table collapses the
 # per-bit inner loop into one lookup + xor per byte. crc_table builds the table
@@ -21,23 +20,6 @@ _crc_bit   = \c Bool.match (Nat.shr 1 c) (Nat.xor (Nat.shr 1 c) 3988292384) (_lo
 crc_table  = \seed List.foldl (\m \n Map.set n (Fn.pow 8 _crc_bit n) m) seed (List.range 256)
 _crc_step  = \tbl \c \b Nat.xor (Nat.shr 8 c) (Option.get_or 0 (Map.get (Nat.bit_and (Nat.xor c b) 255) tbl))
 _crc       = \tbl \bytes Nat.xor 4294967295 (List.foldl (_crc_step tbl) 4294967295 bytes)
-
-# Adler-32 (the zlib checksum): running (a, s) folded mod 65521, packed s<<16 | a.
-_adler_step = \p \b Pair.match (\a \s
-  let (Nat.mod (Nat.add a b) 65521) $ \a2
-  Pair.create a2 (Nat.mod (Nat.add s a2) 65521)) p
-_adler = \bytes Pair.match (\a \s Nat.add (Nat.shl 16 s) a)
-  (List.foldl _adler_step (Pair.create 1 0) bytes)
-
-# A single final deflate "stored" (uncompressed) block: header byte 1 (BFINAL=1,
-# BTYPE=00), then LEN and its ones-complement as little-endian 16-bit fields.
-# One block suffices — its length field is 16-bit and the images this module
-# targets stay far below 65535 bytes.
-_store = \data List.concat_list
-  [[1]; _u16le (List.length data); _u16le (Nat.sub 65535 (List.length data)); data]
-
-# zlib stream: 2-byte header (0x78 0x01) + stored block + Adler-32 of the raw data.
-_zlib = \data List.concat_list [[120; 1]; _store data; _u32be (_adler data)]
 
 # PNG chunk: length + type + data + CRC-32 over (type ++ data).
 _chunk = \tbl \type \data List.concat_list
@@ -57,7 +39,7 @@ _sig = [137; 80; 78; 71; 13; 10; 26; 10]
 encode = \tbl \w \h \f List.concat_list
   [_sig;
    _chunk tbl "IHDR" (_ihdr w h);
-   _chunk tbl "IDAT" (_zlib (_raster w h f));
+   _chunk tbl "IDAT" (Zlib.compress (_raster w h f));
    _chunk tbl "IEND" []]
 
 # Tests: 32x32 pictures, each a function of (x, y), each building the table
