@@ -3,7 +3,8 @@
 #
 #   Null              null
 #   Boolean b         true  false
-#   Number i          -42 — an Int; real numbers (0.5) are not supported
+#   Number i          -42 — an Int
+#   Real s            -.5 — kept as it is spelled, s
 #   Name s            /Type — s is the bytes after the slash
 #   Str s             (Hi) or <4869> — a string of bytes
 #   Array xs          [1 /Two (three)]
@@ -12,7 +13,7 @@
 #   Stream kvs data   a dictionary followed by raw bytes; only a whole file
 #                     (Pdf.document) can say where those bytes end, so
 #                     [object] never reads one
-Object \= Null | Boolean b | Number i | Name s | Str s | Array xs | Dict kvs | Ref n | Stream kvs data
+Object \= Null | Boolean b | Number i | Real s | Name s | Str s | Array xs | Dict kvs | Ref n | Stream kvs data
 
 num = \n Number (Int.from_nat n)
 
@@ -21,12 +22,13 @@ num = \n Number (Int.from_nat n)
 # stream answers as_dict with its dictionary, which is what /Length and
 # /Filter are looked up in.
 _no = \_ Option.none
-as_number = \o o Option.none _no Option.some _no _no _no _no _no (\_ _no)
-as_name   = \o o Option.none _no _no Option.some _no _no _no _no (\_ _no)
-as_array  = \o o Option.none _no _no _no _no Option.some _no _no (\_ _no)
-as_dict   = \o o Option.none _no _no _no _no _no Option.some _no (\kvs \_ Option.some kvs)
-as_ref    = \o o Option.none _no _no _no _no _no _no Option.some (\_ _no)
-as_data   = \o o Option.none _no _no _no _no _no _no _no (\_ Option.some)
+as_number = \o o Option.none _no Option.some _no _no _no _no _no _no (\_ _no)
+as_name   = \o o Option.none _no _no _no Option.some _no _no _no _no (\_ _no)
+as_str    = \o o Option.none _no _no _no _no Option.some _no _no _no (\_ _no)
+as_array  = \o o Option.none _no _no _no _no _no Option.some _no _no (\_ _no)
+as_dict   = \o o Option.none _no _no _no _no _no _no Option.some _no (\kvs \_ Option.some kvs)
+as_ref    = \o o Option.none _no _no _no _no _no _no _no Option.some (\_ _no)
+as_data   = \o o Option.none _no _no _no _no _no _no _no _no (\_ Option.some)
 get = \key \o Option.bind (List.lookup key) (as_dict o)
 
 # ── Writing ──────────────────────────────────────────────────────────────────
@@ -49,6 +51,7 @@ write = fix $ \self \o o
   "null"
   (Bool.match "false" "true")
   Int.to_string
+  id
   (\s △ '/' $ List.concat_map _name_byte s)
   (\s List.concat_list ["("; List.concat_map _str_byte s; ")"])
   (\xs List.concat_list ["["; List.join " " (List.map self xs); "]"])
@@ -65,12 +68,24 @@ write = fix $ \self \o o
 _skip = Parser.many $ Parser.either (Parser.satisfy is_space) $
   Parser.seq_snd (Parser.exact '%') (Parser.take_until Char.is_newline)
 token = Parser.seq_snd _skip
-keyword = \s token $ List.foldr (\c Parser.seq_snd (Parser.exact c)) (Parser.return s) s
+# A keyword spelled with regular characters must not run on into more of them:
+# R is not the start of RG.
+_boundary = \input Bool.match (Parser.return [] input) Parser.fail_result $ List.any is_regular $ List.take 1 input
+keyword = \s token $ Parser.seq_fst (List.foldr (\c Parser.seq_snd (Parser.exact c)) (Parser.return s) s) $
+  Bool.match (Parser.return []) _boundary $ List.all is_regular s
 natural = token $ Parser.map Nat.from_string $ Parser.nonempty_take_while Char.is_digit
 
 _integer = Parser.either
   (Parser.seq_snd (token $ Parser.exact '-') $ Parser.map (\n Int.negate $ Int.from_nat n) natural)
   (Parser.map Int.from_nat natural)
+
+# A real has a point, and digits on at least one side of it.
+_sign = Parser.either (Parser.map (\c [c]) $ Parser.satisfy $ \c List.any (equal c) "+-") (Parser.return [])
+_real = token $ Parser.compose_dep _sign $ \sign
+  Parser.compose_dep (Parser.take_while Char.is_digit) $ \whole
+  Parser.seq_snd (Parser.exact '.') $ Parser.compose_dep (Parser.take_while Char.is_digit) $ \fraction
+  Bool.match (Parser.return $ List.concat_list [sign; whole; "."; fraction]) Parser.fail $
+    List.is_empty $ List.concat whole fraction
 
 # #xx in a name is the byte xx.
 _unescape = fix $ \self List.match [] $ \c \rest Bool.match
@@ -105,6 +120,7 @@ object = fix $ \self Parser.any_of
    Parser.map Array $ Parser.seq_snd (keyword "[") $ Parser.seq_fst (Parser.many self) (keyword "]");
    Parser.map Name _name;
    Parser.map Ref $ Parser.seq_fst natural $ Parser.seq_snd natural (keyword "R");
+   Parser.map Real _real;
    Parser.map Number _integer;
    Parser.map (const $ Boolean true) (keyword "true");
    Parser.map (const $ Boolean false) (keyword "false");
@@ -132,8 +148,8 @@ Stream [△ "Length" (num 999)] "BT ET"
 _to_string = Option.to_source write
 parse "<</Type/Page/Kids[3 0 R 4 0 R]/Count 2>>"
 # = (some << /Type /Page /Kids [3 0 R 4 0 R] /Count 2 >>)
-parse "[ (Hi) <48 69 2> /A#20B -42 true null ]"
-# = (some [(Hi) (Hi ) /A#20B -42 true null])
+parse "[ (Hi) <48 69 2> /A#20B -42 3.25 -.5 true null ]"
+# = (some [(Hi) (Hi ) /A#20B -42 3.25 -.5 true null])
 parse "% a comment\n  (one \\(two\\) (three)) "
 # = (some (one \(two\) \(three\)))
 parse "[1 2 R]"
