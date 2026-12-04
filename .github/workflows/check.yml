@@ -134,7 +134,8 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           stats="$RUNNER_TEMP/build-stats"
-          node "$stats/build-stats.mjs" "$stats/base" "$stats/head" "$(cat "$stats/label" 2>/dev/null)" > "$stats/report.md"
+          node "$stats/build-stats.mjs" "$stats/base/steps.csv" "$stats/base/linked.dag" \
+            "$stats/head/steps.csv" "$stats/head/linked.dag" "$(cat "$stats/label" 2>/dev/null)" > "$stats/report.md"
           cat "$stats/report.md" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -n "$PR" ]; then echo "$PR" > "$stats/pr"; fi
 
