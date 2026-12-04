@@ -31,6 +31,15 @@ Then look at `git status`: a clean tree means every test still produces what is
 committed, and that lambada holds the compiler this source builds. CI runs the
 same build and fails on a dirty tree.
 
+CI also reports what a change costs in reduction steps, against the commit it
+lands on: the total, and the symbols that moved most each way. It goes to the
+run's summary and, on a pull request, into a comment kept up to date. Nothing in
+it fails a check, and nothing is committed. A symbol's figure can move without
+its source changing, since structure is charged to every symbol containing it
+and work a symbol earlier in the bundle already did is not charged again; the
+report lists such symbols apart from those whose source changed. Reduction
+steps are exact, so a run needs no baseline but the commit before it.
+
 ## Layout
 
 ```

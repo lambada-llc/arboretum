@@ -1,0 +1,60 @@
+name: build stats comment
+
+# Posts the reduction-step report check.yml wrote to the pull request it was
+# written for, as one comment kept up to date.
+#
+# check.yml runs a pull request's own code, a fork's included, so it stays
+# read-only. This is the half that writes, and it is safe to give write access
+# because it runs no pull request code: a workflow_run job always uses the
+# default branch's copy of this file, and this one checks nothing out. All it
+# takes from the pull request's run is the artifact, which that code could
+# have written anything into, so the report is posted as text and the number
+# it names is only trusted once that pull request's head is the commit the run
+# measured.
+on:
+  workflow_run:
+    workflows: [check]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        id: download
+        continue-on-error: true
+        with:
+          name: build-stats
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: stats
+
+      - uses: actions/github-script@v7
+        if: steps.download.outcome == 'success'
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- build-stats -->';
+            const number = Number(fs.readFileSync('stats/pr', 'utf8').trim());
+            if (!Number.isSafeInteger(number) || number <= 0) {
+              core.setFailed('the artifact names no pull request');
+              return;
+            }
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.head.sha !== context.payload.workflow_run.head_sha) {
+              core.info(`#${number}'s head is not the commit this run measured; not posting.`);
+              return;
+            }
+            let body = fs.readFileSync('stats/report.md', 'utf8');
+            if (!body.startsWith(marker)) body = `${marker}\n${body}`;
+            if (body.length > 60000) body = body.slice(0, 60000) + '\n\n…cut short; the run\'s summary has all of it.';
+            const comments = await github.paginate(github.rest.issues.listComments,
+                                                   { ...context.repo, issue_number: number });
+            const mine = comments.find((c) => c.user?.type === 'Bot' && c.body?.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ ...context.repo, issue_number: number, body });
