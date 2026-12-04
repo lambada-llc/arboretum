@@ -59,7 +59,7 @@ _two = Pdf.document [
 file "pages.pdf" "application/pdf" _two
 # = pages.pdf application/pdf 1085 bytes sha256:eacc0d7b4fffae831bf8f99df8012f0325077f666aa797ec0942703a78d32aa4
 
-_doc = Option.get_or (Pdf.Doc [] [] Pdf.Null) $ Pdf.read _two
+_doc = Option.get_or (Pdf.Doc [] [] Pdf.Null $ \_ id) $ Pdf.read _two
 _to_string = Nat.to_string
 List.length $ Pdf.pages _doc
 # = 2

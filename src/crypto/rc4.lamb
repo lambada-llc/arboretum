@@ -1,0 +1,38 @@
+# RC4. Like MD5, broken, and kept for the formats built on it: PDF encryption
+# up to revision 3. The key permutes 0..255, and the permutation, stirred on,
+# yields a byte to xor with each byte of the data — so encrypting and
+# decrypting are the same function.
+
+_at = \s \i Option.get_or 0 $ Map.get i s
+_swap = \i \j \s Map.set i (_at s j) $ Map.set j (_at s i) s
+_mod = \n Nat.mod n 256
+
+_schedule = \key Pair.fst $ List.foldl
+  (\st \i Pair.match (\s \j
+     let (_mod $ Nat.add j $ Nat.add (_at s i) $ List.nth_or 0 (Nat.mod i $ List.length key) key) $ \j
+     Pair.create (_swap i j s) j) st)
+  (Pair.create (List.foldl (\s \i Map.set i i s) Map.empty $ List.range 256) 0)
+  (List.range 256)
+
+# The state is the permutation with i and j, and the output so far, backwards.
+rc4 = \key \data List.reverse $ Pair.snd $ List.foldl
+  (\st \x Pair.match (\sij \out Pair.match (\s \ij Pair.match (\i \j
+     let (_mod $ Nat.succ i) $ \i
+     let (_mod $ Nat.add j $ _at s i) $ \j
+     let (_swap i j s) $ \s
+     △ (△ s $ △ i j) $ △ (Nat.xor x $ _at s $ _mod $ Nat.add (_at s i) (_at s j)) out
+   ) ij) sij) st)
+  (△ (△ (_schedule key) $ △ 0 0) [])
+  data
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+_to_string = List.concat_map Nat.byte_to_hex
+rc4 "Key" "Plaintext"
+# = BBF316E8D940AF0AD3
+rc4 "Wiki" "pedia"
+# = 1021BF0420
+rc4 "Secret" "Attack at dawn"
+# = 45A01F645FC35B383552544B9BF5
+_to_string = id
+rc4 "Secret" $ rc4 "Secret" "Attack at dawn"
+# = Attack at dawn

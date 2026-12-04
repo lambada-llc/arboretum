@@ -31,6 +31,12 @@ as_ref    = \o o Option.none _no _no _no _no _no _no _no Option.some (\_ _no)
 as_data   = \o o Option.none _no _no _no _no _no _no _no _no (\_ Option.some)
 get = \key \o Option.bind (List.lookup key) (as_dict o)
 
+# [f] applied to every string and stream's data in an object, however deep.
+map_bytes = \f fix $ \self \o
+  let (List.map $ Pair.match $ \k \v △ k $ self v) $ \entries
+  o Null Boolean Number Real Name (compose Str f) (compose Array $ List.map self) (compose Dict entries) Ref
+    (\kvs \data Stream (entries kvs) (f data))
+
 # ── Writing ──────────────────────────────────────────────────────────────────
 # Bytes are classified as §7.2.2 does: white space, delimiters, and the
 # regular characters a name or keyword is spelled with.

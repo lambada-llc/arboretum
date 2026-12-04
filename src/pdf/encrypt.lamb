@@ -1,0 +1,116 @@
+# The standard security handler (ISO 32000-1 §7.6.3), revisions 3 (RC4) and 4
+# (AES-128), both with 128-bit keys: [encrypted] writes a document that only
+# opens with a password, and [unlock] opens one, with either of its passwords.
+#
+# Every string and every stream's data is encrypted, each object's with a key
+# of its own: the file's key, the object's number and (for AES) "sAlT",
+# through MD5. The file's key is the user password through MD5, 51 times;
+# /U lets a reader check it, and /O holds the user password, encrypted with
+# the owner password. Not covered: revisions 2, 5 and 6, keys shorter than
+# 128 bits, and /EncryptMetadata false.
+
+_padding = List.map Nat.from_hex $ List.chunk 2 "28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a"
+_padded = \password List.take 32 $ List.concat password _padding
+_le = \k \n List.map (\i Nat.canonicalize $ Bin.of_nat 8 $ Nat.shr (Nat.mul 8 i) n) $ List.range k
+# MD5, then 50 times more of the 16 bytes it makes.
+_hash = \bytes Fn.pow 50 Crypto.md5 $ Crypto.md5 bytes
+# RC4 20 times, keyed with the key xor 0, 1, …, 19 — or the other way round.
+_rounds = \order \key \data List.foldl (\x \i Crypto.rc4 (List.map (Nat.xor i) key) x) data $ order $ List.range 20
+
+_owner_key = \owner _hash $ _padded owner
+_o_value = \owner \user _rounds id (_owner_key owner) (_padded user)
+_file_key = \user \o \p \id _hash $ List.concat_list [_padded user; o; _le 4 p; id]
+_u_value = \key \id List.concat (_rounds id key $ Crypto.md5 $ List.concat _padding id) $ List.repeat 16 0
+
+_object_key = \key \aes \n List.take 16 $ Crypto.md5 $ List.concat_list [key; _le 3 n; [0; 0]; Bool.match "" "sAlT" aes]
+# AES's 16-byte IV is free to choose; here it is made from the data, so that
+# the same document comes out the same.
+_encrypt = \aes \k \data Bool.match (Crypto.rc4 k data) (Crypto.encrypt_cbc k (List.take 16 $ Crypto.md5 data) data) aes
+_decrypt = \aes \k \data Bool.match (Crypto.rc4 k data) (Option.get_or [] $ Crypto.decrypt_cbc k data) aes
+
+# ── Writing ──────────────────────────────────────────────────────────────────
+# /P -4: every permission. The ID is any bytes; these are the passwords'. The
+# passwords come first so that what follows from them alone — /O, the key — is
+# worked out once for any number of documents.
+encrypted = \user \owner
+  let (Crypto.md5 $ List.concat user owner) $ \id
+  let (Nat.sub 4294967296 4) $ \p
+  let (_o_value owner user) $ \o
+  let (_file_key user o p id) $ \key
+  let (_u_value key id) $ \u
+  \aes \objects
+  let (Bool.match
+        [△ "V" $ Pdf.num 2; △ "R" $ Pdf.num 3]
+        [△ "V" $ Pdf.num 4; △ "R" $ Pdf.num 4;
+         △ "CF" $ Pdf.Dict [△ "StdCF" $ Pdf.Dict [△ "CFM" $ Pdf.Name "AESV2"; △ "Length" $ Pdf.num 16]];
+         △ "StmF" $ Pdf.Name "StdCF"; △ "StrF" $ Pdf.Name "StdCF"]
+        aes) $ \version
+  Pdf.document_with [△ "Encrypt" $ Pdf.Ref $ Nat.succ $ List.length objects; △ "ID" $ Pdf.Array [Pdf.Str id; Pdf.Str id]] $
+    List.concat
+      (List.mapi (\obj \i Pdf.map_bytes (_encrypt aes $ _object_key key aes $ Nat.succ i) obj) objects)
+      [Pdf.Dict $ List.concat_list [[△ "Filter" $ Pdf.Name "Standard"]; version;
+         [△ "Length" $ Pdf.num 128; △ "O" $ Pdf.Str o; △ "U" $ Pdf.Str u;
+          △ "P" $ Pdf.Number $ Int.negate $ Int.from_nat 4]]]
+
+# ── Reading ──────────────────────────────────────────────────────────────────
+# The file's key if [password] is the user password or, as the owner one
+# recovers the user password from /O, the owner password.
+_key = \o \u \p \id \password
+  let (\user let (_file_key user o p id) $ \key
+         Bool.match Option.none (Option.some key) $ equal (List.take 16 u) $ List.take 16 $ _u_value key id) $ \try
+  Option.alt (try password) (try $ _rounds List.reverse (_owner_key password) o)
+
+# The document read with [password], or none if it is neither password. A file
+# that is not encrypted opens as it is.
+unlock = \password \doc doc $ \bytes \offsets \trailer \_
+  let (Option.get_or [] $ Option.bind Pdf.as_str $ Option.bind List.head $ Option.bind Pdf.as_array $ Pdf.follow doc "ID" trailer) $ \id
+  let (Pdf.follow doc "Encrypt" trailer) $ \dict
+  let (\key Option.get_or [] $ Option.bind Pdf.as_str $ Option.bind (Pdf.get key) dict) $ \field
+  let (Option.map (\i Bool.match (Int.to_nat i) (Nat.sub 4294967296 $ Int.abs i) $ Int.is_negative i) $
+       Option.bind Pdf.as_number $ Option.bind (Pdf.get "P") dict) $ \p
+  let (equal (Option.some $ Pdf.num 4) $ Option.bind (Pdf.get "V") dict) $ \aes
+  let (Option.bind Pdf.as_ref $ Pdf.get "Encrypt" trailer) $ \own
+  Option.match
+    (Option.some doc)
+    (\_ Option.map
+      (\key Pdf.Doc bytes offsets trailer $ \n Bool.match
+        (Pdf.map_bytes $ _decrypt aes $ _object_key key aes n)
+        id
+        (equal own $ Option.some n))
+      (Option.bind (\p _key (field "O") (field "U") p id password) p))
+    dict
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+_hello = [
+  Pdf.Dict [△ "Type" (Pdf.Name "Catalog"); △ "Pages" (Pdf.Ref 2)];
+  Pdf.Dict [△ "Type" (Pdf.Name "Pages"); △ "Kids" (Pdf.Array [Pdf.Ref 3]); △ "Count" (Pdf.num 1)];
+  Pdf.Dict [△ "Type" (Pdf.Name "Page"); △ "Parent" (Pdf.Ref 2); △ "MediaBox" (Pdf.Array $ List.map Pdf.num [0; 0; 320; 100]);
+            △ "Resources" (Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" (Pdf.Ref 4)]]); △ "Contents" (Pdf.Ref 5)];
+  Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Helvetica")];
+  Pdf.Stream [] "BT /F1 24 Tf 30 40 Td (Hello, secret!) Tj ET"]
+_lock = encrypted "tree" "owner"
+_rc4 = _lock false _hello
+_aes = _lock true _hello
+# Both open in a PDF viewer, which asks for a password: tree, or owner.
+file "rc4.pdf" "application/pdf" _rc4
+# = rc4.pdf application/pdf 810 bytes sha256:2569bbd99ec2e5397f2ff9ed47350e91d10683762b1c2e657bb7ce3163eee420
+file "aes.pdf" "application/pdf" _aes
+# = aes.pdf application/pdf 902 bytes sha256:f978240c076134ec960a5b91f19de70256269002fa332f77ab9612de08750408
+
+# Read without the password, the content stream is noise:
+_to_string = Option.to_source $ List.concat_map Nat.byte_to_hex
+Option.bind (\d Option.bind Pdf.as_data $ Pdf.load d 5) $ Pdf.read _rc4
+# = (some CEC3BC63F982EF5352693632035376AD32D6CA16FA2992513224A813653C2BCB0B59BDEEAF440BA2CD3D475B)
+
+# With either password it is the text again (the owner's takes longer: it
+# recovers the user's first); with another, nothing opens.
+_text = \password \file Option.map
+  (\d List.join " | " $ List.map (Pdf.text d) $ Pdf.pages d)
+  (Option.bind (unlock password) $ Pdf.read file)
+_to_string = Option.to_source String.to_source
+_text "tree" _rc4
+# = (some "Hello, secret!")
+_text "owner" _aes
+# = (some "Hello, secret!")
+_text "guess" _rc4
+# = none
