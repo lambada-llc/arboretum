@@ -3,11 +3,12 @@
 // total, then the symbols that moved most each way, then the ones that
 // appeared or went.
 //
-//   node build-stats.mjs <base dir> <head dir> [base label]
+//   node build-stats.mjs <base steps> <base bundle> <head steps> <head bundle> [base label]
 //
-// Each dir holds `steps.csv`, as reduce_canonicalize --stats-per-symbol writes
-// it, and `linked.dag`, the build's src/.dag-bundle-linked. A base that is
-// missing gives the head's figures alone.
+// A steps file is what reduce_canonicalize --stats-per-symbol writes, one
+// `symbol,steps` row per symbol, or the same rows with blanks for the comma; a
+// bundle is the build's, its modules in link order (src/.dag-bundle-linked
+// here). A base that is missing gives the head's figures alone.
 //
 // TOTAL is the work the reducer did, and the only figure that adds up. A
 // symbol's own figure is the work of building its tree, each application at
@@ -19,19 +20,17 @@
 // `:source.<module>.<hash>` — so the report sets apart what moved in a file
 // that did not change.
 import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
 
 const TOP = 10;
 
-function steps(dir) {
-  const path = join(dir, 'steps.csv');
-  if (!existsSync(path)) return null;
+function steps(path) {
+  if (!path || !existsSync(path)) return null;
   const rows = new Map();
   let total = null;
-  for (const line of readFileSync(path, 'utf8').trim().split('\n').slice(1)) {
-    const comma = line.lastIndexOf(',');
-    const name = line.slice(0, comma), n = Number(line.slice(comma + 1));
-    if (!Number.isInteger(n)) continue;
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    const row = /^(\S+?)(?:,|\s+)(\d+)$/.exec(line.trim());   // the header has no figure
+    if (!row) continue;
+    const name = row[1], n = Number(row[2]);
     if (name === 'TOTAL') total = n;
     else if (!name.startsWith(':')) rows.set(name, n);   // ':' names are the prelude's labels
   }
@@ -39,10 +38,9 @@ function steps(dir) {
 }
 
 // symbol -> the module defining it, and module -> its source hash.
-function modules(dir) {
-  const path = join(dir, 'linked.dag');
+function modules(path) {
   const of = new Map(), hash = new Map();
-  if (!existsSync(path)) return { of, hash };
+  if (!path || !existsSync(path)) return { of, hash };
   let pending = [];
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     const w = line.split(' ');
@@ -62,8 +60,8 @@ const fmt = (x) => x.toLocaleString('en-US');
 const signed = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±') + fmt(Math.abs(x));
 const code = (s) => '`' + s.replace(/`/g, "'") + '`';
 
-const [baseDir, headDir, label] = process.argv.slice(2);
-const base = baseDir ? steps(baseDir) : null, head = steps(headDir);
+const [baseSteps, baseBundle, headSteps, headBundle, label] = process.argv.slice(2);
+const base = steps(baseSteps), head = steps(headSteps);
 const out = ['<!-- build-stats -->', '### Reduction steps', ''];
 
 if (!head) {
@@ -78,7 +76,7 @@ if (!head) {
   out.push(`**Total:** ${fmt(base.total)} → ${fmt(head.total)}, **${signed(d)}**${p}` +
            (label ? `, against ${code(label)}.` : '.'), '');
 
-  const bm = modules(baseDir), hm = modules(headDir);
+  const bm = modules(baseBundle), hm = modules(headBundle);
   const changedModules = [...hm.hash].filter(([m, h]) => bm.hash.has(m) && bm.hash.get(m) !== h).map(([m]) => m);
   const touched = (name) => {
     const m = hm.of.get(name);
