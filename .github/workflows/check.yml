@@ -86,9 +86,15 @@ jobs:
       #
       # Both sides are reduced by the same reducer, this commit's, so a change
       # to the reducer itself does not show up as a change to the library.
+      #
+      # The guard against a reduction that never ends is the step's time limit,
+      # not the reducer's --fuel: fuel is one budget for the whole bundle, so it
+      # fails a library that merely grew, naming whichever symbol it ran out on.
+      # Measuring takes under a minute.
       - name: Measure reduction steps
         if: ${{ !cancelled() }}
         continue-on-error: true
+        timeout-minutes: 10
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
@@ -102,7 +108,7 @@ jobs:
           measure() {
             cp src/.dag-bundle-linked "$1/linked.dag"
             node submodules/tree-calculus/bin/dag.js extract --as-written --except '^:' src/.dag-bundle-linked \
-              | "$stats/reduce" --stats-per-symbol --fuel=100000000 >/dev/null 2>"$1/steps.csv"
+              | "$stats/reduce" --stats-per-symbol >/dev/null 2>"$1/steps.csv"
           }
           measure "$stats/head"
           # A pull request is checked out as its merge commit, whose first parent
