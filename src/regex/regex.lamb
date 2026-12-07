@@ -1,0 +1,118 @@
+# Whether a string contains a match of a regular expression, read as
+# JavaScript reads one with no flags: literals and escapes, classes with
+# ranges and negation, \d \w \s and their negations, the dot, the anchors
+# ^ and $, groups (nothing is captured), alternation, and the quantifiers
+# * + ? {n} {n,} {n,m}, greedy or lazy with a trailing ?. Lookaround and
+# backreferences are not read. A character is a code point.
+#
+# Matching backtracks in continuation-passing style: a node is given a
+# position and what must match after it. Evaluation is eager, so every choice
+# is a function of the position and only the alternative taken runs.
+
+Re \= One p | Seq a b | Alt a b | Rep r min max greedy | Start | End | Empty
+
+_is_word = \c Bool.or (Char.is_alphanum c) (equal c '_')
+_is_space = \c Bool.or (List.any (equal c) [9; 10; 11; 12; 13; 32; 160; 5760; 8232; 8233; 8239; 8287; 12288; 65279]) (Nat.in_range 8192 8202 c)
+_not = \p \c Bool.not (p c)
+_control = \c List.lookup_or c c [△ 'n' 10; △ 't' 9; △ 'r' 13; △ 'f' 12; △ 'v' 11; △ '0' 0]
+_escape = \c List.lookup_or (equal (_control c)) c
+  [△ 'd' Char.is_digit; △ 'D' (_not Char.is_digit); △ 'w' _is_word; △ 'W' (_not _is_word); △ 's' _is_space; △ 'S' (_not _is_space)]
+
+# The predicates of a class up to its ], as △ predicates rest.
+_items = fix $ \self \cs \acc List.match (△ acc []) (\c \rest Bool.match
+    (\rest Bool.match
+      (\rest Bool.match
+        (\rest self rest (△ (equal c) acc))
+        (\rest self (List.drop 2 rest) (△ (Nat.in_range c (List.head_or 0 (List.drop 1 rest))) acc))
+        (Bool.and (List.is_prefix "-" rest) (Bool.and (Nat.is_lt 1 (List.length rest)) (Bool.not (List.is_prefix "-]" rest)))) rest)
+      (\rest self (List.drop 1 rest) (△ (_escape (List.head_or 0 rest)) acc))
+      (equal c '\') rest)
+    (\rest △ acc rest)
+    (equal c ']') rest) cs
+_class = \cs \neg Pair.match (\ps \rest △ (One (\c Bool.match id Bool.not neg (List.any (\p p c) ps))) rest) (_items cs [])
+
+_atom = \cs \alt List.match (△ Empty []) (\c \rest List.lookup_or (\rest △ (One (equal c)) rest) c [
+    △ '(' (\rest Pair.match (\a \r △ a (List.drop 1 r)) (alt (Bool.match rest (List.drop 2 rest) (List.is_prefix "?:" rest))));
+    △ '[' (\rest Bool.match (\rest _class rest false) (\rest _class (List.drop 1 rest) true) (List.is_prefix "^" rest) rest);
+    △ '.' (△ (One (\c Bool.not (List.any (equal c) [10; 13; 8232; 8233]))));
+    △ '^' (△ Start);
+    △ '$' (△ End);
+    △ '\' (\rest △ (One (_escape (List.head_or 0 rest))) (List.drop 1 rest))] rest) cs
+
+# {n}, {n,} or {n,m} after its {, as △ (△ min max) rest. Anything else is
+# not a quantifier, and the { reads as itself.
+_braces = \cs let (List.take_while Char.is_digit cs) $ \lo let (List.drop (List.length lo) cs) $ \r
+  let (List.is_prefix "," r) $ \open let (Bool.match r (List.drop 1 r) open) $ \r
+  let (List.take_while Char.is_digit r) $ \hi let (List.drop (List.length hi) r) $ \r
+  Bool.match Option.none
+    (Option.some (△ (△ (Nat.from_string lo) (Bool.match (Option.some (Nat.from_string lo)) (Bool.match (Option.some (Nat.from_string hi)) Option.none (List.is_empty hi)) open)) (List.drop 1 r)))
+    (Bool.and (List.is_not_empty lo) (List.is_prefix "}" r))
+
+_quant = Pair.match $ \a \cs
+  let (\min \max \cs let (List.is_prefix "?" cs) $ \lazy △ (Rep a min max (Bool.not lazy)) (Bool.match cs (List.drop 1 cs) lazy)) $ \rep
+  List.match (△ a []) (\c \rest List.lookup_or (\_ △ a cs) c [
+    △ '*' (rep 0 Option.none);
+    △ '+' (rep 1 Option.none);
+    △ '?' (rep 0 (Option.some 1));
+    △ '{' (\rest Option.match (△ a cs) (Pair.match $ \mm \r Pair.match (\lo \hi rep lo hi r) mm) (_braces rest))] rest) cs
+
+_seq = fix $ \self \cs \alt Bool.match
+  (\cs Pair.match (\a \r Pair.match (\b \r △ (Seq a b) r) (self r alt)) (_quant (_atom cs alt)))
+  (\cs △ Empty cs)
+  (Bool.or (List.is_empty cs) (List.any (equal (List.head_or 0 cs)) "|)")) cs
+_alt = fix $ \self \cs Pair.match (\a \r Bool.match
+    (\r △ a r)
+    (\r Pair.match (\b \r △ (Alt a b) r) (self (List.drop 1 r)))
+    (List.is_prefix "|" r) r)
+  (_seq cs self)
+
+# A position is △ index rest; k is what must match after the node.
+_either = \f \g \s Bool.match g (\_ true) (f s) s
+_match = fix $ \self \re re
+  (\p \s \k List.match false (\c \rest Bool.match (\_ false) k (p c) (△ (Nat.succ (Pair.fst s)) rest)) (Pair.snd s))
+  (\a \b \s \k self a s (\s self b s k))
+  (\a \b \s \k _either (\s self a s k) (\s self b s k) s)
+  (\r \min \max \greedy \s \k let (Rep r (Nat.pred min) (Option.map Nat.pred max) greedy) $ \less Bool.match
+    (\s let (\s Bool.match (\_ false)
+        (\s self r s (\s2 Bool.match (\_ false) (\s2 self less s2 k) (Nat.is_lt (Pair.fst s) (Pair.fst s2)) s2))
+        (Option.match true (Nat.is_lt 0) max) s) $ \more
+      Bool.match (_either k more) (_either more k) greedy s)
+    (\s self r s (\s self less s k))
+    (Nat.is_lt 0 min) s)
+  (\s \k Bool.match (\_ false) k (equal 0 (Pair.fst s)) s)
+  (\s \k Bool.match (\_ false) k (List.is_empty (Pair.snd s)) s)
+  (\s \k k s)
+
+test = \pattern \text let (Pair.fst (_alt pattern)) $ \re
+  (fix $ \self \s Bool.match
+    (\s List.match false (\_ \rest self (△ (Nat.succ (Pair.fst s)) rest)) (Pair.snd s))
+    (\_ true)
+    (_match re s (\_ true)) s)
+  (△ 0 text)
+
+# Tests
+_to_string = Bool.to_source
+test "^[A-Z]{2}\\d{3}$" "AB123"
+# = true
+test "^[A-Z]{2}\\d{3}$" "ab123"
+# = false
+test "^[A-Z]{2}\\d{3}$" "ABC123"
+# = false
+test "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" "a@b.co"
+# = true
+test "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$" "a b@c.d"
+# = false
+test "b+c" "aabbbcd"
+# = true
+test "^(ab|cd)*$" "abcdab"
+# = true
+test "^(ab|cd)*$" "abcda"
+# = false
+test "^a{2,}?$" "aaaa"
+# = true
+test "^(?:x|)*y" "xxy"
+# = true
+test "^[a-c-]+$" "a-b"
+# = true
+test "x{,2}" "x{,2}"
+# = true

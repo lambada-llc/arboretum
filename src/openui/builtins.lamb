@@ -1,0 +1,128 @@
+# The built-in functions (language.md, section 3.4), each from its arguments
+# in order. They coerce rather than reject: a missing array is empty, a
+# missing number 0. @Each is not here: its template is evaluated per element,
+# so it belongs to the evaluator.
+
+_plain = Openui.plain
+_arr = \v _plain v [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])
+_is_arr = \v _plain v false (\_ false) (\_ false) (\_ false) (\_ true) (\_ false) (\_ \_ false) (\_ false) (\_ false) (\_ false)
+_num = \n Openui.VNum n
+_nat = \n _num (Decimal.from_nat n)
+_arg = \i \args List.nth_or Openui.VNull i args
+# A field of an item by a dotted path; no path is the item itself.
+_field = \path \x Bool.match (List.foldl (\o \k Openui.index (Openui.VStr k) o) x (List.split_on '.' path)) x (List.is_empty path)
+
+_sum = List.foldl (\s \x Decimal.add s (Openui.to_num x)) Decimal.zero
+_pick = \better \xs List.match (_nat 0)
+  (\x \rest _num (List.foldl (\m \y let (Openui.to_num y) $ \v Bool.match m v (better v m)) (Openui.to_num x) rest)) xs
+
+# A number cut to [places] decimals, [up] deciding from the sign, the
+# remainder and the unit whether the magnitude goes up by one.
+_cut = \up \places \d let (Decimal.scale d) $ \s Bool.match
+  (\d let (Openui.pow10 (Nat.sub s places)) $ \u let (Decimal.mantissa d) $ \m
+    let (Nat.div (Int.abs m) u) $ \q let (Nat.mod (Int.abs m) u) $ \r
+    Decimal.create (Int.create (Int.is_negative m) (Bool.match q (Nat.succ q) (up (Int.is_negative m) r u))) places)
+  id (Nat.is_lte s places) d
+_floor = _cut (\neg \r \_ Bool.and neg (Bool.not (Nat.is_zero r)))
+_ceil = _cut (\neg \r \_ Bool.and (Bool.not neg) (Bool.not (Nat.is_zero r)))
+# Math.round: a half goes towards +∞.
+_round = _cut (\neg \r \u Bool.match (Nat.is_lte u (Nat.add r r)) (Nat.is_lt u (Nat.add r r)) neg)
+_abs = \d Decimal.create (Int.from_nat (Int.abs (Decimal.mantissa d))) (Decimal.scale d)
+# A number, or numbers nested in arrays, each mapped.
+_deep = \f fix $ \self \v Bool.match (\v _num (f (Openui.to_num v))) (\v Openui.VArr (List.map self (_arr v))) (_is_arr v) v
+_places = \v let (Openui.to_num v) $ \d Bool.match (Nat.div (Int.abs (Decimal.mantissa d)) (Openui.pow10 (Decimal.scale d))) 0 (Int.is_negative (Decimal.mantissa d))
+
+# localeCompare, as far as Latin script goes: letters by their base letter
+# case-blind, then unaccented before accented, then lower case before upper.
+# Punctuation sorts before digits and digits before letters. A letter from
+# U+00C0 to U+00FF counts as its base letters, as À does as A.
+_latin = ["A"; "A"; "A"; "A"; "A"; "A"; "AE"; "C"; "E"; "E"; "E"; "E"; "I"; "I"; "I"; "I";
+          "D"; "N"; "O"; "O"; "O"; "O"; "O"; ""; "O"; "U"; "U"; "U"; "U"; "Y"; "TH"; "ss";
+          "a"; "a"; "a"; "a"; "a"; "a"; "ae"; "c"; "e"; "e"; "e"; "e"; "i"; "i"; "i"; "i";
+          "d"; "n"; "o"; "o"; "o"; "o"; "o"; ""; "o"; "u"; "u"; "u"; "u"; "y"; "th"; "y"]
+_weight = \c Bool.match (Bool.match c (Nat.add 500 c) (Char.is_digit c)) (Nat.add 1000 (Char.to_lower c)) (Char.is_alpha c)
+# Each character as △ (△ weight accented) upper.
+_letter = \accented \c △ (△ (_weight c) accented) (Char.is_uppercase c)
+_chars = List.concat_map (\c let (Bool.match "" (List.nth_or "" (Nat.sub c 192) _latin) (Nat.in_range 192 255 c)) $ \base
+  Bool.match
+    (Bool.match [△ (△ (Nat.add 2000 c) false) false] [_letter false c] (Nat.is_lt c 128))
+    (List.map (_letter true) base)
+    (List.is_not_empty base))
+_key = \s let (_chars s) $ \cs List.concat_list [
+  List.map (\x Pair.fst (Pair.fst x)) cs; [0];
+  List.map (\x Bool.match 1 2 (Pair.snd (Pair.fst x))) cs; [0];
+  List.map (\x Bool.match 1 2 (Pair.snd x)) cs]
+_lex_lte = fix $ \self \a \b List.match true
+  (\x \xs List.match false (\y \ys Bool.match (Bool.match false (self xs ys) (equal x y)) true (Nat.is_lt x y)) b) a
+# Sort keys compare as numbers when both are numbers or numeric strings.
+_numeric = \v _plain v false (\_ false) (\_ true)
+  (\s Bool.and (List.is_not_empty s) (Option.match (List.all (\c Bool.or (equal c 32) (Nat.in_range 9 13 c)) s) (\_ true) (Openui.parse_number s)))
+  (\_ false) (\_ false) (\_ \_ false) (\_ false) (\_ false) (\_ false)
+_key_lte = \a \b Bool.match
+  (_lex_lte (_key (Openui.str_or_empty a)) (_key (Openui.str_or_empty b)))
+  (Bool.not (Openui.lt (Openui.to_num b) (Openui.to_num a)))
+  (Bool.and (_numeric a) (_numeric b))
+# A stable merge sort: contiguous halves, the left one winning ties.
+_merge = \lte fix $ \self List.match id (\ahd \atl List.match (△ ahd atl) (\bhd \btl Bool.match
+  (\ahd \atl \bhd \btl △ bhd $ self (△ ahd atl) btl)
+  (\ahd \atl \bhd \btl △ ahd $ self atl (△ bhd btl))
+  (lte ahd bhd) ahd atl bhd btl))
+_sort = \lte fix $ \self \xs List.match [] (\x \rest List.match (\_ [x]) (\_ \_ \xs
+    let (Nat.div (List.length xs) 2) $ \h _merge lte (self (List.take h xs)) (self (List.drop h xs))) rest xs) xs
+
+_contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
+_test = \op \value \v let (Openui.to_num v) $ \n let (Openui.to_num value) $ \w
+  List.lookup_or (\_ false) op [
+    △ "==" (\_ Openui.loose_eq v value);
+    △ "!=" (\_ Bool.not (Openui.loose_eq v value));
+    △ ">" (\_ Openui.lt w n);
+    △ "<" (\_ Openui.lt n w);
+    △ ">=" (\_ Bool.not (Openui.lt n w));
+    △ "<=" (\_ Bool.not (Openui.lt w n));
+    △ "contains" (\_ _contains (Openui.str_or_empty value) (Openui.str_or_empty v))] v
+
+function = \name \args let (\i _arg i args) $ \a List.lookup_or (\_ Openui.VNull) name [
+  △ "Count" (\a _nat (List.length (_arr (a 0))));
+  △ "First" (\a List.head_or Openui.VNull (_arr (a 0)));
+  △ "Last" (\a List.foldl (\_ \x x) Openui.VNull (_arr (a 0)));
+  △ "Sum" (\a _num (_sum (_arr (a 0))));
+  △ "Avg" (\a let (_arr (a 0)) $ \xs List.match (_nat 0) (\_ \_ Openui.binary "/" (_num (_sum xs)) (_nat (List.length xs))) xs);
+  △ "Min" (\a _pick Openui.lt (_arr (a 0)));
+  △ "Max" (\a _pick (\v \m Openui.lt m v) (_arr (a 0)));
+  △ "Round" (\a _deep (_round (_places (a 1))) (a 0));
+  △ "Abs" (\a _deep _abs (a 0));
+  △ "Floor" (\a _deep (_floor 0) (a 0));
+  △ "Ceil" (\a _deep (_ceil 0) (a 0));
+  △ "Filter" (\a let (Openui.str_or_empty (a 1)) $ \f let (Bool.match (Openui.to_str (a 2)) "==" (equal 0 (Openui.kind (a 2)))) $ \op
+    Openui.VArr (List.filter (\x _test op (a 3) (_field f x)) (_arr (a 0))));
+  △ "Sort" (\a let (Openui.str_or_empty (a 1)) $ \f
+    let (Bool.match (\x \y _key_lte (_field f x) (_field f y)) (\x \y _key_lte (_field f y) (_field f x)) (equal (Openui.str_or_empty (a 2)) "desc")) $ \lte
+    Bool.match (a 0) (Openui.VArr (_sort lte (_arr (a 0)))) (_is_arr (a 0)))] a
+
+# Tests
+_to_string = \v Json.to_string (Openui.to_json v)
+_s = Openui.VStr
+_n = \n _nat n
+_d = \m \s _num (Decimal.create (Int.from_nat m) s)
+function "Sort" [Openui.VArr [_s "b"; _s "B"; _s "a"; Openui.VStr [233]; _s "Z"]; _s ""]
+# = ["a","b","B","é","Z"]
+function "Sort" [Openui.VArr [_s "10"; _s "9"; _s "100"]]
+# = ["9","10","100"]
+function "Sort" [Openui.VArr [Openui.VObj [△ "n" (_n 1)]; Openui.VObj [△ "n" (_n 3)]; Openui.VObj [△ "n" (_n 1); △ "x" (_n 0)]]; _s "n"; _s "desc"]
+# = [{"n":3},{"n":1},{"n":1,"x":0}]
+function "Round" [Openui.VArr [_d 25 1; _d 35 1; Openui.VNum (Decimal.negate (Decimal.create (Int.from_nat 25) 1))]]
+# = [3,4,-2]
+function "Round" [_d 12345 3; _n 2]
+# = 12.35
+function "Floor" [Openui.VNum (Decimal.negate (Decimal.create (Int.from_nat 15) 1))]
+# = -2
+function "Ceil" [_d 15 1]
+# = 2
+function "Avg" [Openui.VArr [_n 1; _n 2]]
+# = 1.5
+function "Max" [Openui.VArr [_n 1; _s "7"; _n 3]]
+# = 7
+function "Filter" [Openui.VArr [Openui.VObj [△ "a" (_s "xyz")]; Openui.VObj [△ "a" (_s "q")]]; _s "a"; _s "contains"; _s "y"]
+# = [{"a":"xyz"}]
+function "Count" [_s "no"]
+# = 0
