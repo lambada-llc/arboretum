@@ -1,0 +1,46 @@
+# A component library, read from its LibrarySpec JSON (prompt.md, section 2):
+# the root component, each component's props in positional order with whether
+# each is required, bindable (its signature says $binding<) and its schema,
+# and the same for custom functions and actions.
+#
+# Library \= root components functions actions, each list △ name params, a
+# param △ name (△ (△ required bindable) schema).
+
+_field = \k \j j Option.none (\_ Option.none) (\_ Option.none) (\_ Option.none) (\es List.lookup k es) (\_ Option.none)
+_path = \ks \j List.foldl (\o \k Option.bind (_field k) o) (Option.some j) ks
+_str = \j j "" (\_ "") id (\_ "") (\_ "") (\_ "")
+_arr = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
+_obj = \j j [] (\_ []) (\_ []) (\_ []) id (\_ [])
+_get = \ks \j Option.get_or Json.Null (_path ks j)
+
+_contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
+
+_params = \object \signature let (List.map _str (_arr (_get ["required"] object))) $ \required
+  List.map (Pair.match $ \name \schema △ name (△ (△ (List.any (equal name) required)
+      (Bool.or (_contains (List.concat name ": $binding<") signature) (_contains (List.concat name "?: $binding<") signature)))
+    schema))
+  (_obj (_get ["properties"] object))
+
+_calls = \section \spec List.map (Pair.match $ \name \def △ name (_params (_get ["params"] def) ""))
+  (_obj (_get ["schema"; section] spec))
+
+from_json = \spec
+  △ (_str (_get ["root"] spec))
+  (△ (List.map (Pair.match $ \name \c △ name (_params (_get ["schema"; "$defs"; name] spec) (_str (_get ["signature"] c))))
+        (_obj (_get ["components"] spec)))
+    (△ (_calls "functions" spec) (_calls "actions" spec)))
+
+root = Pair.fst
+components = \lib Pair.fst (Pair.snd lib)
+functions = \lib Pair.fst (Pair.snd (Pair.snd lib))
+actions = \lib Pair.snd (Pair.snd (Pair.snd lib))
+param_name = Pair.fst
+param_required = \p Pair.fst (Pair.fst (Pair.snd p))
+param_bindable = \p Pair.snd (Pair.fst (Pair.snd p))
+param_schema = \p Pair.snd (Pair.snd p)
+
+# Tests
+_to_string = \lib List.concat_list [root lib; ": "; List.join "; " (List.map (Pair.match $ \n \ps List.concat_list
+  [n; "("; List.join ", " (List.map (\p List.concat_list [param_name p; Bool.match "" "*" (param_required p); Bool.match "" "~" (param_bindable p)]) ps); ")"]) (List.concat (components lib) (functions lib)))]
+Option.match △ from_json (Json.from_string "{\"root\":\"Box\",\"components\":{\"Box\":{\"signature\":\"Box(kids: any[], value?: $binding<string>)\"}},\"schema\":{\"$defs\":{\"Box\":{\"properties\":{\"kids\":{\"type\":\"array\"},\"value\":{\"type\":\"string\"}},\"required\":[\"kids\"]}},\"functions\":{\"Up\":{\"params\":{\"properties\":{\"text\":{}},\"required\":[\"text\"]}}}}}")
+# = Box: Box(kids*, value~); Up(text*)

@@ -1,0 +1,244 @@
+# Evaluating statements to values (language.md, sections 2, 3, 6.3 and 8).
+# OpenUI's own implementation lowers at parse time and evaluates at stream
+# end; one pass here does both, so it also reports what lowering reports.
+# Every result is △ value log.
+#
+# [pos] says whether an expression sits in a value position: a direct
+# argument of a component call, or an element or entry of an array or object
+# literal in one. Only there are components validated and calls that come to
+# nothing dropped; everything else is computed, as the runtime would, and its
+# value is marked VDyn, which validation lets through.
+
+# A Sub holds what evaluating one statement reported, under △ pos name. A
+# statement is evaluated wherever it is referenced, but reports once.
+Log \= Unres name | Reach name | Err code statement component path | Sub key log
+
+# The statements as △ name (△ is_state ast), the library, the embedder's
+# functions as △ name (arguments → value), the state as △ name value, the
+# statements being evaluated (a reference back to one is unresolved), and the
+# statement errors are reported against.
+Env \= Env stmts lib fns state visited sid
+_stmts = \e e (\s \_ \_ \_ \_ \_ s)
+_lib = \e e (\_ \l \_ \_ \_ \_ l)
+_fns = \e e (\_ \_ \f \_ \_ \_ f)
+_state = \e e (\_ \_ \_ \s \_ \_ s)
+_visited = \e e (\_ \_ \_ \_ \v \_ v)
+_sid = \e e (\_ \_ \_ \_ \_ \i i)
+_enter = \n \e e (\s \l \f \st \v \_ Env s l f st (△ n v) n)
+
+_ret = \v △ v []
+_bind = \m \f Pair.match (\v \l Pair.match (\v2 \l2 △ v2 (List.concat l l2)) (f v)) m
+_fmap = \f \m Pair.match (\v \l △ (f v) l) m
+_map = \f List.foldr (\x \acc _bind (f x) (\v _bind acc (\vs _ret (△ v vs)))) (_ret [])
+_err = \code \env \comp \path Err code (_sid env) comp path
+
+is_dyn = \v v false (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ false) (\_ false) (\_ false) (\_ true)
+_is_null = \v v true (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ false) (\_ false) (\_ false) (\_ false)
+_is_literal = fix $ \self \v v true (\_ true) (\_ true) (\_ true) (List.all self) (List.all (\e self (Pair.snd e)))
+  (\_ \_ false) (\_ false) (\_ false) (\_ false)
+is_component = \v Openui.plain v false (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ true) (\_ false) (\_ false) (\_ false)
+
+reserved = ["Query"; "Mutation"]
+_functions = ["Count"; "First"; "Last"; "Sum"; "Avg"; "Min"; "Max"; "Filter"; "Sort"; "Round"; "Abs"; "Floor"; "Ceil"; "Each"]
+
+# What an AST is, where only calls and references matter.
+_shape = \on_call \on_ref \other \a a (\_ other) (\_ other) (\_ other) other (\_ other) (\_ other) on_ref (\_ other)
+  (on_call false) (on_call true) (\_ \_ \_ other) (\_ \_ other) (\_ \_ \_ other) (\_ \_ other) (\_ \_ other) (\_ \_ other)
+_call_or_ref = _shape (\_ \_ \_ true) (\_ true) false
+
+# A library component call: written without @, and not a built-in, Query or Mutation.
+is_component_call = _shape (\at \n \_ Bool.not (Bool.or at (List.any (equal n) (List.concat reserved Openui.builtins)))) (\_ false) false
+_state_name = \a a (\_ "") (\_ "") (\_ "") "" (\_ "") (\_ "") (\_ "") id (\_ \_ "") (\_ \_ "") (\_ \_ \_ "") (\_ \_ "") (\_ \_ \_ "") (\_ \_ "") (\_ \_ "") (\_ \_ "")
+call_name = _shape (\_ \n \_ n) (\_ "") ""
+
+# Whether an expression is a component call once references are followed.
+resolves_to_component = \stmts fix $ \self \a \seen _shape (\_ \_ \_ (is_component_call a))
+  (\n Bool.match (\n Option.match false (\t self (Pair.snd t) (△ n seen)) (List.lookup n stmts)) (\_ false) (List.any (equal n) seen) n)
+  false a
+
+# Whether evaluating an expression can produce a component, following
+# references, as `$dark ? dark : light` can.
+reaches_component = \stmts fix $ \self \a \seen let (\x self x seen) $ \go Bool.or (is_component_call a) (a
+  (\_ false) (\_ false) (\_ false) false (List.any go) (List.any (\e go (Pair.snd e)))
+  (\n Bool.match (\n Option.match false (\t self (Pair.snd t) (△ n seen)) (List.lookup n stmts)) (\_ false) (List.any (equal n) seen) n)
+  (\_ false) (\_ \args List.any go args) (\_ \args List.any go args)
+  (\_ \l \r Bool.or (go l) (go r)) (\_ \e go e) (\c \t \e Bool.or (go c) (Bool.or (go t) (go e)))
+  (\o \_ go o) (\o \i Bool.or (go o) (go i)) (\_ \v go v))
+
+# Every $name an expression reads.
+state_reads = fix $ \self \a a
+  (\_ []) (\_ []) (\_ []) [] (List.concat_map self) (List.concat_map (\e self (Pair.snd e))) (\_ []) (\n [n])
+  (\_ \args List.concat_map self args) (\_ \args List.concat_map self args)
+  (\_ \l \r List.concat (self l) (self r)) (\_ \e self e) (\c \t \e List.concat_list [self c; self t; self e])
+  (\o \_ self o) (\o \i List.concat (self o) (self i)) (\t \v △ t (self v))
+
+# Whether every call in an expression is a built-in function, as a state
+# default must be to be computed.
+only_builtin_functions = fix $ \self \a a
+  (\_ true) (\_ true) (\_ true) true (List.all self) (List.all (\e self (Pair.snd e))) (\_ true) (\_ true)
+  (\n \args Bool.and (List.any (equal n) _functions) (List.all self args))
+  (\n \args Bool.and (List.any (equal n) _functions) (List.all self args))
+  (\_ \l \r Bool.and (self l) (self r)) (\_ \e self e) (\c \t \e Bool.and (self c) (Bool.and (self t) (self e)))
+  (\o \_ self o) (\o \i Bool.and (self o) (self i)) (\_ \v self v)
+
+# Schema checks (section 8.4), as △ (Option value) log with none for
+# invalid. Only what was written is checked: VDyn passes.
+_jfield = \k \j j Option.none (\_ Option.none) (\_ Option.none) (\_ Option.none) (\es List.lookup k es) (\_ Option.none)
+_jstr = \j j "" (\_ "") id (\_ "") (\_ "") (\_ "")
+_jarr = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
+_has = \k \s Option.match false (\_ true) (_jfield k s)
+_type = \s _jstr (Option.get_or Json.Null (_jfield "type" s))
+_ref_target = \s List.reverse (List.take_while (\c Bool.not (equal c '/')) (List.reverse (_jstr (Option.get_or Json.Null (_jfield "$ref" s)))))
+_is_composite = \s List.any (\k _has k s) ["$ref"; "anyOf"; "oneOf"; "allOf"]
+_only_components = \lib \s List.all (\o Bool.and (_has "$ref" o) (List.any (\c equal (Pair.fst c) (_ref_target o)) (Openui.components lib)))
+  (Option.match [s] _jarr (Option.alt (_jfield "anyOf" s) (_jfield "oneOf" s)))
+_ok = \v △ (Option.some v) []
+_mismatch = \comp \path \sid △ Option.none [Err "type-mismatch" sid comp path]
+
+to_json = fix $ \self \v Openui.plain v Json.Null Json.Bool (\d Json.Number (Openui.normalize d)) Json.String
+  (\xs Json.Array (List.map self xs))
+  (\es Json.Object (List.map (Pair.match $ \k \x △ k (self x)) es))
+  (\n \props Json.Object [△ "type" (Json.String n); △ "props" (Json.Object
+      (List.map (Pair.match $ \k \x △ k (self x)) (List.filter (\p Bool.not (equal 0 (Openui.kind (Pair.snd p)))) props)))])
+  (\steps Json.Object [△ "actions" (Json.Array (List.map (Pair.match $ \n \args
+      Json.Object [△ "action" (Json.String n); △ "args" (Json.Array (List.map self args))]) steps))])
+  (\n Json.Object [△ "$binding" (Json.String n)])
+  self
+
+# A scalar against type, enum or const; an enum only constrains scalars.
+_leaf = \v \s \comp \path \sid let (Openui.kind v) $ \k Option.match
+  (let (_type s) $ \t Bool.match (_ok v) (_mismatch comp path sid)
+    (Bool.or (Bool.and (equal t "string") (Bool.not (equal k 3)))
+      (Bool.or (Bool.and (Bool.or (equal t "number") (equal t "integer")) (Bool.not (equal k 2)))
+        (Bool.and (equal t "boolean") (Bool.not (equal k 1))))))
+  (\allowed Bool.match (_ok v) (_mismatch comp path sid)
+    (Bool.and (Nat.in_range 1 3 k) (Bool.not (List.any (\a equal (Json.to_string a) (Json.to_string (to_json v))) allowed))))
+  (Option.alt (Option.map _jarr (_jfield "enum" s)) (Option.map (\c [c]) (_jfield "const" s)))
+
+# Arrays keep their valid elements. An object passes on its type alone.
+_passes = \v v true (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ false) (\_ true) (\_ true) (\_ true)
+is_element = \v v false (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ true) (\_ false) (\_ false) (\_ false)
+_constrains = \s List.any (\k _has k s) ["type"; "enum"; "const"]
+_check = \lib fix $ \self \v \s \comp \path \sid let (_mismatch comp path sid) $ \bad let (_type s) $ \t
+  let (\v Bool.match
+      (\v Bool.match
+        (\v _leaf v s comp path sid)
+        (\v v bad (\_ bad) (\_ bad) (\_ bad) (\_ bad) (\_ _ok v) (\_ \_ bad) (\_ bad) (\_ bad) (\_ bad))
+        (equal t "object") v)
+      (\v v bad (\_ bad) (\_ bad) (\_ bad)
+        (\xs Option.match (_ok v)
+          (\items Pair.match (\rs \l △ (Option.some (Openui.VArr (List.concat_map (Option.match [] (\x [x])) rs))) l)
+            (_map (Pair.match $ \i \x self x items comp (List.concat_list [path; "/"; Nat.to_string i]) sid)
+              (List.zip_with (\i \x △ i x) (List.range (List.length xs)) xs)))
+          (_jfield "items" s))
+        (\_ bad) (\_ \_ bad) (\_ bad) (\_ bad) (\_ bad))
+      (equal t "array") v) $ \shape
+  let (\v Bool.match shape (\v Bool.match (_ok v) bad (_only_components lib s)) (_is_composite s) v) $ \data
+  let (\v Bool.match (\v _ok v) (\_ bad) (Bool.and (Bool.not (_is_composite s)) (_constrains s)) v) $ \element
+  Bool.match (\v Bool.match data element (is_element v) v) _ok (_passes v) v
+
+# A library function call. An argument written as a literal is checked
+# against its parameter: one that fails is left out, or makes the call null if
+# the parameter is required, as a required argument that is null at run time
+# does.
+_function = \env \name \params \vals let (_lib env) $ \lib
+  let (Bool.match [] [_err "excess-args" env name ""] (Nat.is_lt (List.length params) (List.length vals))) $ \excess
+  let (\p \ov let (Openui.param_required p) $ \req let (List.concat "/" (Openui.param_name p)) $ \path
+    let (\code Bool.match (_ret (Option.some Option.none)) (△ Option.none [_err code env name path]) req) $ \absent
+    Option.match (absent "missing-required")
+      (\v Bool.match
+        (\v _ret (Option.some (Option.some v)))
+        (\v Bool.match
+          (\v Pair.match (\r \l △ (Option.match (Bool.match (Option.some Option.none) Option.none req) (\x Option.some (Option.some x)) r) l)
+            (_check lib v (Openui.param_schema p) name path (_sid env)))
+          (\_ absent "null-required")
+          (_is_null v) v)
+        (_is_literal v) v)
+      ov) $ \arg
+  _bind (△ [] excess) $ \_
+  _bind (_map (Pair.match arg) (List.zip_with (\p \i △ p (List.nth i vals)) params (List.range (List.length params)))) $ \checked
+  _ret $ Openui.VDyn $ Option.match Openui.VNull
+    (\args Bool.match
+      (\args Option.match Openui.VNull (\f f (List.map (\o Openui.plain (Option.get_or Openui.VNull o)) args)) (List.lookup name (_fns env)))
+      (\_ Openui.VNull)
+      (List.any (Pair.match $ \p \o Bool.and (Openui.param_required p) (Option.match true (\v equal 0 (Openui.kind v)) o))
+        (List.zip_with (\p \o △ p o) params args))
+      args)
+    (List.foldr (\o \acc Option.bind (\x Option.map (△ x) acc) o) (Option.some []) checked)
+
+# A library component call in a value position. A prop that fails its check
+# is left out, unless it is required: then the component is dropped, as it is
+# when a required prop is missing or null.
+_component = \self \env \name \params \args let (_lib env) $ \lib
+  let (\p \a let (Openui.param_name p) $ \pn let (Openui.param_required p) $ \req
+    _bind (Bool.match (\a self a env true) (\a _ret (Openui.VBind (_state_name a)))
+      (Bool.and (Openui.param_bindable p) (List.is_not_empty (_state_name a))) a) $ \v
+    Pair.match (\r \l △ (Option.match (△ (△ pn (Bool.match Option.none (Option.some v) req)) req) (\x △ (△ pn (Option.some x)) false) r) l)
+      (_check lib v (Openui.param_schema p) name (List.concat "/" pn) (_sid env))) $ \prop
+  _bind (_map (Pair.match prop) (List.zip_with (\p \a △ p a) params args)) $ \props
+  let (List.concat_map (Pair.match $ \pv \_ Pair.match (\n \o Option.match [] (\v [△ n v]) o) pv) props) $ \kept
+  let (List.concat_map (\p let (Openui.param_name p) $ \pn
+      Bool.match []
+        (Option.match [_err "missing-required" env name (List.concat "/" pn)]
+          (\v Bool.match [] [_err "null-required" env name (List.concat "/" pn)] (_is_null v)) (List.lookup pn kept))
+        (Openui.param_required p))
+    params) $ \missing
+  △ (Bool.match (Openui.VComp name kept) Openui.VNull
+      (Bool.or (List.is_not_empty missing) (List.any (Pair.match $ \_ \drop drop) props)))
+    (List.concat_list [Bool.match [] [_err "excess-args" env name ""] (Nat.is_lt (List.length params) (List.length args)); missing])
+
+# The first case whose condition holds, applied to [x].
+_first = \cases \default \x List.foldr (Pair.match $ \cond \h \rest Bool.match rest h cond) default cases x
+
+# A reference to a Query or Mutation reads what it reads at stream end,
+# before any fetch has returned: the query's defaults, an idle mutation.
+_runtime_ref = \self \env \name \ast Bool.match
+  (\ast Option.match (_ret Openui.VNull) (\d self d env false) (List.nth 2 (_shape (\_ \_ \args args) (\_ []) [] ast)))
+  (\_ _ret (Openui.VObj [△ "status" (Openui.VStr "idle"); △ "data" Openui.VNull; △ "error" Openui.VNull]))
+  (equal name "Mutation") ast
+
+eval = fix $ \self \ast \env \pos let (\v Bool.match (Openui.VDyn v) v pos) $ \lift
+  let (\f \m Pair.match (\v \l △ (Openui.VDyn (f v)) l) m) $ \computed
+  let (_map (\a self a env false)) $ \operands
+  let (\name \at \args let (_lib env) $ \lib
+    let (List.lookup name (Openui.components lib)) $ \component
+    let (List.lookup name (Openui.functions lib)) $ \function
+    let (\code \args △ (lift Openui.VNull) [_err code env name ""]) $ \fail
+    _first [
+      △ (List.any (equal name) reserved) (Bool.match (\args _bind (operands args) $ \_ _ret (lift Openui.VNull)) (fail "inline-reserved") pos);
+      △ (List.any (equal name) (List.concat_list [Openui.builtins; List.map Pair.fst (Openui.functions lib); List.map Pair.fst (Openui.actions lib)]))
+        (\args _bind (operands args) $ \vals Option.match (_ret (Openui.VDyn Openui.VNull)) (\params _function env name params vals) function);
+      △ at (fail "unknown-function");
+      △ (Option.match false (\_ true) component) (\args Option.match (_ret Openui.VNull) (\params Bool.match
+          (\params _bind (operands args) $ \vals _ret (Openui.VDyn (Openui.VComp name (List.zip_with (\p \v △ (Openui.param_name p) v) params vals))))
+          (\params _component self env name params args)
+          pos params) component)]
+      (Bool.match (\args _bind (operands args) $ \_ fail "unknown-component" args) (fail "unknown-component") pos)
+      args) $ \call
+  ast
+    (\s _ret (Openui.VStr s))
+    (\s _ret (Openui.VNum (Openui.to_num (Openui.VStr s))))
+    (\b _ret (Openui.VBool b))
+    (_ret Openui.VNull)
+    (\items _fmap Openui.VArr (_fmap (List.concat_map (Pair.match $ \a \v Bool.match [v] [] (Bool.and pos (Bool.and (_is_null v) (_call_or_ref a)))))
+      (_map (\a _fmap (△ a) (self a env pos)) items)))
+    (\es _fmap Openui.VObj (_map (Pair.match $ \k \a _fmap (△ k) (self a env pos)) es))
+    (\n Option.match (△ (lift Openui.VNull) [Unres n])
+      (\target Bool.match
+        (\target let (Pair.snd target) $ \a let (call_name a) $ \c Pair.match (\v \l △ v (△ (Reach n) [Sub (△ pos n) l]))
+          (Bool.match self (\a \env \pos _runtime_ref self env c a) (List.any (equal c) reserved) a (_enter n env) pos))
+        (\_ △ (lift Openui.VNull) [Unres n])
+        (List.any (equal n) (_visited env)) target)
+      (List.lookup n (_stmts env)))
+    (\n _ret (Openui.VDyn (List.lookup_or Openui.VNull n (_state env))))
+    (\name \args call name false args)
+    (\name \args call name true args)
+    (\op \l \r _bind (self l env false) $ \a computed (\b Bool.match
+        (\b Bool.match (\b Openui.binary op a b) (\b Bool.match a b (Openui.truthy a)) (equal op "&&") b)
+        (\b Bool.match b a (Openui.truthy a))
+        (equal op "||") b) (self r env false))
+    (\op \e computed (\v Bool.match (Openui.VNum (Decimal.negate (Openui.to_num v))) (Openui.VBool (Bool.not (Openui.truthy v))) (equal op "!")) (self e env false))
+    (\c \t \e _bind (self c env false) $ \cv _bind (self t env false) $ \tv computed (\ev Bool.match ev tv (Openui.truthy cv)) (self e env false))
+    (\o \f computed (Openui.member f) (self o env false))
+    (\o \i _bind (self o env false) $ \ov computed (\iv Openui.index iv ov) (self i env false))
+    (\t \v computed (\_ Openui.VBind t) (self v env false))

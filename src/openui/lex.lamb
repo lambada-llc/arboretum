@@ -1,0 +1,118 @@
+# OpenUI Lang tokens (https://github.com/thesysdev/openui/blob/main/spec/language.md,
+# section 1.3). Lexing never fails: a character no rule matches is skipped.
+#
+# A word that starts upper case is a Type, which only a following "(" makes a
+# component call. Punctuation is a Sym holding its text; a lone & or | is
+# read as && or ||, as the spec asks. A number keeps the text it was written
+# with, since "1e" is a number token that denotes nothing.
+#
+# Whether a "-" starts a number depends on the token before it: after a value
+# it is subtraction. [prev] carries that, as the lexer walks the text.
+
+Token \= Name s | Type s | State s | At s | Str s | Num s | Sym s | Nl | True | False | Null
+
+_is_ident_start = \c Bool.or (Char.is_alpha c) (equal c '_')
+_is_ident = \c Bool.or (Char.is_alphanum c) (equal c '_')
+_is_hspace = \c List.any (equal c) [32; 9; 13]
+_next_is = \p List.match false (\c \_ p c)
+
+# A double-quoted string decodes as JSON would. Where JSON refuses it (a raw
+# newline, a bad escape) the raw text between the quotes is the value. An
+# unterminated one is closed where the text ends.
+_dq_raw = fix $ \self List.match (△ [] [])
+  (\c \rest Bool.match
+    (\rest Bool.match
+      (\rest Pair.match (\body \after △ (△ c body) after) (self rest))
+      (\rest List.match (△ [c] [])
+        (\e \rest2 Pair.match (\body \after △ (△ c (△ e body)) after) (self rest2)) rest)
+      (equal c '\') rest)
+    (\rest △ [] rest)
+    (equal c '"') rest)
+_dq_value = \raw Option.match raw
+  (\j j raw (\_ raw) id (\_ raw) (\_ raw) (\_ raw))
+  (Json.from_string (List.concat_list ["\""; raw; "\""]))
+
+_sq_escapes = [△ 'n' 10; △ 't' 9]
+_sq = fix $ \self List.match (△ [] [])
+  (\c \rest Bool.match
+    (\rest Bool.match
+      (\rest Pair.match (\v \after △ (△ c v) after) (self rest))
+      (\rest List.match (△ [] [])
+        (\e \rest2 Pair.match (\v \after △ (△ (List.lookup_or e e _sq_escapes) v) after) (self rest2)) rest)
+      (equal c '\') rest)
+    (\rest △ [] rest)
+    (equal c 39) rest)
+
+# -?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]*)?, the minus already taken.
+_digits = List.span Char.is_digit
+_number = \s Pair.match (\int \rest
+  Pair.match (\frac \rest
+    Pair.match (\exp \rest △ (List.concat_list [int; frac; exp]) rest)
+      (List.match (△ "" []) (\c \r Bool.match (\r △ "" (△ c r))
+          (\r List.match (△ [c] [])
+            (\s \r2 Bool.match
+              (\r Pair.match (\d \after △ (△ c d) after) (_digits r))
+              (\r Pair.match (\d \after △ (△ c (△ s d)) after) (_digits (List.drop 1 r)))
+              (Bool.or (equal s '+') (equal s '-')) (△ s r2)) r)
+          (Bool.or (equal c 'e') (equal c 'E')) r) rest))
+    (List.match (△ "" []) (\c \r Bool.match (\r △ "" (△ c r))
+        (\r Pair.match (\d \after △ (△ '.' d) after) (_digits r))
+        (Bool.and (equal c '.') (_next_is Char.is_digit r)) r) rest))
+  (_digits s)
+
+_two_char = [△ "==" "=="; △ "!=" "!="; △ ">=" ">="; △ "<=" "<="; △ "&&" "&&"; △ "||" "||"; △ "&" "&&"; △ "|" "||"]
+_one_char = "=!<>+-*/%.?:,()[]{}"
+
+_word = \c \rest Pair.match (\w \after △ (△ c w) after) (List.span _is_ident rest)
+_keyword = \w Option.get_or ((Bool.match Name Type (Char.is_uppercase (List.head_or 0 w))) w)
+  (List.lookup w [△ "true" True; △ "false" False; △ "null" Null])
+_is_value = \t t (\_ true) (\_ true) (\_ true) (\_ true) (\_ true) (\_ true)
+  (\s List.any (equal s) [")"; "]"]) false true true true
+
+# One step: the token at the head of [s] and the text after it, or none when
+# the head is skipped.
+_step = \prev \c \rest List.foldr (\case \acc Pair.match (\p \h Bool.match acc h p) case)
+  (\rest △ Option.none rest)
+  [△ (_is_hspace c) (\rest △ Option.none rest);
+   △ (equal c 10) (\rest △ (Option.some Nl) rest);
+   △ (equal c '"') (\rest Pair.match (\raw \after △ (Option.some (Str (_dq_value raw))) after) (_dq_raw rest));
+   △ (equal c 39) (\rest Pair.match (\v \after △ (Option.some (Str v)) after) (_sq rest));
+   △ (Bool.or (Char.is_digit c) (Bool.and (equal c '-') (Bool.and (Bool.not prev) (_next_is Char.is_digit rest))))
+     (\rest Pair.match (\n \after △ (Option.some (Num (Bool.match n (List.concat "-" n) (equal c '-')))) after)
+          (_number (Bool.match (△ c rest) rest (equal c '-'))));
+   △ (Bool.and (equal c '$') (_next_is _is_ident_start rest))
+     (\rest Pair.match (\w \after △ (Option.some (State (△ '$' w))) after) (List.span _is_ident rest));
+   △ (Bool.and (equal c '@') (_next_is _is_ident_start rest))
+     (\rest Pair.match (\w \after △ (Option.some (At w)) after) (List.span _is_ident rest));
+   △ (_is_ident_start c) (\rest Pair.match (\w \after △ (Option.some (_keyword w)) after) (_word c rest));
+   △ (Option.match false (\rest true) (List.lookup [c; List.head_or 0 rest] _two_char))
+     (\rest △ (Option.map Sym (List.lookup [c; List.head_or 0 rest] _two_char)) (List.drop 1 rest));
+   △ (Option.match false (\rest true) (List.lookup [c] _two_char))
+     (\rest △ (Option.map Sym (List.lookup [c] _two_char)) rest);
+   △ (List.any (equal c) _one_char) (\rest △ (Option.some (Sym [c])) rest)] rest
+
+# Recursion follows the text, so the token before is an argument after it:
+# applied to the text alone, a step must not unfold again on [prev].
+_tokens = fix $ \self List.match (\_ [])
+  (\c \rest \prev Pair.match (\t \after Option.match
+      (\after \prev self after prev)
+      (\t \after \prev △ t (self after (_is_value t))) t after prev)
+    (_step prev c rest))
+
+lex = \s _tokens s false
+
+
+# Tests
+_to_string = \ts List.join " " $ List.map (\t t
+  (List.concat "n:") (List.concat "T:") id (List.concat "@") (\s List.concat_list ["<"; s; ">"])
+  (List.concat "#") id "NL" "true" "false" "null") ts
+lex "root = Stack([a, b])\n$x = 1"
+# = n:root = T:Stack ( [ n:a , n:b ] ) NL $x = #1
+lex "x = $n > 0 ? \"y\\tz\" : 'it\\'s' && @Count(xs) & !y | 1.5e+3"
+# = n:x = $n > #0 ? <y	z> : <it's> && @Count ( n:xs ) && ! n:y || #1.5e+3
+lex "c = Col(\"n\", [1 -2, 3, 4 - 1, -5]);"
+# = n:c = T:Col ( <n> , [ #1 - #2 , #3 , #4 - #1 , #-5 ] )
+lex "a.0 1. 2e x-1 (y)-2 \"bad \\q\" \"open"
+# = n:a . #0 #1 . #2e n:x - #1 ( n:y ) - #2 <bad \q> <open>
+lex "Abc_9 _x é true null"
+# = T:Abc_9 n:_x true null
