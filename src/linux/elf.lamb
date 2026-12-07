@@ -1,0 +1,329 @@
+# How a tree becomes a program the machine runs: an i386 assembler, an ELF
+# container, and — written in that assembler — a tree calculus machine, so any
+# tree of type string -> string can be handed over as a native filter reading
+# stdin and writing stdout.
+#
+# It is one file because LambAda has no imports: the assembler's vocabulary is
+# only readable unqualified, and the machine below is nothing but that
+# vocabulary.
+
+# ── The assembler ────────────────────────────────────────────────────────────
+# Asm resolves the labels; what is i386 about a reference is how it is encoded:
+#   _abs bs l   bs, then the 32-bit address of l
+#   _rel bs l   bs, then the 32-bit distance from the next instruction to l
+_u16 = Asm.u16
+_u32 = Asm.u32
+
+# Displacements are signed: a target behind us wraps around 2^32.
+_delta = \from \to Bool.match
+  (Nat.sub 4294967296 (Nat.sub from to)) (Nat.sub to from) (Nat.is_lte from to)
+
+_ref = \bs \f Asm.Ref (Nat.add 4 (List.length bs)) (\a \t List.concat bs (_u32 (f (Nat.add a (Nat.add 4 (List.length bs))) t)))
+_abs = \bs _ref bs (\_ \t t)
+_rel = \bs _ref bs _delta
+
+# ── Instructions ─────────────────────────────────────────────────────────────
+# Registers, by their encoding.
+eax = 0
+ecx = 1
+edx = 2
+ebx = 3
+esi = 6
+edi = 7
+
+# mod-reg-r/m: mod 0 dereferences a register, 1 adds a byte offset, 2 a 32-bit
+# one, 3 names the register itself.
+_modrm = \mod \reg \rm Nat.add (Nat.mul 64 mod) (Nat.add (Nat.mul 8 reg) rm)
+
+mov_imm = \r \n Asm.Bytes (List.concat [Nat.add 184 r] (_u32 n)) # mov $n, %r
+mov_at = \r \l _abs [Nat.add 184 r] l                           # mov $&l, %r
+mov = \dst \src Asm.Bytes [137; _modrm 3 src dst]             # mov %src, %dst
+load = \dst \src \off Asm.Bytes [139; _modrm 1 dst src; off]  # mov off(%src), %dst
+load_byte = \dst \src \l _abs [15; 182; _modrm 2 dst src] l     # movzbl l(%src), %dst
+store_byte = \src \dst Asm.Bytes [136; _modrm 0 src dst]      # mov %src_low, (%dst)
+store_step = Asm.Bytes [171]                                  # stosl: %eax to (%edi), edi += 4
+test = \a \b Asm.Bytes [133; _modrm 3 a b]                    # test %a, %b
+test_bit = \r Asm.Bytes [246; _modrm 3 0 r; 1]                # test $1, %r_low
+add = \dst \src Asm.Bytes [1; _modrm 3 src dst]               # add %src, %dst
+sub_at = \r \l _abs [129; _modrm 3 5 r] l                       # sub $&l, %r
+sub = \dst \src Asm.Bytes [41; _modrm 3 src dst]              # sub %src, %dst
+clear = \r Asm.Bytes [49; _modrm 3 r r]                       # xor %r, %r
+halve = \r Asm.Bytes [209; _modrm 3 5 r]                      # shr $1, %r
+inc = \r Asm.Bytes [Nat.add 64 r]
+dec = \r Asm.Bytes [Nat.add 72 r]
+push = \r Asm.Bytes [Nat.add 80 r]
+pop = \r Asm.Bytes [Nat.add 88 r]
+swap = \r Asm.Bytes [Nat.add 144 r]                           # xchg %eax, %r
+call = \l _rel [232] l
+jump = \l _rel [233] l
+jump_if_zero = \l _rel [15; 132] l
+jump_if_not_zero = \l _rel [15; 133] l
+ret = Asm.Bytes [195]
+syscall = Asm.Bytes [205; 128]                                # int $0x80
+
+_to_string = id
+List.concat_map Nat.byte_to_hex $ Asm.assemble 4096 [Asm.Bytes [144]; Asm.Label "back"; jump "back"]
+# = 90E9FBFFFFFF
+List.concat_map Nat.byte_to_hex $ Asm.assemble 4096 [jump "on"; Asm.Bytes [144]; Asm.Label "on"]
+# = E90100000090
+List.concat_map Nat.byte_to_hex $ Asm.assemble 4096 [mov_at eax "d"; Asm.Space 16; Asm.Label "d"]
+# = B815100000
+
+# ── The ELF container ────────────────────────────────────────────────────────
+# ET_EXEC for EM_386, no section headers — those are for linkers, not kernels —
+# and a single PT_LOAD of the whole file, itself included, so a file offset and
+# the address it lands at differ by a constant. Everything past the file's end
+# up to memsz is zero-filled by the kernel: that is where the buffers and the
+# heap live, declared as Asm.Space and costing nothing on disk.
+_base = 134512640   # 0x08048000, where i386 executables have always been loaded
+_headers = 84       # 52-byte ELF header + one 32-byte program header
+start = Nat.add _base _headers   # the address the item stream begins at
+
+_ehdr = \entry List.concat_list
+  [[127; 'E'; 'L'; 'F'; 1; 1; 1; 0]; List.repeat 8 0;
+   _u16 2; _u16 3; _u32 1; _u32 entry; _u32 52; _u32 0; _u32 0;
+   _u16 52; _u16 32; _u16 1; _u16 40; _u16 0; _u16 0]
+_phdr = \filesz \memsz List.concat_list
+  [_u32 1; _u32 0; _u32 _base; _u32 _base; _u32 filesz; _u32 memsz; _u32 7; _u32 4096]
+
+elf = \items
+  let (Asm.labels start items) $ \table
+  let (Asm.emit table start items) $ \body
+  List.concat_list
+    [_ehdr (Asm.find table "_start");
+     _phdr (Nat.add _headers (List.length body)) (Nat.add _headers (Asm.span start items));
+     body]
+
+# A program that writes one message and then sleeps: a process started as init
+# must not return, or the kernel panics for want of one.
+print_elf = \msg elf
+  [Asm.Label "msg"; Asm.Bytes msg;
+   Asm.Label "_start";
+   mov_imm eax 4;                # sys_write
+   mov_imm ebx 1;                # stdout
+   mov_at ecx "msg";
+   mov_imm edx (List.length msg);
+   syscall;
+   Asm.Label "sleep";
+   mov_imm eax 29;               # sys_pause
+   syscall;
+   jump "sleep"]
+
+_to_string = Nat.to_source
+List.length (print_elf "hello world\n")
+# = 130
+_to_string = id
+List.concat_map Nat.byte_to_hex (List.take 20 (print_elf "hi"))
+# = 7F454C4601010100000000000000000002000300
+
+# ── The machine ──────────────────────────────────────────────────────────────
+# Read stdin, encode it as a string value, apply the program to it, decode the
+# result, write it out. Data conventions are the library's own: a list is a leaf
+# or a fork of head and tail, false is a leaf and true a stem, a nat is a list
+# of bits with the least significant first, and text is a list of nats.
+#
+# edi is the allocation pointer throughout — int 0x80 leaves it alone — and
+# apply(edx = a, esi = b) -> eax is the calculus itself, a direct port of the
+# x64 evaluator in submodules/tree-calculus/implementation/asm.
+to_elf = \program Pair.match (\image \root elf (List.concat_list
+  [[Asm.Label "leaf"; Asm.Bytes (List.repeat 8 0);
+    Asm.Label "true"; _abs [] "leaf"; Asm.Bytes (List.repeat 4 0);
+    Asm.Bytes image];
+
+   # Fill inbuf: a pipe hands over what it has, not what was asked for, so
+   # read until one returns nothing and count what arrived.
+   [Asm.Label "_start";
+    mov_at edi "heap";
+    clear ebx;                   # fd 0
+    mov_at ecx "inbuf";          # ecx survives the syscall, so it can be the cursor
+    Asm.Label "read_more";
+    mov_at edx "inbuf_end";
+    sub edx ecx;                 # room left, and 0 once the buffer is full
+    mov_imm eax 3;
+    syscall;
+    test eax eax;
+    jump_if_zero "read_eof";
+    add ecx eax;
+    jump "read_more";
+    Asm.Label "read_eof";
+    mov esi ecx;
+    sub_at esi "inbuf";          # esi = how many bytes arrived
+    mov_at ebx "leaf"];          # ebx = the text so far, still empty
+
+   # Walk the buffer backwards, consing each byte onto the front.
+   [Asm.Label "read_loop";
+    test esi esi;
+    jump_if_zero "read_done";
+    dec esi;
+    load_byte ecx esi "inbuf";
+    push esi;
+    call "nat";
+    pop esi;
+    push edi;                    # the cons cell starts where edi points
+    store_step;                  # head
+    mov eax ebx;
+    store_step;                  # tail
+    pop ebx;
+    jump "read_loop";
+    Asm.Label "read_done"];
+
+   [mov_imm edx root;
+    mov esi ebx;
+    call "apply"];
+
+   # Decode the resulting text into outbuf, one byte per list element.
+   [mov_at ebx "outbuf";          # write cursor
+    mov esi eax;
+    Asm.Label "write_loop";
+    load ecx esi 0;               # head, zero once the list has ended
+    test ecx ecx;
+    jump_if_zero "write_done";
+    load esi esi 4;               # tail
+    push esi;
+    push ebx;
+    call "denat";
+    pop ebx;
+    pop esi;
+    store_byte eax ebx;
+    inc ebx;
+    jump "write_loop";
+    Asm.Label "write_done"];
+
+   # Write it back out, again taking as many syscalls as it takes, then exit(0).
+   [mov edx ebx;
+    sub_at edx "outbuf";          # edx = bytes still to write
+    mov_at ecx "outbuf";
+    Asm.Label "send_more";
+    test edx edx;
+    jump_if_zero "sent";
+    mov_imm ebx 1;                # fd 1
+    mov_imm eax 4;
+    syscall;
+    test eax eax;
+    jump_if_zero "sent";          # a write that moves nothing would loop forever
+    add ecx eax;
+    sub edx eax;
+    jump "send_more";
+    Asm.Label "sent";
+    clear ebx;
+    mov_imm eax 1;
+    syscall];
+
+   # nat(ecx) -> eax: a byte as a list of bits, least significant first.
+   [Asm.Label "nat";
+    test ecx ecx;
+    jump_if_not_zero "nat_bit";
+    mov_at eax "leaf";            # zero is the empty list
+    ret;
+    Asm.Label "nat_bit";
+    push ecx;
+    halve ecx;
+    call "nat";                   # the more significant bits
+    pop ecx;
+    mov edx eax;
+    mov_at eax "leaf";            # false
+    test_bit ecx;
+    jump_if_zero "nat_cons";
+    mov_at eax "true";
+    Asm.Label "nat_cons";
+    push edi;
+    store_step;
+    mov eax edx;
+    store_step;
+    pop eax;
+    ret];
+
+   # denat(ecx) -> eax: the nat a list of bits stands for.
+   [Asm.Label "denat";
+    push esi;
+    clear eax;
+    mov_imm edx 1;                # weight of the bit being read
+    Asm.Label "denat_loop";
+    load esi ecx 0;
+    test esi esi;
+    jump_if_zero "denat_done";
+    load esi esi 0;               # a bit is a leaf (false) or a stem (true)
+    test esi esi;
+    jump_if_zero "denat_next";
+    add eax edx;
+    Asm.Label "denat_next";
+    add edx edx;
+    load ecx ecx 4;
+    jump "denat_loop";
+    Asm.Label "denat_done";
+    pop esi;
+    ret];
+
+   # apply(a, b), both values, result a value.
+   [Asm.Label "apply";
+    load eax edx 0;               # a.u
+    load ecx edx 4;               # a.v
+    test ecx ecx;
+    jump_if_zero "build";         # a is a leaf or a stem: build a node
+    load ecx eax 0;               # u.u
+    test ecx ecx;
+    jump_if_zero "rule_k";
+    load ecx eax 4;               # u.v
+    test ecx ecx;
+    jump_if_zero "rule_s";
+    load ecx esi 0;               # u is a fork: triage on b
+    test ecx ecx;
+    jump_if_zero "triage_leaf";
+    load ecx esi 4;
+    test ecx ecx;
+    jump_if_zero "triage_stem";
+    push ecx;                     # b = fork(p, q): y p q
+    load esi esi 0;               # p
+    load edx edx 4;               # y
+    call "apply";
+    pop esi;                      # q
+    mov edx eax;
+    jump "apply";
+    Asm.Label "triage_stem";          # b = stem(z): x z
+    load edx eax 4;               # x
+    load esi esi 0;               # z
+    jump "apply";
+    Asm.Label "triage_leaf";          # b = leaf: w
+    load eax eax 0;
+    ret;
+    Asm.Label "rule_s";               # a = fork(stem(x), y): (x b) (y b)
+    push edx;
+    push esi;
+    load edx eax 0;               # x
+    call "apply";
+    pop esi;
+    pop edx;
+    push eax;                     # x b
+    load edx edx 4;               # y
+    call "apply";
+    mov esi eax;                  # y b
+    pop edx;
+    jump "apply";
+    Asm.Label "rule_k";               # a = fork(leaf, y): y
+    load eax edx 4;
+    ret;
+    Asm.Label "build";                # leaf becomes stem(b), stem(x) becomes fork(x, b)
+    test eax eax;
+    jump_if_not_zero "build_fork";
+    swap esi;
+    Asm.Label "build_fork";
+    push edi;
+    store_step;
+    swap esi;
+    store_step;
+    pop eax;
+    ret];
+
+   # What the file does not carry, and the kernel zeroes for us.
+   [Asm.Label "inbuf"; Asm.Space 65536; Asm.Label "inbuf_end";
+    Asm.Label "outbuf"; Asm.Space 65536;
+    Asm.Label "heap"; Asm.Space 16777216]]))
+  (Asm.image start (Nat.add start 16) program)
+
+# A native filter in a kilobyte: the library's own List.reverse, reversing
+# whatever it is handed on stdin.
+_to_string = Nat.to_source
+List.length (to_elf List.reverse)
+# = 893
+file "reverse.elf" "application/x-executable" (to_elf List.reverse)
+# = reverse.elf application/x-executable 893 bytes sha256:822a491fbff2653cae60ce269f910b44eea5aa5ba137095a3ddace7929d7c75f
