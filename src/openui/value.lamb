@@ -1,0 +1,122 @@
+# OpenUI values and the operators on them (language.md, sections 3.1 to 3.3),
+# which follow JavaScript: ToNumber, ToBoolean, loose equality, String().
+#
+# A number is a Decimal. Sums, differences and products are exact, as they
+# are for the doubles JavaScript computes with as long as those stay exact;
+# a quotient is cut after 16 decimal places. A component instance carries its
+# props in schema order, an action its steps as △ name args. A value computed
+# at runtime rather than written is wrapped in VDyn, since validation only
+# looks at what was written (section 8.4); everything else sees through it.
+
+Val \= VNull | VBool b | VNum d | VStr s | VArr xs | VObj entries | VComp name props | VSteps steps | VBind name | VDyn v
+
+plain = fix $ \self \v v VNull VBool VNum VStr VArr VObj VComp VSteps VBind self
+
+_dec_zero = \d Int.is_zero (Decimal.mantissa d)
+# Drop the trailing zeros a scale carries: 2.50 is 2.5.
+normalize = fix $ \self \d Pair.match (\m \s
+    Bool.match id
+      (\d Pair.match (\m \s self (Decimal.create (Int.create (Int.is_negative m) (Nat.div (Int.abs m) 10)) (Nat.pred s))) d)
+      (Bool.and (Bool.not (Nat.is_zero s)) (Nat.is_zero (Nat.mod (Int.abs m) 10))) d)
+  d
+
+_pow10 = \k Fn.pow k (Nat.mul_const 10) 1
+_scale_to = \s \d Int.mul (Decimal.mantissa d) (Int.from_nat (_pow10 (Nat.sub s (Decimal.scale d))))
+# -1, 0 or 1 as a Nat-free comparison: △ is_less is_equal.
+_cmp = \a \b let (Decimal.mantissa (Decimal.sub a b)) $ \m △ (Bool.and (Int.is_negative m) (Bool.not (Int.is_zero m))) (Int.is_zero m)
+_lt = \a \b Pair.fst (_cmp a b)
+_eq_num = \a \b Pair.snd (_cmp a b)
+
+_div = \a \b Bool.match
+  (\b Pair.match (\m1 \s1 Pair.match (\m2 \s2
+      normalize (Decimal.create
+        (Int.create (Bool.xor (Int.is_negative m1) (Int.is_negative m2))
+          (Nat.div (Nat.mul (Int.abs m1) (_pow10 (Nat.add s2 16))) (Nat.mul (Int.abs m2) (_pow10 s1))))
+        16)) b) a)
+  (\_ Decimal.zero) (_dec_zero b) b
+# The remainder keeps the sign of the dividend, as JavaScript's % does.
+_mod = \a \b Bool.match
+  (\b let (Nat.max (Decimal.scale a) (Decimal.scale b)) $ \s
+    let (_scale_to s a) $ \x
+    Decimal.create (Int.create (Int.is_negative x) (Nat.mod (Int.abs x) (Int.abs (_scale_to s b)))) s)
+  (\_ Decimal.zero) (_dec_zero b) b
+
+# Number::toString for the numbers above: no exponent notation.
+_num_to_string = \d Decimal.to_string (normalize d)
+# ToNumber of a string: JSON's number syntax after trimming, "" is 0, anything
+# else is not a number, which the spec maps to 0.
+_str_to_num = \s Option.match Decimal.zero (\j j Decimal.zero (\_ Decimal.zero) (\_ Decimal.zero) (\_ Decimal.zero) (\_ Decimal.zero) id)
+  (Json.from_string s)
+
+kind = \v plain v 0 (\_ 1) (\_ 2) (\_ 3) (\_ 4) (\_ 4) (\_ \_ 4) (\_ 4) (\_ 4) (\_ 4)
+to_num = \v plain v Decimal.zero (\b Bool.match Decimal.zero Decimal.one b) id _str_to_num
+  (\_ Decimal.zero) (\_ Decimal.zero) (\_ \_ Decimal.zero) (\_ Decimal.zero) (\_ Decimal.zero) (\_ Decimal.zero)
+truthy = \v plain v false id (\d Bool.not (_dec_zero d)) List.is_not_empty
+  (\_ true) (\_ true) (\_ \_ true) (\_ true) (\_ true) (\_ true)
+to_str = fix $ \self \v plain v "null" (Bool.match "false" "true") _num_to_string id
+  (\xs List.join "," (List.map (\x Bool.match (self x) "" (equal 0 (kind x))) xs))
+  (\_ "[object Object]") (\_ \_ "[object Object]") (\_ "[object Object]") (\_ "[object Object]") (\_ "")
+# String(v ?? ""): what + joins.
+_str_or_empty = \v Bool.match (to_str v) "" (equal 0 (kind v))
+
+# IsLooselyEqual for these values: null only equals null, objects never
+# compare equal, and booleans, numbers and strings of different kinds compare
+# as numbers.
+_loose_eq = \a \b let (kind a) $ \ka let (kind b) $ \kb Bool.match
+  (Bool.match false (_eq_num (to_num a) (to_num b))
+    (Bool.and (Nat.in_range 1 3 ka) (Nat.in_range 1 3 kb)))
+  (List.nth_or false ka [true; _eq_num (to_num a) (to_num b); _eq_num (to_num a) (to_num b); equal (to_str a) (to_str b); false])
+  (equal ka kb)
+
+# Member access and indexing (section 3.3).
+_get = \k \es List.lookup_or VNull k es
+_as_index = \v let (normalize (to_num v)) $ \n
+  Bool.match Option.none (Option.some (Int.abs (Decimal.mantissa n)))
+    (Bool.and (Nat.is_zero (Decimal.scale n)) (Bool.not (Int.is_negative (Decimal.mantissa n))))
+index = \i \o Bool.match
+  (plain o VNull (\_ VNull) (\_ VNull) (\_ VNull)
+    (\xs Option.match VNull (\n List.nth_or VNull n xs) (_as_index i))
+    (_get (to_str i)) (\_ \_ VNull) (\_ VNull) (\_ VNull) (\_ VNull))
+  VNull
+  (Bool.or (equal 0 (kind o)) (equal 0 (kind i)))
+
+member = \f \o plain o VNull (\_ VNull) (\_ VNull) (\_ VNull)
+  (\xs Bool.match (VArr (List.map (index (VStr f)) xs)) (VNum (Decimal.from_nat (List.length xs))) (equal f "length"))
+  (\_ index (VStr f) o) (\_ \_ VNull) (\_ VNull) (\_ VNull) (\_ VNull)
+
+binary = \op \a \b Option.match VNull (\f f a b) (List.lookup op
+  [△ "+" (\a \b Bool.match (VNum (Decimal.add (to_num a) (to_num b))) (VStr (List.concat (_str_or_empty a) (_str_or_empty b)))
+            (Bool.or (equal 3 (kind a)) (equal 3 (kind b))));
+   △ "-" (\a \b VNum (Decimal.sub (to_num a) (to_num b)));
+   △ "*" (\a \b VNum (Decimal.mul (to_num a) (to_num b)));
+   △ "/" (\a \b VNum (_div (to_num a) (to_num b)));
+   △ "%" (\a \b VNum (_mod (to_num a) (to_num b)));
+   △ "==" (\a \b VBool (_loose_eq a b));
+   △ "!=" (\a \b VBool (Bool.not (_loose_eq a b)));
+   △ ">" (\a \b VBool (_lt (to_num b) (to_num a)));
+   △ "<" (\a \b VBool (_lt (to_num a) (to_num b)));
+   △ ">=" (\a \b VBool (Bool.not (_lt (to_num a) (to_num b))));
+   △ "<=" (\a \b VBool (Bool.not (_lt (to_num b) (to_num a))))])
+
+# Tests
+_to_string = \v to_str v
+binary "+" (VNum (Decimal.create (Int.from_nat 15) 1)) (VStr "x")
+# = 1.5x
+binary "+" (VNum (Decimal.from_nat 1)) (VBool true)
+# = 2
+binary "/" (VNum (Decimal.from_nat 1)) (VNum (Decimal.from_nat 3))
+# = 0.3333333333333333
+binary "/" (VNum (Decimal.from_nat 4)) (VNum (Decimal.from_nat 0))
+# = 0
+binary "%" (VNum (Decimal.from_int (Int.negate (Int.from_nat 7)))) (VNum (Decimal.from_nat 4))
+# = -3
+binary "==" (VNum (Decimal.from_nat 5)) (VStr "5")
+# = true
+binary "==" VNull (VNum Decimal.zero)
+# = false
+binary ">" (VStr "10") (VNum (Decimal.from_nat 9))
+# = true
+member "b" (VArr [VObj [△ "b" (VNum Decimal.one)]; VNull])
+# = 1,
+index (VNum Decimal.one) (VArr [VStr "a"; VStr "b"])
+# = b

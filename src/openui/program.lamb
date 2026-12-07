@@ -1,0 +1,104 @@
+# A program evaluated at stream end, summarized as the conformance fixtures
+# summarize it (spec/fixtures/1.0/README.md): the root, errors, unresolved
+# references, orphaned statements, whether the text was cut off, and the state.
+
+# Each statement as △ name (△ is_state ast). A name given twice keeps its
+# first place and its last expression, as later text replaces earlier.
+_dedup = List.foldl (\acc \s let (Pair.fst s) $ \n Bool.match (List.concat acc [s])
+  (List.map (\t Bool.match t s (equal (Pair.fst t) n)) acc) (List.any (\t equal (Pair.fst t) n) acc)) []
+_program = \src _dedup (List.map (Pair.match $ \lhs \ts Pair.match (\name \is_state △ name (△ is_state (Pair.fst (Openui.expr ts 0)))) lhs)
+  (Openui.statements (Openui.lex src)))
+
+_name = Pair.fst
+_is_state = \s Pair.fst (Pair.snd s)
+_ast = \s Pair.snd (Pair.snd s)
+_is_query = \a List.any (equal (Openui.call_name a)) Openui.reserved
+_is_value = \s Bool.not (Bool.or (_is_state s) (_is_query (_ast s)))
+_nub = List.foldl (\acc \x Bool.match (List.concat acc [x]) acc (List.any (equal x) acc)) []
+
+# What remains of a state default once only built-in functions may run.
+_static = fix $ \self \v v Openui.VNull Openui.VBool Openui.VNum Openui.VStr (\xs Openui.VArr (List.map self xs))
+  (\es Openui.VObj (List.map (Pair.match $ \k \x △ k (self x)) es)) Openui.VComp Openui.VSteps Openui.VBind (\_ Openui.VNull)
+
+# State defaults in order, each seeing those above it, then null for every
+# $name read but not declared.
+_state = \stmts \lib \fns let (List.foldl (\acc \s Pair.match (\declared \log Bool.match acc
+      (Pair.match (\v \l △ (List.concat declared [△ (_name s) (Bool.match (_static v) v (Openui.only_builtin_functions (_ast s)))]) (List.concat log l))
+        (Openui.eval (_ast s) (Openui.Env stmts lib fns declared [] (_name s)) true))
+      (Bool.and (_is_state s) (Bool.not (_is_query (_ast s))))) acc)
+    (△ [] []) stmts) $ \r Pair.match (\declared \log △
+  (List.concat declared (List.map (\n △ n Openui.VNull)
+    (List.filter (\n Bool.not (List.any (\d equal (Pair.fst d) n) declared)) (_nub (List.concat_map (\s Openui.state_reads (_ast s)) stmts)))))
+  log) r
+
+# The entry (section 6.3): `root`, else the first statement that calls the
+# library's root component, as △ name is_fallback.
+_entry = \stmts \lib Option.alt (Option.map (\_ △ "root" false) (List.lookup "root" stmts))
+  (List.foldr (\s \rest Bool.match rest (Option.some (△ (_name s) true))
+      (Bool.and (Bool.not (_is_state s)) (Bool.and (Openui.is_component_call (_ast s)) (equal (Openui.call_name (_ast s)) (Openui.root lib)))))
+    Option.none stmts)
+
+# The log without what a statement reported a second time.
+_flatten = fix $ \self List.match (\seen △ [] seen) (\e \rest \seen
+  let (\one Pair.match (\es \seen △ (△ one es) seen) (self rest seen)) $ \keep
+  e (\_ keep e) (\_ keep e) (\_ \_ \_ \_ keep e)
+    (\key \l Bool.match
+      (\l Pair.match (\es \seen Pair.match (\es2 \seen △ (List.concat es es2) seen) (self rest seen)) (self l (△ key seen)))
+      (\_ self rest seen)
+      (List.any (equal key) seen) l))
+
+_errors = List.concat_map (\e e (\_ []) (\_ []) (\c \s \comp \path [△ c (△ s (△ comp path))]) (\_ \_ []))
+_names = \pick List.concat_map (\e e (pick true) (pick false) (\_ \_ \_ \_ []) (\_ \_ []))
+_opt = \s Bool.match (Json.String s) Json.Null (List.is_empty s)
+
+run = \lib \fns \text Pair.match (\src \incomplete
+  let (_program src) $ \stmts
+  Pair.match (\state \state_log
+    let (\entry Pair.match (\id \fallback let (Option.get_or Openui.ANull (Option.map Pair.snd (List.lookup id stmts))) $ \a
+      Pair.match (\v \l
+        let (Openui.is_element v) $ \element
+        let (Bool.and (Bool.not element) (Bool.and (Openui.is_dyn v) (Openui.reaches_component stmts a []))) $ \expression
+        let (Bool.and expression (Openui.is_component v)) $ \evaluated
+        let (Openui.Err "no-root" id (Openui.root lib) "") $ \no_root
+        △ (Bool.match (Bool.match Openui.VNull (Openui.plain v) evaluated) v element)
+          (List.concat_list [l;
+            Bool.match (Bool.match [] [no_root] fallback) [no_root]
+              (Bool.and (Bool.not element) (Bool.and (Bool.not expression) (Bool.not (Openui.resolves_to_component stmts a []))));
+            Bool.match [] [Openui.Err "no-root" "root" (Openui.root lib) ""] (Bool.and expression (Bool.not evaluated))]))
+        (Openui.eval a (Openui.Env stmts lib fns state [] id) true)) entry) $ \evaluate
+    let (_entry stmts lib) $ \entry
+    Pair.match (\root \log
+      let (Pair.fst (_flatten (List.concat state_log log) [])) $ \events
+      let (_names (\b \n Bool.match [n] [] b) events) $ \reached
+      Json.to_string $ Json.Object [
+        △ "root" (Openui.to_json root);
+        △ "errors" (Json.Array (List.map (Pair.match $ \c \r Pair.match (\s \r Pair.match (\comp \path Json.Object [
+          △ "code" (Json.String c); △ "statementId" (_opt s); △ "component" (_opt comp); △ "path" (_opt path)]) r) r) (_errors events)));
+        △ "unresolved" (Json.Array (List.map Json.String (_nub (_names (\b \n Bool.match [] [n] b) events))));
+        △ "orphans" (Json.Array (List.map Json.String (Option.match []
+          (\e List.map _name (List.filter (\s Bool.and (_is_value s) (Bool.not (Bool.or (equal (_name s) (Pair.fst e)) (List.any (equal (_name s)) reached)))) stmts))
+          entry)));
+        △ "incomplete" (Json.Bool incomplete);
+        △ "state" (Json.Object (List.map (Pair.match $ \n \v △ n (Openui.to_json v)) state))])
+    (Option.match (△ Openui.VNull [Openui.Err "no-root" "" (Openui.root lib) ""]) evaluate entry))
+  (_state stmts lib fns))
+  (Openui.auto_close (Openui.preprocess text))
+
+# The functions the conformance library declares, as its runner defines them.
+conformance = \library \text run (Openui.from_json (Option.get_or Json.Null (Json.from_string library)))
+  [△ "Upper" (\args let (List.head_or Openui.VNull args) $ \v Openui.VStr (List.map Char.to_upper (Bool.match (Openui.to_str v) "" (equal 0 (Openui.kind v)))))]
+  text
+
+# Tests
+_library = Openui.from_json $ Option.get_or Json.Null $ Json.from_string "{\"root\": \"Stack\",
+  \"components\": {\"Stack\": {\"signature\": \"\"}, \"Text\": {\"signature\": \"\"}},
+  \"schema\": {\"$defs\": {
+    \"Stack\": {\"properties\": {\"children\": {\"type\": \"array\", \"items\": {\"$ref\": \"#/$defs/Text\"}}}, \"required\": [\"children\"]},
+    \"Text\": {\"properties\": {\"text\": {\"type\": \"string\"}, \"variant\": {\"enum\": [\"body\", \"heading\"]}}, \"required\": [\"text\"]}}}}"
+_to_string = id
+run _library [] "root = Stack([t, Text(\"b\", \"loud\"), Text(), \"c\", gone])\nt = Text(\"a\")\nx = Text(\"unused\")"
+# = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"a"}},{"type":"Text","props":{"text":"b"}}]}},"errors":[{"code":"type-mismatch","statementId":"root","component":"Text","path":"/variant"},{"code":"missing-required","statementId":"root","component":"Text","path":"/text"},{"code":"type-mismatch","statementId":"root","component":"Stack","path":"/children/2"}],"unresolved":["gone"],"orphans":["x"],"incomplete":false,"state":{}}
+run _library [] "Here it is:\n```openui\n$big = true\npage = Stack([$big ? Text(\"A\", \"heading\") : Text(\"a\")])\n```"
+# = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"A","variant":"heading"}}]}},"errors":[{"code":"no-root","statementId":"page","component":"Stack","path":null}],"unresolved":[],"orphans":[],"incomplete":false,"state":{"$big":true}}
+run _library [] "title = Text(\"no stack\")\nroot = Stack([Text(\"cut"
+# = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"cut"}}]}},"errors":[],"unresolved":[],"orphans":["title"],"incomplete":true,"state":{}}

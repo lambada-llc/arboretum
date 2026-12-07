@@ -1,0 +1,300 @@
+# OpenUI Lang text to statements, each an expression tree (language.md,
+# sections 1.2 to 1.6). Like lexing, parsing never fails: a token that starts
+# no expression reads as null and is consumed, and a missing closing bracket
+# is taken as read.
+#
+# Every parser here takes the tokens first and returns △ result rest. The
+# tokens go first because evaluation is eager: a parser applied to its tokens
+# alone may run, but never one applied to a precedence alone, which would
+# unfold forever. For the same reason every branch is a function of what it
+# consumes, so only the branch taken runs.
+
+Ast \= AStr s | ANum s | ABool b | ANull | AArr items | AObj entries | ARef n | AState n
+     | AComp name args | AAt name args | ABin op l r | AUn op e | ATern c t e
+     | AMember o f | AIndex o i | AAssign target value
+
+# The built-ins: as `Name(...)` without the @, only Action is a call.
+builtins = ["Count"; "First"; "Last"; "Sum"; "Avg"; "Min"; "Max"; "Filter"; "Sort"; "Round"; "Abs"; "Floor"; "Ceil"; "Each";
+            "Run"; "ToAssistant"; "OpenUrl"; "Set"; "Reset"; "Action"]
+
+_sym_is = \s \t t (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (equal s) false false false false
+_head_is = \s List.match false (\t \_ _sym_is s t)
+_eat = \s \ts Bool.match ts (List.drop 1 ts) (_head_is s ts)
+
+_precs = [△ "?" 1; △ "||" 2; △ "&&" 3; △ "==" 4; △ "!=" 4; △ ">" 5; △ "<" 5; △ ">=" 5; △ "<=" 5;
+          △ "+" 6; △ "-" 6; △ "*" 7; △ "/" 7; △ "%" 7; △ "." 9; △ "[" 9]
+_prec = List.match 0 $ \t \_ t (\_ 0) (\_ 0) (\_ 0) (\_ 0) (\_ 0) (\_ 0) (\s List.lookup_or 0 s _precs) 0 0 0 0
+
+# An object key or a field: names, strings and numbers as written, a state
+# name without its $, anything else "?".
+_key = \t t id id (List.drop 1) (\_ "?") id id (\_ "?") "?" "?" "?" "?"
+
+# Items up to [close], with optional commas between them.
+_items = \item \close fix $ \self \ts Bool.match
+  (\ts Pair.match (\e \r Pair.match (\es \r2 △ (△ e es) r2) (self (_eat "," r))) (item ts))
+  (\ts △ [] (_eat close ts))
+  (Bool.or (List.is_empty ts) (_head_is close ts)) ts
+
+_call = \expr \mk \ts Pair.match (\args \r △ (mk args) r) (_items (\ts expr ts 0) ")" (List.drop 1 ts))
+_entry = \expr List.match (△ (△ "?" ANull) []) $ \t \r Pair.match (\v \r2 △ (△ (_key t) v) r2) (expr (_eat ":" r) 0)
+_unary = \expr \op \ts Pair.match (\e \r △ (AUn op e) r) (expr ts 8)
+
+_sym_prefix = \expr \s \ts Option.match (\ts △ ANull ts) id (List.lookup s
+  [△ "[" (\ts Pair.match (\es \r △ (AArr es) r) (_items (\ts expr ts 0) "]" ts));
+   △ "{" (\ts Pair.match (\es \r △ (AObj es) r) (_items (_entry expr) "}" ts));
+   △ "!" (_unary expr "!");
+   △ "-" (_unary expr "-");
+   △ "(" (\ts Pair.match (\e \r △ e (_eat ")" r)) (expr ts 0))]) ts
+
+_prefix = \expr List.match (△ ANull []) $ \t \rest t
+  (\s \rest △ (ARef s) rest)
+  (\s \rest Bool.match (\rest △ (ARef s) rest) (_call expr (AComp s))
+    (Bool.and (_head_is "(" rest) (Bool.or (equal s "Action") (Bool.not (List.any (equal s) builtins)))) rest)
+  (\s \rest Bool.match (\rest △ (AState s) rest) (\rest Pair.match (\v \r △ (AAssign s v) r) (expr (List.drop 1 rest) 0))
+    (_head_is "=" rest) rest)
+  (\s \rest Bool.match (\rest △ (ARef s) rest) (_call expr (AAt s)) (_head_is "(" rest) rest)
+  (\s \rest △ (AStr s) rest)
+  (\s \rest △ (ANum s) rest)
+  (_sym_prefix expr)
+  (\rest △ ANull rest)
+  (\rest △ (ABool true) rest)
+  (\rest △ (ABool false) rest)
+  (\rest △ ANull rest)
+  rest
+
+_binary = \expr \op \left \ts Pair.match (\r \rest △ (ABin op left r) rest) (expr ts (List.lookup_or 0 op _precs))
+_sym_text = \t t (\_ "") (\_ "") (\_ "") (\_ "") (\_ "") (\_ "") id "" "" "" ""
+_infix = \expr \left \t \ts Option.match (_binary expr (_sym_text t) left) id (List.lookup (_sym_text t)
+  [△ "?" (\ts Pair.match (\a \r Pair.match (\b \r2 △ (ATern left a b) r2) (expr (_eat ":" r) 0)) (expr ts 0));
+   △ "." (List.match (△ (AMember left "?") []) (\f \r △ (AMember left (_key f)) r));
+   △ "[" (\ts Pair.match (\i \r △ (AIndex left i) (_eat "]" r)) (expr ts 0))]) ts
+
+_loop = \expr fix $ \loop \left \ts \min Bool.match
+  (\min △ left ts)
+  (\min List.match (△ left []) (\t \rest Pair.match (\l \r loop l r min) (_infix expr left t rest)) ts)
+  (Nat.is_gt (_prec ts) min) min
+
+expr = fix $ \self \ts \min Pair.match (\left \rest _loop self left rest min) (_prefix self ts)
+
+# Statements (section 1.4): `name = expression`, up to a newline outside any
+# bracket or open ternary, or one followed by a line that starts with "?".
+_is_open = \t List.any (\s _sym_is s t) ["("; "["; "{"]
+_is_close = \t List.any (\s _sym_is s t) [")"; "]"; "}"]
+_is_nl = \t t (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) (\_ false) true false false false
+_skip_nl = List.drop_while _is_nl
+
+_depth = \t \d Bool.match (Bool.match d (Nat.pred d) (_is_close t)) (Nat.succ d) (_is_open t)
+_tern = \t \d \n Bool.match n
+  (Bool.match (Bool.match n (Nat.pred n) (_sym_is ":" t)) (Nat.succ n) (_sym_is "?" t))
+  (Nat.is_zero d)
+
+_collect = fix $ \self \ts \depth \tern List.match (△ [] [])
+  (\t \rest Bool.match
+    (\rest Pair.match (\es \r △ (△ t es) r) (self rest (_depth t depth) (_tern t depth tern)))
+    (\rest Bool.match
+      (\rest self rest depth tern)
+      (\rest Bool.match (\rest △ [] (△ t rest)) (\rest self rest depth tern) (_head_is "?" (_skip_nl rest)) rest)
+      (Bool.and (Nat.is_zero depth) (Nat.is_zero tern)) rest)
+    (_is_nl t) rest)
+  ts
+
+# Each statement as △ (△ name is_state) tokens. A line that is not
+# `name = ...` is skipped up to its newline.
+_lhs = \t t (\s Option.some (△ s false)) (\s Option.some (△ s false)) (\s Option.some (△ s true))
+  (\_ Option.none) (\_ Option.none) (\_ Option.none) (\_ Option.none) Option.none Option.none Option.none Option.none
+_skip_line = List.drop_while (\t Bool.not (_is_nl t))
+statements = fix $ \self \ts List.match []
+  (\t \rest Option.match
+    (\rest self (_skip_line rest))
+    (\lhs \rest Bool.match
+      (\rest self (_skip_line rest))
+      (\rest Pair.match (\es \r let (self r) $ \more Bool.match (△ (△ lhs es) more) more (List.is_empty es)) (_collect (List.drop 1 rest) 0 0))
+      (_head_is "=" rest) rest)
+    (_lhs t) rest)
+  (_skip_nl ts)
+
+# The source as the parser reads it (section 1.2): comments stripped outside
+# strings, each cut line trimmed at its end, then the whole trimmed. A string
+# left open runs on into the next line, so the open quote [q] (0 for none) is
+# carried from line to line. A line comes back as △ (△ kept cut) q.
+_cons = \c Pair.match $ \tc \q Pair.match (\t \cut △ (△ (△ c t) cut) q) tc
+_is_quote = \c Bool.or (equal c '"') (equal c 39)
+_starts_comment = \c \rest Bool.or (equal c '#') (Bool.and (equal c '/') (Bool.and (equal '/' (List.head_or 0 rest)) true))
+_line = fix $ \self List.match (\q △ (△ "" false) q)
+  (\c \rest \q Bool.match
+    (\rest Bool.match
+      (\rest Bool.match (\rest _cons c (self rest q)) (\rest _cons c (self rest 0)) (equal c q) rest)
+      (\rest List.match (_cons c (△ (△ "" false) q)) (\e \r _cons c (_cons e (self r q))) rest)
+      (equal c '\') rest)
+    (\rest Bool.match
+      (\rest Bool.match (\rest _cons c (self rest 0)) (\rest _cons c (self rest c)) (_is_quote c) rest)
+      (\rest △ (△ "" true) 0)
+      (_starts_comment c rest) rest)
+    (equal q 0) rest)
+_is_space = \c List.any (equal c) [32; 9; 10; 13; 11; 12]
+_trim_end = \s List.reverse (List.drop_while _is_space (List.reverse s))
+_trim = \s _trim_end (List.drop_while _is_space s)
+_lines = fix $ \self List.match (\q [])
+  (\l \rest \q Pair.match (\tc \q2 Pair.match (\t \cut △ (Bool.match t (_trim_end t) cut) (self rest q2)) tc) (_line l q))
+_strip_comments = \s List.join "\n" (_lines (List.split_on 10 s) 0)
+
+# A program inside markdown fences (section 1.2). Every fence that holds code
+# is kept, joined in order, as is one left open at the end; an openui-js
+# fence is dropped. A ``` inside a string of the program does not close its
+# fence, so each code line is scanned for strings, and for brackets, whose
+# depth decides whether a line outside a fence continues a statement.
+_is_blank = \c Bool.or (equal c 32) (equal c 9)
+_is_word = \c Bool.or (Char.is_alphanum c) (equal c '_')
+_fence_mark = "```"
+_contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
+_starts_statement = \l let (List.drop_while Char.is_whitespace l) $ \l
+  let (Bool.match l (List.drop 1 l) (equal '$' (List.head_or 0 l))) $ \l
+  let (List.drop_while Char.is_whitespace (List.drop_while _is_word l)) $ \r
+  Bool.and (Bool.or (Char.is_alpha (List.head_or 0 l)) (equal '_' (List.head_or 0 l)))
+    (Bool.and (equal '=' (List.head_or 0 r)) (Bool.not (equal '=' (List.nth_or 0 1 r))))
+_starts_program = \block _starts_statement (List.concat_list (List.drop_while
+  (\l let (List.drop_while Char.is_whitespace l) $ \l Bool.or (List.is_empty l) (Bool.or (List.is_prefix "//" l) (List.is_prefix "#" l)))
+  (List.split_on 10 block)))
+# △ tag rest of a fence line.
+_fence = \line let (List.drop_while _is_blank line) $ \l Bool.match Option.none
+  (let (List.drop_while _is_blank (List.drop 3 l)) $ \after
+    let (List.take_while (\c Bool.or (_is_word c) (List.any (equal c) ".+-")) after) $ \tag
+    Option.some (△ tag (List.reverse (List.drop_while (\c Bool.or (_is_blank c) (equal c 13))
+      (List.reverse (List.drop_while _is_blank (List.drop (List.length tag) after)))))))
+  (List.is_prefix _fence_mark l)
+_opener = \tag \rest Bool.match
+  (Bool.match Option.none (Option.some (List.concat_list [tag; " "; rest]))
+    (Bool.and (List.is_not_empty tag) (Bool.and (equal '=' (List.head_or 0 rest)) (Bool.not (equal '=' (List.nth_or 0 1 rest))))))
+  (Option.some rest)
+  (_starts_statement rest)
+# Whether a string is open after a line, and the bracket depth.
+_scan_code = fix $ \self List.match (\open \depth △ open depth)
+  (\c \rest \open \depth let (Bool.match
+      (Bool.match
+        (Bool.match
+          (Bool.match (△ (△ false depth) false) (△ (△ false (Nat.pred depth)) false) (Bool.and (List.any (equal c) ")]}") (Bool.not (Nat.is_zero depth))))
+          (△ (△ false (Nat.succ depth)) false)
+          (List.any (equal c) "([{"))
+        (△ (△ true depth) false)
+        (equal c '"'))
+      (Bool.match (Bool.match (△ (△ true depth) false) (△ (△ false depth) false) (equal c '"')) (△ (△ true depth) true) (equal c '\'))
+      open) $ \next
+    Pair.match (\state \skip Pair.match (self (Bool.match rest (List.drop 1 rest) skip)) state) next)
+# The state is a function of its fields: blocks (newest first), lines outside
+# fences, the open fence's lines (none outside one), whether that fence is
+# openui-js, and the code scan.
+_state = \blocks \outside \body \script \open \depth \k k blocks outside body script open depth
+_join_lines = \ls List.join "\n" (List.reverse ls)
+_fence_step = \st \line st $ \blocks \outside \body \script \open \depth Option.match
+  (Bool.match
+    (Pair.match (_state blocks (Option.match (△ line outside) (\_ outside) body) (Option.map (△ line) body) script)
+      (Bool.match (△ open depth) (_scan_code line open depth)
+        (Bool.or open (Bool.or (Bool.not (Nat.is_zero depth)) (Bool.or (Option.match false (\_ true) body) (_starts_statement line))))))
+    st
+    script)
+  (Pair.match $ \tag \rest Option.match
+    (Bool.match
+      (_state blocks outside (Option.some (Option.match [] (\c [c]) (_opener tag rest))) (equal "openui-js" (List.map Char.to_lower tag)) open 0)
+      (_state blocks outside Option.none script open 0)
+      (_contains _fence_mark rest))
+    (\b _state (Bool.match (△ (_join_lines b) blocks) blocks script) outside Option.none false open 0)
+    body)
+  (Bool.match (_fence line) Option.none open)
+_strip_fences = \s Bool.match s
+  (List.foldl _fence_step (_state [] [] Option.none false false 0) (List.split_on 10 s) $ \blocks \outside \body \script \_ \_
+    let (List.reverse (Option.match blocks (\b Bool.match (△ (_join_lines b) blocks) blocks script) body)) $ \blocks
+    Bool.match
+      (Bool.match (List.join "\n" blocks) (_join_lines outside)
+        (Bool.or (List.any _starts_statement outside) (List.all (\b List.is_empty (_trim b)) blocks)))
+      (List.join "\n" blocks)
+      (List.any _starts_program blocks))
+  (_contains _fence_mark s)
+
+# The text the lexer reads.
+preprocess = \s _trim (_strip_comments (_strip_fences (_trim s)))
+
+# Implicit closing (section 4, rule 2): an open string is closed, with a
+# backslash first if the text ends mid-escape, then open brackets in reverse.
+# A closing bracket that does not match is left alone. Gives △ text incomplete.
+_closer = \b List.lookup_or 0 b [△ '(' ')'; △ '[' ']'; △ '{' '}']
+_scan = fix $ \self List.match (\q \esc \stack △ (△ q esc) stack)
+  (\c \rest \q \esc \stack Bool.match
+    (\rest Bool.match
+      (\rest Bool.match
+        (\rest Bool.match (\rest self rest q false stack) (\rest self rest 0 false stack) (equal c q) rest)
+        (\rest self rest q true stack)
+        (equal c '\') rest)
+      (\rest self rest q false stack)
+      esc rest)
+    (\rest Bool.match
+      (\rest Bool.match
+        (\rest Bool.match
+          (\rest self rest q false stack)
+          (\rest self rest q false (List.drop 1 stack))
+          (Bool.and (List.is_not_empty stack) (equal c (_closer (List.head_or 0 stack)))) rest)
+        (\rest self rest q false (△ c stack))
+        (List.any (equal c) "([{") rest)
+      (\rest self rest c false stack)
+      (_is_quote c) rest)
+    (equal q 0) rest)
+auto_close = \s Pair.match (\qe \stack Pair.match (\q \esc
+    let (List.concat_list [Bool.match "" (Bool.match [q] ['\'; q] esc) (Bool.not (equal q 0)); List.map _closer stack]) $ \tail
+    △ (List.concat s tail) (List.is_not_empty tail)) qe)
+  (_scan s 0 false [])
+
+# Tests
+_to_string = Pair.match $ \s \inc List.concat_list [s; " | "; Bool.to_source inc]
+auto_close "root = Stack([Text(\"a"
+# = root = Stack([Text("a")]) | true
+auto_close "x = 'it\\"
+# = x = 'it\\' | true
+auto_close "x = [1)] \"ok\""
+# = x = [1)] "ok" | false
+_to_string = id
+_strip_comments "a = 1 // c\n# note\nb = \"x // y\"   # z\nc = 'p # q'"
+# = a = 1
+#   
+#   b = "x // y"
+#   c = 'p # q'
+_strip_fences "Here:\n```openui\nroot = Stack([a])\n```\nand\n```openui\na = Text(\"```\")"
+# = root = Stack([a])
+#   a = Text("```")
+_strip_fences "```\nnot code\n```\nroot = x"
+# = root = x
+_strip_comments "v = \"one\n// in string\" // gone"
+# = v = "one
+#   // in string"
+
+_show = fix $ \self \a a
+  (\s List.concat_list ["\""; s; "\""])
+  id
+  (Bool.match "false" "true")
+  "null"
+  (\xs List.enclose "[" " " "]" self xs)
+  (\es List.enclose "{" " " "}" (Pair.match $ \k \v List.concat_list [k; ":"; self v]) es)
+  id
+  id
+  (\n \xs List.concat n (List.enclose "(" " " ")" self xs))
+  (\n \xs List.concat_list ["@"; n; List.enclose "(" " " ")" self xs])
+  (\op \l \r List.concat_list ["("; op; " "; self l; " "; self r; ")"])
+  (\op \e List.concat_list ["("; op; self e; ")"])
+  (\c \t \e List.concat_list ["(? "; self c; " "; self t; " "; self e; ")"])
+  (\o \f List.concat_list ["(. "; self o; " "; f; ")"])
+  (\o \i List.concat_list ["(idx "; self o; " "; self i; ")"])
+  (\t \v List.concat_list ["(set "; t; " "; self v; ")"])
+_to_string = \src List.join "\n" $ List.map (Pair.match $ \lhs \ts List.concat_list [Pair.fst lhs; " = "; _show (Pair.fst (expr ts 0))]) (statements (Openui.lex src))
+"root = Stack([a, b])\n$x = 1\nnot a statement\nc = Col(\"n\", [1 -2, 3, 4 - 1, -5])"
+# = root = Stack([a b])
+#   $x = 1
+#   c = Col("n" [(- 1 2) 3 (- 4 1) -5])
+"c = [1 + 2 * 3 - 4 / 2, -2 * -3, 2 > 1 == true, !!\"x\" && \"ok\", 1 || 2 && 0, (1 + 2) * 3]"
+# = c = [(- (+ 1 (* 2 3)) (/ 4 2)) (* -2 -3) (== (> 2 1) true) (&& (!(!"x")) "ok") (|| 1 (&& 2 0)) (* (+ 1 2) 3)]
+"o = {name: \"x\", \"quoted key\": 1, 2: \"two\", $s: 3, Card: 4}\nm = a.b.0[1].$c"
+# = o = {name:"x" quoted key:1 2:"two" s:3 Card:4}
+#   m = (. (idx (. (. a b) 0) 1) c)
+"s = $n > 0\n  ? \"some\"\n  : \"none\"\nnext = @Count(xs) + Count(xs) + Action([@Set($a, 1)])"
+# = s = (? (> $n 0) "some" "none")
+#   next = (+ @Count(xs) Count)
+"b = [Button(\"Go\", $v = 2)\n, 3]\nt = $a ? b ? 1 : 2 : 3"
+# = b = [Button("Go" (set $v 2)) 3]
+#   t = (? $a (? b 1 2) 3)

@@ -1,4 +1,4 @@
-# JSON text from a JSON value.
+# JSON text from a JSON value, and back.
 #
 # A value is Null, Bool b, String s, Array a, Object entries or Number d,
 # Scott-encoded, so rendering one is the value applied to one handler per
@@ -46,6 +46,78 @@ to_string = fix $ \self \json json
 from_int = \i Number (Decimal.from_int i)
 from_nat = \n Number (Decimal.from_nat n)
 
+# The other direction, bytes to Option JSON: the grammar of RFC 8259, strictly
+# (no leading zeros, no trailing commas, nothing after the value but
+# whitespace). Every token parser also eats the whitespace after it, so the
+# grammar below never mentions whitespace again.
+#
+# A number keeps the digits it was written with: 1.50 reads as mantissa 150 at
+# scale 2, the Decimal to_string writes back as 1.50. An exponent moves the
+# point instead, by raising the scale or, past the digits, by appending zeros,
+# so 1e3 is 1000 at scale 0 and 25e-3 is 25 at scale 3.
+#
+# A \u escape is a code point, written out as UTF-8 like every other byte of a
+# string; a surrogate pair is first joined into the one code point it encodes.
+
+_is_ws = \c List.any (equal c) [32; 9; 10; 13]
+_ws = Parser.take_while _is_ws
+_tok = \p Parser.seq_fst p _ws
+_char = \c _tok (Parser.exact c)
+_keyword = \text \v \s Bool.match (\s Parser.fail_result) (\s Parser.return v (List.drop (List.length text) s)) (List.is_prefix text s) s
+_sep_by = \p \sep Parser.either (Parser.seq List.cons p (Parser.many (Parser.seq_snd sep p))) (Parser.return [])
+
+_digits = Parser.nonempty_take_while Char.is_digit
+_is_hex = \c Bool.or (Char.is_digit c) (Nat.in_range 'a' 'f' (Nat.bit_or c 32))
+_hex4 = \s let (List.take 4 s) $ \h
+  Bool.match (\s Parser.fail_result) (\s Parser.return (Nat.from_hex h) (List.drop 4 s))
+    (Bool.and (equal 4 (List.length h)) (List.all _is_hex h)) s
+_u_escape = Parser.seq_snd (Parser.exact '\') (Parser.seq_snd (Parser.exact 'u') _hex4)
+_join_surrogates = \hi \lo Nat.add 65536 (Nat.add (Nat.shl 10 (Nat.sub hi 55296)) (Nat.sub lo 56320))
+_is_high = Nat.in_range 55296 56319
+_is_low = Nat.in_range 56320 57343
+_low_escape = Parser.compose_dep _u_escape $ \lo \rest Bool.match Parser.fail_result (Parser.return lo rest) (_is_low lo)
+_code_point = Parser.compose_dep _u_escape $ \hi
+  Bool.match (Parser.return hi) (Parser.either (Parser.map (_join_surrogates hi) _low_escape) (Parser.return hi)) (_is_high hi)
+_simple_escapes = [△ '"' '"'; △ '\' '\'; △ '/' '/'; △ 'b' 8; △ 'f' 12; △ 'n' 10; △ 'r' 13; △ 't' 9]
+_simple_escape = Parser.seq_snd (Parser.exact '\') $ List.match Parser.fail_result $ \c \rest
+  Option.match Parser.fail_result (\v Parser.return [v] rest) (List.lookup c _simple_escapes)
+_plain = Parser.nonempty_take_while (\c Bool.and (Nat.is_gte c 32) (Bool.not (List.any (equal c) ['"'; '\'])))
+_string = _tok $ Parser.seq_snd (Parser.exact '"') $ Parser.seq_fst
+  (Parser.map List.concat_list (Parser.many (Parser.any_of [_plain; _simple_escape; Parser.map (\c String.to_utf8 [c]) _code_point])))
+  (Parser.exact '"')
+
+
+_minus = Parser.either (Parser.map (\_ true) (Parser.exact '-')) (Parser.return false)
+_sign = Parser.either (Parser.map (equal '-') (Parser.satisfy (\c Bool.or (equal c '-') (equal c '+')))) (Parser.return false)
+_int = Parser.compose_dep _digits $ \d Bool.match (Parser.return d) Parser.fail (List.match false (\h \t Bool.and (equal '0' h) (List.is_not_empty t)) d)
+_frac = Parser.either (Parser.seq_snd (Parser.exact '.') _digits) (Parser.return "")
+_exp = Parser.either
+  (Parser.seq_snd (Parser.satisfy (\c Bool.or (equal c 'e') (equal c 'E'))) (Parser.seq Int.create _sign (Parser.map Nat.from_string _digits)))
+  (Parser.return Int.zero)
+# [shift] is the scale less the exponent: a scale while it is not negative,
+# else the number of zeros the digits are short of.
+_make_number = \neg \i \f \e let (List.concat i f) $ \digits let (Int.sub (Int.from_nat (List.length f)) e) $ \shift
+  Bool.match
+    (Decimal.create (Int.create neg (Nat.from_string digits)) (Int.abs shift))
+    (Decimal.create (Int.create neg (Nat.from_string (List.concat digits (List.repeat (Int.abs shift) '0')))) 0)
+    (Int.is_negative shift)
+_number = _tok $ Parser.compose_dep _minus $ \neg Parser.compose_dep _int $ \i Parser.compose_dep _frac $ \f
+  Parser.map (_make_number neg i f) _exp
+
+_array = \value Parser.seq_snd (_char '[') $ Parser.seq_fst (_sep_by value (_char ',')) (_char ']')
+_member = \value Parser.seq △ _string (Parser.seq_snd (_char ':') value)
+_object = \value Parser.seq_snd (_char '{') $ Parser.seq_fst (_sep_by (_member value) (_char ',')) (_char '}')
+_value = fix $ \self \s Parser.any_of
+  [Parser.map String _string;
+   Parser.map Number _number;
+   Parser.map Array (_array self);
+   Parser.map Object (_object self);
+   _tok (_keyword "true" (Bool true));
+   _tok (_keyword "false" (Bool false));
+   _tok (_keyword "null" Null)] s
+
+from_string = Parser.value_if_consumed (Parser.seq_snd _ws _value)
+
 to_string Null
 # = null
 to_string $ Bool false
@@ -76,3 +148,33 @@ to_string $ Number (Decimal.create (Int.from_nat 1234) 2)
 # = 12.34
 to_string $ Object [△ "n" $ from_nat 7; △ "xs" $ Array [from_nat 1; Number (Decimal.create (Int.from_nat 15) 1)]]
 # = {"n":7,"xs":[1,1.5]}
+
+# Reading: what comes back, written out again. "none" is a refusal.
+_to_string = Option.match "none" to_string
+from_string " { \"a\" : [1, -2.50, 3e2, 25e-3, true, null], \"b\" : {} } "
+# = {"a":[1,-2.50,300,0.025,true,null],"b":{}}
+from_string "\"tab\\tquote\\\"slash\\/\""
+# = "tab\u0009quote\"slash/"
+from_string "[]"
+# = []
+from_string "0.05"
+# = 0.05
+from_string "-0"
+# = 0
+from_string "01"
+# = none
+from_string "[1,]"
+# = none
+from_string "{\"a\" 1}"
+# = none
+from_string "\"unterminated"
+# = none
+from_string "1 2"
+# = none
+from_string "\"\\x\""
+# = none
+
+# A \u escape comes back as UTF-8 bytes: é, ☃, and 😀 from its surrogate pair.
+_to_string = Option.match "none" $ \j List.join " " (List.map Nat.to_string (to_string j))
+from_string "\"\\u00e9\\u2603\\ud83d\\ude00\""
+# = 34 195 169 226 152 131 240 159 152 128 34
