@@ -549,6 +549,18 @@ lookup = \k Fn.pow k (\inner \table \bits triage
   _
   (\b \rest \table inner (triage Pair.fst (\_ Pair.snd) _ b table) rest)
   bits table) (\table \_ table)
+# [put k table n v] is table with v at n, sharing the rest.
+put = \k Fn.pow k (\inner \table \bits \v triage
+    (\table △ (inner (Pair.fst table) △ v) (Pair.snd table))
+    _
+    (\b \rest \table Bool.match
+      (\table △ (inner (Pair.fst table) rest v) (Pair.snd table))
+      (\table △ (Pair.fst table) (inner (Pair.snd table) rest v)) b table)
+    bits table) (\_ \_ \v v)
 
 Nat.to_string $ lookup 5 (table 5 (Nat.mul 3)) 21
 # = 63
+Nat.to_string $ lookup 5 (put 5 (table 5 (Nat.mul 3)) 21 0) 21
+# = 0
+Nat.to_string $ lookup 5 (put 5 (table 5 (Nat.mul 3)) 21 0) 20
+# = 60

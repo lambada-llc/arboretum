@@ -32,6 +32,16 @@ isqrt = \n List.foldl (\r \b let (Nat.add r b) $ \c Bool.match r c (Nat.is_lte (
   (List.map Nat.pow2 (List.reverse (List.range 9)))
 monus = \a \b Bool.match 0 (Nat.sub a b) (Nat.is_lte b a)     # a − b, or 0
 rdiv = \a \b Nat.div (Nat.add a (Nat.div b 2)) b
+# HSV to [r; g; b]: hue in nths of a turn, saturation and value 0..255.
+hsv = \n \h \s \v
+  let (Nat.mul 6 (Nat.mod h n)) $ \h6
+  let (Nat.div h6 n) $ \i
+  let (Nat.mod h6 n) $ \f
+  let (\x rdiv (Nat.mul v (Nat.sub (Nat.mul 255 n) (Nat.mul s x))) (Nat.mul 255 n)) $ \by
+  let (by n) $ \p
+  let (by f) $ \q
+  let (by (Nat.sub n f)) $ \u
+  List.nth_or [0; 0; 0] i [[v; u; p]; [q; v; p]; [p; v; u]; [p; q; v]; [u; p; v]; [v; p; q]]
 # x^0, x^1, …, x^(n−1) for x in 2^-bths
 powers = \b \n \x let (Nat.pow2 b) $ \one
   List.reverse (List.foldl (\l \_ △ (Nat.shr b (Nat.mul (List.head_or one l) x)) l) [one] (List.range (Nat.pred n)))
@@ -61,3 +71,9 @@ waves = \b \amp
 
 List.join " " $ List.map (compose Nat.to_string (Pico.lookup 6 (waves 6 100))) [0; 8; 16; 24; 32; 48; 63]
 # = 100 171 200 171 100 0 90
+
+_to_string = List.to_source (List.to_source Nat.to_source)
+List.map (\h hsv 6 h 255 255) (List.range 6)
+# = [[255; 0; 0]; [255; 255; 0]; [0; 255; 0]; [0; 255; 255]; [0; 0; 255]; [255; 0; 255]]
+[hsv 12 3 128 200; hsv 6 0 0 77]
+# = [[150; 200; 100]; [77; 77; 77]]

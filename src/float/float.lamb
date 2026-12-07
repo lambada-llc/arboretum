@@ -397,6 +397,10 @@ of_nat = \format \n
     (\_ Zero format false)
     (Nat.is_zero n) n
 
+# An Int (sign and magnitude); a negative zero gives -0.
+of_int = \format Pair.match $ \sign \n
+  let (of_nat format n) $ \x Bool.match x (negate x) sign
+
 _to_nat = \op \f f
   (\_ \_ 0)
   (\_ \_ 0)
@@ -914,6 +918,14 @@ of_nat f32 12
 # = 1.200000e+1
 of_nat f16 1
 # = 1.000000e+0
+of_int f32 (Int.from_nat 12)
+# = 1.200000e+1
+of_int f32 (Int.negate $ Int.from_nat 12)
+# = -1.200000e+1
+_to_string = Bool.to_source
+is_negative (of_int f32 (Int.negate Int.zero))
+# = true
+_to_string = to_string
 of_nat f64 1
 # = 1.000000e+0
 
