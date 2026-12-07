@@ -215,32 +215,40 @@ preprocess = \s _trim (_strip_comments (_strip_fences (_trim s)))
 
 # Implicit closing (section 4, rule 2): an open string is closed, with a
 # backslash first if the text ends mid-escape, then open brackets in reverse.
-# A closing bracket that does not match is left alone. Gives △ text incomplete.
+# Gives △ text incomplete.
 _closer = \b List.lookup_or 0 b [△ '(' ')'; △ '[' ']'; △ '{' '}']
-_scan = fix $ \self List.match (\q \esc \stack △ (△ q esc) stack)
-  (\c \rest \q \esc \stack Bool.match
-    (\rest Bool.match
-      (\rest Bool.match
-        (\rest Bool.match (\rest self rest q false stack) (\rest self rest 0 false stack) (equal c q) rest)
-        (\rest self rest q true stack)
-        (equal c '\') rest)
-      (\rest self rest q false stack)
-      esc rest)
-    (\rest Bool.match
-      (\rest Bool.match
-        (\rest Bool.match
-          (\rest self rest q false stack)
-          (\rest self rest q false (List.drop 1 stack))
-          (Bool.and (List.is_not_empty stack) (equal c (_closer (List.head_or 0 stack)))) rest)
-        (\rest self rest q false (△ c stack))
-        (List.any (equal c) "([{") rest)
-      (\rest self rest c false stack)
-      (_is_quote c) rest)
-    (equal q 0) rest)
-auto_close = \s Pair.match (\qe \stack Pair.match (\q \esc
-    let (List.concat_list [Bool.match "" (Bool.match [q] ['\'; q] esc) (Bool.not (equal q 0)); List.map _closer stack]) $ \tail
-    △ (List.concat s tail) (List.is_not_empty tail)) qe)
-  (_scan s 0 false [])
+# The scan of the text so far: the open quote q (0 for none), whether the
+# last character was an escape inside it, and the open brackets, innermost
+# first. A closing bracket that does not match is left alone.
+_st = \q \esc \stack \f f q esc stack
+_start = _st 0 false []
+_step = \st \c st $ \q \esc \stack Bool.match
+  (Bool.match (Bool.match (Bool.match (_st q false stack) (_st 0 false stack) (equal c q)) (_st q true stack) (equal c '\')) (_st q false stack) esc)
+  (Bool.match
+    (Bool.match
+      (Bool.match (_st 0 false stack) (_st 0 false (List.drop 1 stack))
+        (Bool.and (List.is_not_empty stack) (equal c (_closer (List.head_or 0 stack)))))
+      (_st 0 false (△ c stack))
+      (List.any (equal c) "([{"))
+    (_st c false stack)
+    (_is_quote c))
+  (equal q 0)
+auto_close = \s List.foldl _step _start s $ \q \esc \stack
+  let (List.concat_list [Bool.match "" (Bool.match [q] ['\'; q] esc) (Bool.not (equal q 0)); List.map _closer stack]) $ \tail
+  △ (List.concat s tail) (List.is_not_empty tail)
+
+# Where the complete statements of a text that is still arriving end
+# (section 4, rule 1): after the last newline outside strings and brackets
+# that ends no unfinished ternary and that something other than `?` follows.
+_ends = fix $ \self \cs \i \tern \st \end List.match end (\c \rest st $ \q \esc \stack
+    let (Bool.and (equal q 0) (List.is_empty stack)) $ \top
+    let (List.head_or '?' (List.drop_while (\x List.any (equal x) [32; 9; 13; 10]) rest)) $ \next
+    self rest (Nat.succ i)
+      (Bool.match tern (Bool.match (Bool.match tern (Nat.pred tern) (Bool.and (equal c ':') (Nat.is_lt 0 tern))) (Nat.succ tern) (equal c '?')) top)
+      (_step st c)
+      (Bool.match end (Nat.succ i) (Bool.and top (Bool.and (equal c 10) (Bool.and (equal tern 0) (Bool.not (equal next '?')))))))
+  cs
+complete_end = \s _ends s 0 0 _start 0
 
 # Tests
 _to_string = Pair.match $ \s \inc List.concat_list [s; " | "; Bool.to_source inc]
@@ -250,6 +258,15 @@ auto_close "x = 'it\\"
 # = x = 'it\\' | true
 auto_close "x = [1)] \"ok\""
 # = x = [1)] "ok" | false
+_to_string = Nat.to_string
+complete_end "a = 1\nb = [1,\n2]\nc"
+# = 17
+complete_end "s = $n > 0\n  ? \"x\"\n  : \"y\"\nt"
+# = 27
+complete_end "s = $n > 0\n"
+# = 0
+complete_end "a = \"1\nb\"\nc"
+# = 10
 _to_string = id
 _strip_comments "a = 1 // c\n# note\nb = \"x // y\"   # z\nc = 'p # q'"
 # = a = 1
