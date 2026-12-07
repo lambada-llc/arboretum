@@ -1,0 +1,312 @@
+# dagz, the compressed DAG format of the tree calculus runtime
+# (https://github.com/lambada-llc/tree-calculus/tree/main/conventions#compressed-dags-dagz).
+#
+# [encode t] writes a tree as a file and [decode bytes] reads one back:
+# `decode (encode t) = t`. A file is a DAG of applications; decode rebuilds it
+# bottom up, applying each node's left child to its right, as the runtime does
+# when it reads one, and encode writes t's own structure, a fork △ x y being
+# △ x applied to y, with equal subtrees written once. Both make the runtime's
+# decisions under the runtime's predictions, all of it integer arithmetic, so
+# they read and write the same files as it does.
+
+# ── Signed arithmetic ────────────────────────────────────────────────────────
+# Logits, weights and errors are Ints. Shifts round toward minus infinity, as
+# an arithmetic shift does, unless named otherwise.
+_int = Int.from_nat
+_minus = Int.create true
+_shr = \k Pair.match $ \neg \m
+  let (List.drop k m) $ \q
+  Int.create neg $ Bool.match q (Nat.succ q) (Bool.and neg $ List.any id $ List.take k m)
+_shr_trunc = \k Pair.match $ \neg \m Int.create neg (List.drop k m)
+
+# ── Hashing ──────────────────────────────────────────────────────────────────
+# Context values are hashed as 32-bit Bins.
+_w = Bin.of_nat 32
+_mix = \h \v let (Bin.mul (Bin.add h v) $ _w 2654435761) $ \h Bin.xor h (Bin.shr 15 h)
+_fin = \h
+  let (Bin.xor h $ Bin.shr 13 h) $ \h
+  let (Bin.mul h $ _w 2246822507) $ \h
+  Bin.xor h (Bin.shr 16 h)
+
+# ── Probabilities ────────────────────────────────────────────────────────────
+# Probabilities are 16-bit, and logits are in 1/256 nat. squash, from logit
+# to probability, interpolates its values at every half nat from -12 to 12:
+# 2^16 / (1 + e^-x), rounded and kept within 1 .. 2^16 - 1. They are worked
+# out here in 32-bit fixed point, from the series of e^(1/2); none lies within
+# 1/200 of a rounding boundary, so that is precise enough.
+_one = Nat.pow2 32
+_sqrt_e = Nat.sum $ List.foldl (\terms \n △ (Nat.div (List.head_or 0 terms) $ Nat.double n) terms) [_one] (List.map Nat.succ $ List.range 16)
+# 2^16 / (1 + e^(k/2)) for k = 0 .. 24, rounded.
+_tail = List.map (\e let (Nat.add _one e) $ \d Nat.div (Nat.add (Nat.shl 17 _one) d) (Nat.double d))
+  (List.foldl (\es \_ △ (Nat.shr 32 $ Nat.mul _sqrt_e $ List.head_or 0 es) es) [_one] (List.range 24))
+_table = List.concat (List.map (Nat.max 1) _tail) (List.map (\r Nat.min 65535 $ Nat.sub 65536 r) $ List.drop 1 $ List.reverse _tail)
+
+# A logit d is kept as pos = d + 3072 where it indexes something: squash is
+# linear between table points, 128 apart. For 0 < pos < 6144, which is every
+# logit here: they are limited to ±3071.
+_squash = \pos
+  let (Nat.canonicalize $ List.take 7 pos) $ \w
+  List.match _ (\a \rest Nat.shr 7 $ Nat.add 64 $ Nat.add (Nat.mul a $ Nat.sub 128 w) (Nat.mul (List.head_or 0 rest) w))
+    (List.drop (List.drop 7 pos) _table)
+_pos = Pair.match $ \neg \m Bool.match (Nat.add 3072 m) (Nat.sub 3072 m) neg
+_logit = \pos Bool.match (_minus $ Nat.sub 3072 pos) (_int $ Nat.sub pos 3072) (Nat.is_lte 3072 pos)
+_clamp = Pair.match $ \neg \m Int.create neg (Nat.min m 3071)
+# The inverse: the least pos whose squash reaches p, or 6143 if none does. It
+# lies in the first interval whose upper end reaches p, where squash is linear
+# but for rounding down.
+_stretch = \p (fix $ \self \i List.match _ $ \a \rest List.match _ (\b \_ Bool.match
+    (\i self (Nat.succ i) rest)
+    (\i let (Nat.mul 128 p) $ \p128 let (Nat.add 64 $ Nat.mul 128 a) $ \lo
+      let (Bool.match (\d Nat.div (Nat.add (Nat.sub p128 lo) $ Nat.pred d) d) (\_ 0) (Nat.is_lte p128 lo) $ Nat.sub b a) $ \w
+      Nat.max 1 $ Nat.min 6143 $ Nat.add w $ Nat.mul 128 i)
+    (Nat.is_lte p b) i) rest) 0 _table
+
+# a moved toward 0 or 2^16 (r) by wt/2^k of the way, rounding down.
+_toward = \k \r \a \wt Bool.match
+  (Nat.sub a $ Nat.shr k $ Nat.add (Nat.mul a wt) (Nat.pred $ Nat.pow2 k))
+  (Nat.add a $ Nat.shr k $ Nat.mul (Nat.sub 65536 a) wt)
+  r
+
+# ── The model ────────────────────────────────────────────────────────────────
+# Context states live in a table of 2^24 slots, addressed by 24 bits of a hash
+# and checked against its other 8. A state is the check, a fast state in
+# [-256, 256] that moves 1/2, 1/4, then 1/4 of the way, and a slow probability
+# that moves 1/(n + 1.5) of the way for n up to 64, with their counts. A slot
+# never written reads as all zeros; one whose check differs is taken over.
+_state = \s triage (\f f (Bin.zero 8) Int.zero 0 0 0) _ (\_ \_ s) s
+_fresh = \ck \f f ck Int.zero 0 32768 0
+_rates = List.map (\n Nat.div 131072 $ Nat.add 3 $ Nat.double n) $ List.range 65
+
+# Each decision kind has a weight set: two mixers over the contexts' fast and
+# slow states and a bias, and an adjustment interpolated between 25 points,
+# which start at the squash of their logits — every other table point.
+_weights = List.concat (List.repeat 12 $ _int 16384) [Int.zero]
+_evens = fix $ \self List.match [] (\a \rest △ a $ List.match [] (\_ \rest self rest) rest)
+_set0 = \f f _weights _weights (_evens _table)
+
+# A model is its context table, its weight sets and its last 8 outcomes, most
+# recent first: 1 for △, 2 for a new node, 3 for one written earlier.
+_model0 = \f f Map.empty (List.repeat 32 _set0) (List.repeat 8 0)
+_record = \o \m m $ \t \sets \hist \f f t sets (△ o $ List.take 7 hist)
+
+# Where a child is: the side of its parent it is on, how far down a chain of
+# left children, the last few sides and how many, and the head and argument
+# count of the applications it is an argument of, hashed.
+_slot = \side \spine \path \plen \h0 \h1 \f f side spine path plen h0 h1
+_contexts = \slot \m slot $ \side \spine \path \plen \h0 \h1 m $ \_ \_ \hist
+  let (_w side) $ \side
+  let (_w spine) $ \spine
+  [_mix (_w 1) side;
+   _mix (_mix (_mix (_w 2) side) spine) h0;
+   _mix (_mix (_w 3) $ _w path) (_w plen);
+   _mix (_w 4) $ List.foldl (\h \o _mix h $ _w $ Nat.succ o) (_w 0) hist;
+   _mix (_mix (_w 5) side) spine;
+   _mix (_mix (_mix (_mix (_w 6) side) spine) h0) h1]
+
+_dot = \w \x List.foldl Int.add Int.zero $ List.zip_with Int.mul w x
+_predict = \w \x _clamp $ _shr 16 $ _dot w x
+_error = \r \d let (_squash $ _pos d) $ \s Bool.match (_minus s) (_int $ Nat.sub 65536 s) r
+_learn = \scale \x \err \w List.zip_with (\w \x Int.add w $ _shr 12 $ Int.add (_int 2048) $ scale $ Int.mul x err) w x
+
+# Looks a context up, taking its slot over if the check differs, and adds its
+# two inputs.
+_lookup = \tc \acc \ci acc $ \t \keys \x Pair.match (\ctx \i
+    let (_fin $ _mix (_mix ctx tc) i) $ \h
+    let (List.take 24 h) $ \key
+    let (_state $ Map.pmap_get key t) $ \s
+    let (s $ \check \_ \_ \_ \_ Bool.match (_fresh $ List.drop 24 h) s $ equal check $ List.drop 24 h) $ \s
+    s $ \_ \fast \_ \slow \slow_n
+    \f f (Map.pmap_set key s t) (△ key keys)
+      (△ (Bool.match (\slow _shr 1 $ _logit $ _stretch slow) (\_ Int.zero) (Nat.is_zero slow_n) slow) $ △ fast x))
+  ci
+# A slot moved toward the bit decided; a slot two contexts share moves twice.
+_update = \r \t \key _state (Map.pmap_get key t) $ \check \fast \fast_n \slow \slow_n
+  Map.pmap_set key (\f f check
+      (Int.add fast $ _shr fast_n $ Int.sub (Bool.match (_minus 256) (_int 256) r) fast)
+      (Nat.min 2 $ Nat.succ fast_n)
+      (_toward 16 r slow $ List.nth_or 0 slow_n _rates)
+      (Nat.min 64 $ Nat.succ slow_n))
+    t
+
+# [_decide code bit ti tc ctx m c k]: one decision of kind ti, with tc telling
+# it apart from the others of its kind, under contexts ctx; bit is what an
+# encoder codes, and k is given what was coded. A coder codes with
+# [code bit p c k], p/2^16 being the probability of a 1.
+_indices = List.map _w $ List.range 6
+_decide = \code \bit \ti \tc \ctx \m \c \k m $ \t \sets \hist
+  List.foldl (_lookup tc) (\f f t [] []) (List.zip ctx _indices) $ \t \keys \x
+  let (List.reverse $ △ (_int 256) x) $ \x
+  List.nth_or _set0 ti sets $ \w1 \w2 \apm
+  let (_predict w1 x) $ \d1
+  let (_predict w2 x) $ \d2
+  let (_pos $ _shr 1 $ Int.add d1 d2) $ \pos
+  let (List.drop 8 pos) $ \j
+  let (Nat.canonicalize $ List.take 8 pos) $ \wf
+  let (Nat.sub 256 wf) $ \wf0
+  List.match _ (\a0 \rest List.match _ (\a1 \rest
+    let (Nat.shr 8 $ Nat.add (Nat.mul a0 wf0) (Nat.mul a1 wf)) $ \pa
+    code bit (Nat.max 1 $ Nat.shr 2 $ Nat.add pa $ Nat.mul 3 $ _squash pos) c $ \r \c
+    let (\f f (_learn (_shr_trunc 3) x (_error r d1) w1) (_learn id x (_error r d2) w2)
+        (List.concat (List.take j apm) $ △ (_toward 12 r a0 wf0) $ △ (_toward 12 r a1 wf) rest)) $ \set
+    k r (\f f (List.foldl (_update r) t keys) (List.set_nth ti set sets) hist) c
+  ) rest) (List.drop j apm)
+
+# ── The walk ─────────────────────────────────────────────────────────────────
+# The DAG is written as a preorder walk. A walk state is the model, the coder,
+# how many nodes are written, for each written node, by index (△ is 0), its
+# tree and its head — the token its chain of left children starts at, and how
+# many arguments that chain applies it to — and, encoding, the index each node
+# of the DAG being written was written as. [_child code kids] reads or writes
+# one child, x when encoding, whose children kids gives: it takes x, its slot
+# and the walk state, and gives back the child's index and the state after it.
+# Decoding, x is 0 throughout and what the walk would encode goes unused.
+_child = \code \kids fix $ \self \x \slot \w w $ \m \c \n \info \seen
+  let (_contexts slot m) $ \ctx
+  _decide code (equal x 0) 0 (_w 1) ctx m c $ \leaf \m \c Bool.match
+    (\m let (Map.pmap_get x seen) $ \at
+      _decide code (Bool.not $ equal at △) 1 (_w 2) ctx m c $ \earlier \m \c Bool.match
+      # A new node: its left child, then its right.
+      (\m slot $ \side \spine \path \plen \h0 \h1 kids x $ \xl \xr
+        let (Nat.min 4 $ Nat.succ plen) $ \plen
+        self xl (_slot 0 (Bool.match 1 (Nat.succ spine) $ Nat.is_zero side) (Nat.canonicalize $ List.take 4 $ △ false path) plen h0 h1)
+          (\f f (_record 2 m) c n info seen) $ \left \w
+        Map.pmap_get left (w $ \_ \_ \_ \info \_ info) $ \_ \token \args
+        self xr (_slot 1 0 (Nat.canonicalize $ List.take 4 $ △ true path) plen (_mix (_w token) $ _w args) h0) w $ \right \w
+        w $ \m \c \n \info \seen
+        # The right child may have written over the left one's head.
+        Map.pmap_get left info $ \lt \token \args
+        Map.pmap_get right info $ \rt \_ \_
+        let (Nat.succ n) $ \n
+        \f f n (\f f m c n (Map.pmap_set n (\f f (lt rt) token $ Nat.succ args) info) (Map.pmap_set x n seen)))
+      # One written earlier: its position, most significant bit first, in as
+      # many bits as the last position takes. Its head starts over.
+      (\m let (Nat.pred at) $ \at (fix $ \pos \k \v \m \c Bool.match
+          (\v let (Nat.pred k) $ \k
+            _decide code (List.nth_or false k at) (Nat.add 2 $ Nat.min 29 k) (_mix (_mix (_w 3) $ _w k) $ _w v) ctx m c $ \b \m \c
+            pos k (Bool.match (Nat.double v) (△ true v) b) m c)
+          (\v let (Nat.succ v) $ \i
+            Map.pmap_get i info $ \tree \_ \_
+            \f f i (\f f (_record 3 m) c n (Map.pmap_set i (\f f tree i 0) info) seen))
+          (Nat.is_zero k) v)
+        (Nat.max 1 $ List.length $ Nat.pred n) 0 m c)
+      earlier m)
+    (\m \f f 0 (\f f (_record 1 m) c n info seen))
+    leaf m
+
+# The walk from the root, x, given the coder. It starts on the format's
+# version: 0, at the least probability there is, where a later version would
+# code a 1. Decoding reads it and goes on regardless.
+_walk = \code \kids \x \c code false 1 c $ \_ \c
+  _child code kids x (_slot 1 0 0 0 (_w 0) (_w 0)) (\f f _model0 c 0 (Map.pmap_set 0 (\f f △ 0 0) Map.empty) Map.empty)
+
+# ── Decoding ─────────────────────────────────────────────────────────────────
+# A decoder is its range, its value and the bytes left, which read as zeros
+# past the end.
+_shl8 = List.match 0 (\h \t Nat.shl 8 $ △ h t)
+_byte = \bytes \k List.match (\k k 0 []) (\b \rest \k k b rest) bytes k
+_dnorm = fix $ \self \range \x \bytes Bool.match
+  (\range \f f range x bytes)
+  (\range _byte bytes $ \b \bytes self (_shl8 range) (Nat.add (_shl8 x) b) bytes)
+  (Nat.is_lt range 16777216) range
+_dcode = \_ \p \c \k c $ \range \x \bytes
+  let (Nat.shr 16 $ Nat.mul range p) $ \bound
+  Bool.match
+    (\bound k false $ _dnorm (Nat.sub range bound) (Nat.sub x bound) bytes)
+    (\bound k true $ _dnorm bound x bytes)
+    (Nat.is_lt x bound) bound
+_decoder = \bytes List.foldl (\c \_ c $ \range \x \bytes _byte bytes $ \b \bytes \f f range (Nat.add (_shl8 x) b) bytes)
+  (\f f 4294967295 0 bytes) [0; 0; 0; 0]
+
+decode = \bytes _walk _dcode (\_ \k k 0 0) 0 (_decoder bytes) $ \root \w
+  w $ \_ \_ \_ \info \_ Map.pmap_get root info $ \tree \_ \_ tree
+
+# ── Encoding ─────────────────────────────────────────────────────────────────
+# t as a DAG: △ x is △ applied to x, and △ x y is △ x applied to y. Each node
+# gets an index, its children first, and a node equal to one seen before gets
+# that one's. [_dag t st k]: k given t's index and the state after it, which is
+# the index of each node's children, each node's children, and the last index.
+_intern = \key \st st $ \ids \nodes \n
+  let (Map.pmap_get key ids) $ \found
+  triage
+    (\n let (Nat.succ n) $ \i \k k i (\f f (Map.pmap_set key i ids) (Map.pmap_set i key nodes) i))
+    _
+    (\_ \_ \n \k k found st)
+    found n
+_dag = fix $ \self \t \st triage
+  (\st \k k 0 st)
+  (\a \st self a st $ \ia \st _intern (△ 0 ia) st)
+  (\a \b \st self (△ a) st $ \is \st self b st $ \ib \st _intern (△ is ib) st)
+  t st
+
+# An encoder is the low end and size of its range, the byte to come and how
+# many bytes are pending, the first and the rest 255 unless a carry turns them
+# all over, and the bytes out, last first.
+_shift = \low \cache \pending \out \k
+  let (Nat.is_lte 4294967296 low) $ \carry
+  let (Nat.canonicalize $ List.take 24 low) $ \rest
+  Bool.match
+    (\low k (_shl8 rest) cache (Nat.succ pending) out)
+    (\low k (_shl8 rest) (Nat.canonicalize $ List.take 8 $ List.drop 24 low) 1
+      (List.concat (List.repeat (Nat.pred pending) $ Bool.match 255 0 carry) $
+        △ (Nat.canonicalize $ List.take 8 $ Bool.match cache (Nat.succ cache) carry) out))
+    (Bool.or carry $ Nat.is_lt low 4278190080) low
+_enorm = fix $ \self \low \range \cache \pending \out Bool.match
+  (\range \f f low range cache pending out)
+  (\range _shift low cache pending out $ \low \cache \pending \out self low (_shl8 range) cache pending out)
+  (Nat.is_lt range 16777216) range
+_ecode = \bit \p \e \k e $ \low \range \cache \pending \out
+  let (Nat.shr 16 $ Nat.mul range p) $ \bound
+  Bool.match
+    (\bound k false $ _enorm (Nat.add low bound) (Nat.sub range bound) cache pending out)
+    (\bound k true $ _enorm low bound cache pending out)
+    bit bound
+# The encoder ends on the value in its final range with the most trailing zero
+# bits, and drops the zero bytes that ends on, as the decoder reads zeros past
+# the end; its first byte is always zero, so it is not written either.
+_finish = \e e $ \low \range \cache \pending \out
+  let (Nat.add low range) $ \hi
+  let ((fix $ \self \s let (Nat.pow2 s) $ \m let (Nat.mul m $ Nat.div (Nat.add low $ Nat.pred m) m) $ \v
+    Bool.match (\s self $ Nat.pred s) (\_ v) (Nat.is_lt v hi) s) 32) $ \low
+  List.foldl (\e \_ e $ \low \cache \pending \out _shift low cache pending out $ \low \cache \pending \out
+      \f f low cache pending out)
+    (\f f low cache pending out) (List.range 5) $ \_ \_ \_ \out
+  List.drop 1 $ List.reverse $
+    (fix $ \self \l List.match l (\h \t Bool.match (\t l) (\t self t) (Bool.and (Nat.is_zero h) $ List.is_not_empty t) t) l) out
+
+encode = \t _dag t (\f f Map.empty Map.empty 0) $ \root \st st $ \_ \nodes \_
+  _walk _ecode (\x \k Pair.match k $ Map.pmap_get x nodes) root (\f f 0 4294967295 0 1 []) $ \_ \w
+  w $ \_ \e \_ \_ \_ _finish e
+
+# ── Tests ────────────────────────────────────────────────────────────────────
+# The table, from the runtime's own copy.
+_to_string = Bool.to_source
+equal _table [1; 1; 1; 2; 3; 5; 8; 13; 22; 36; 60; 98; 162; 267; 439; 720; 1179; 1921; 3108; 4971;
+  7812; 11955; 17625; 24743; 32768; 40793; 47911; 53581; 57724; 60565; 62428; 63615; 64357; 64816; 65097;
+  65269; 65374; 65438; 65476; 65500; 65514; 65523; 65528; 65531; 65533; 65534; 65535; 65535; 65535]
+# = true
+
+# Files the runtime's encoder wrote. △ alone:
+equal (decode [128]) △
+# = true
+# A string is data like any other, here written as 27 nodes, and encode
+# writes the same bytes:
+_to_string = id
+decode [242; 126; 62; 42; 59; 96; 35; 42; 84; 83; 198; 180; 83; 88]
+# = dagz
+_to_string = List.to_source Nat.to_string
+encode "dagz"
+# = [242; 126; 62; 42; 59; 96; 35; 42; 84; 83; 198; 180; 83; 88]
+# A program, as its compiled DAG of 30 nodes, most of them written once and
+# referred to after: it is a tree that negates.
+_to_string = List.to_source Bool.to_source
+List.map (decode [255; 73; 130; 169; 74; 161; 202; 255; 69; 77; 115; 24; 77; 101; 77; 189; 138; 23; 215; 25]) [true; false]
+# = [false; true]
+
+# Round trips.
+_to_string = Bool.to_source
+equal (decode $ encode △) △
+# = true
+equal (decode $ encode Bool.not) Bool.not
+# = true
+equal (decode $ encode [Bool.not; Bool.not; Bool.not]) [Bool.not; Bool.not; Bool.not]
+# = true

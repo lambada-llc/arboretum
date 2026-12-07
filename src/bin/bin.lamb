@@ -58,6 +58,10 @@ add  = _add_c false
 sub  = \a \b _add_c true a (not b)
 succ = \b _add_c true  b (zero (width b))
 pred = \b _add_c false b (max  (width b))
+# a·b = a0·b + 2·(a'·b), a' being a without its lowest bit. The product of
+# a' is a bit narrower than a, so shifting it in brings it to a's width, and
+# the add, which stops at its narrower operand, wraps b to it.
+mul = fix $ \self \a \b List.match (\_ []) (\a0 \a \b let (self a b) $ \p Bool.match (\p △ false p) (\p add b (△ false p)) a0 p) a b
 
 # === Tests ===
 _8 = of_nat 8
@@ -99,6 +103,12 @@ to_nat (shr 1 (max 8))
 # = 127
 to_nat (pred (_8 5))
 # = 4
+to_nat (mul (_8 13) (_8 11))
+# = 143
+to_nat (mul (_8 100) (_8 3))
+# = 44
+to_nat (mul (_8 2) (_8 3))
+# = 6
 to_nat (pred (zero 8))
 # = 255
 to_nat (and (_8 204) (_8 170))
