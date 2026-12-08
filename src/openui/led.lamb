@@ -34,8 +34,6 @@ _lit = \c \ix \iy let (Openui.arms c) $ \arms let (\d List.any (equal d) arms) $
       (Bool.and (equal ix 1) (Bool.match (has 'd') (has 'u') (Nat.is_lt iy 2))))
     arms
 
-# A colour as the matrix shows it, at half strength: the board is bright.
-_led = List.map (\v Nat.div v 2)
 _off = [0; 0; 0]
 
 led = \lines
@@ -46,7 +44,7 @@ led = \lines
       let (Nat.mod sx period) $ \bx
       let (List.nth_or [] (Nat.add (Nat.mul 4 (Nat.div sx period)) (Nat.div y 6)) lines) $ \line
       Bool.match _off (Pair.match (\c \style Pair.match (\fg \rest Pair.match (\bg \_
-          Bool.match (List.match _off (\_ \_ _led (List.lookup_or [] bg Openui.palette)) bg) (_led (List.lookup_or [176; 176; 176] fg Openui.palette))
+          Bool.match (List.match _off (\_ \_ List.lookup_or [] bg Openui.palette) bg) (List.lookup_or [176; 176; 176] fg Openui.palette)
             (_lit c (Nat.mod bx 4) (Nat.mod y 6))) rest) style) (List.nth_or (△ ' ' (△ "" (△ "" false))) (Nat.div bx 4) line))
         (Bool.and (Nat.is_lt y 24) (Nat.is_lt bx w))))) $ \strip
   \t \y \x Pico.lookup 5 (Pico.lookup bits strip (Nat.mod (Nat.add t x) total)) y
@@ -58,4 +56,4 @@ led_show = \lines Pico.Matrix.paced_show Pico.Matrix.show_settled 100 (led lines
 _demo = Openui.grid [Openui.Frame "Orders" [Openui.Row [Openui.Stat "Open" "12"; Openui.Badge "green" "ok"];
   Openui.Grid ["id"; "name"] [["1"; "Ada"]; ["22"; "Bo"]]]; Openui.Row [Openui.Press "primary" "Save"; Openui.Badge "red" "late"]]
 Pico.Matrix.svg "demo-led.svg" 50 (led_show _demo)
-# = demo-led.svg image/svg+xml 211491 bytes sha256:6c40216e9fd7313b03c3959556757cb91c0a777e1472a21198842f843adcae09
+# = demo-led.svg image/svg+xml 211491 bytes sha256:51ed1cd40f8b23042de3da6f22f242f633fffbcc636a6c99f0769f04f47c1034
