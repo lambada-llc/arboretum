@@ -16,17 +16,20 @@ Log \= Unres name | Reach name | Err code statement component path | Sub key log
 # The statements as △ name (△ is_state ast), the library, the embedder's
 # functions as △ name (arguments → value), the state as △ name value, the
 # statements being evaluated (a reference back to one is unresolved), the
-# statement errors are reported against, and the loop variables @Each binds.
-Env \= Env stmts lib fns state visited sid scope
-_stmts = \e e (\s \_ \_ \_ \_ \_ \_ s)
-_lib = \e e (\_ \l \_ \_ \_ \_ \_ l)
-_fns = \e e (\_ \_ \f \_ \_ \_ \_ f)
-_state = \e e (\_ \_ \_ \s \_ \_ \_ s)
-_visited = \e e (\_ \_ \_ \_ \v \_ \_ v)
-_sid = \e e (\_ \_ \_ \_ \_ \i \_ i)
-_scope = \e e (\_ \_ \_ \_ \_ \_ \c c)
-_enter = \n \e e (\s \l \f \st \v \_ \c Env s l f st (△ n v) n c)
-_bind_var = \n \x \e e (\s \l \f \st \v \i \c Env s l f st v i (△ (△ n x) c))
+# statement errors are reported against, the loop variables @Each binds, and
+# what queries and mutations have returned so far, by statement.
+Env \= Env stmts lib fns state visited sid scope results
+_stmts = \e e (\s \_ \_ \_ \_ \_ \_ \_ s)
+_lib = \e e (\_ \l \_ \_ \_ \_ \_ \_ l)
+_fns = \e e (\_ \_ \f \_ \_ \_ \_ \_ f)
+_state = \e e (\_ \_ \_ \s \_ \_ \_ \_ s)
+_visited = \e e (\_ \_ \_ \_ \v \_ \_ \_ v)
+_sid = \e e (\_ \_ \_ \_ \_ \i \_ \_ i)
+_scope = \e e (\_ \_ \_ \_ \_ \_ \c \_ c)
+_results = \e e (\_ \_ \_ \_ \_ \_ \_ \r r)
+_enter = \n \e e (\s \l \f \st \v \_ \c \r Env s l f st (△ n v) n c r)
+_bind_var = \n \x \e e (\s \l \f \st \v \i \c \r Env s l f st v i (△ (△ n x) c) r)
+_with = \st \r \e e (\s \l \f \_ \v \i \c \_ Env s l f st v i c r)
 
 _ret = \v △ v []
 _bind = \m \f Pair.match (\v \l Pair.match (\v2 \l2 △ v2 (List.concat l l2)) (f v)) m
@@ -52,6 +55,7 @@ _call_or_ref = _shape (\_ \_ \_ true) (\_ true) false
 is_component_call = _shape (\at \n \_ Bool.not (Bool.or at (List.any (equal n) (List.concat reserved Openui.builtins)))) (\_ false) false
 _state_name = \a a (\_ "") (\_ "") (\_ "") "" (\_ "") (\_ "") (\_ "") id (\_ \_ "") (\_ \_ "") (\_ \_ \_ "") (\_ \_ "") (\_ \_ \_ "") (\_ \_ "") (\_ \_ "") (\_ \_ "")
 call_name = _shape (\_ \n \_ n) (\_ "") ""
+call_args = _shape (\_ \_ \args args) (\_ []) []
 
 # Whether an expression is a component call once references are followed.
 resolves_to_component = \stmts fix $ \self \a \seen _shape (\_ \_ \_ (is_component_call a))
@@ -165,11 +169,15 @@ _function = \env \name \params \vals _fmap (\o Openui.VDyn (Option.match Openui.
       (\_ Openui.VNull)
       (_misses params args) args) o))
   (_lowered env name params vals false)
+# A step is △ name (△ args again): its arguments, and how to compute them
+# again from the state and results when it runs, which only Set does.
+_fixed = \name \args △ name (△ args (\_ \_ args))
+
 # A custom action is a one-step plan, or an empty one if any argument fails
 # its check, even one computed at run time.
 _action = \env \name \params \vals _fmap (\o Openui.VDyn (Openui.VSteps (Option.match []
     (\args Bool.match
-      (\args [△ name (_values args)])
+      (\args [_fixed name (_values args)])
       (\_ [])
       (Bool.or (_misses params args) (List.any (Pair.match $ \p \o Option.match false
           (\v Option.match true (\_ false) (Pair.fst (_check (_lib env) v (Openui.param_schema p) name "" "")))
@@ -181,14 +189,15 @@ _action = \env \name \params \vals _fmap (\o Openui.VDyn (Openui.VSteps (Option.
 # Reset and Run name what they act on.
 _state_args = List.concat_map (\a let (_state_name a) $ \n Bool.match [Openui.VStr n] [] (List.is_empty n))
 _plans = List.concat_map (\v Openui.plain v [] (\_ []) (\_ []) (\_ []) (\_ []) (\_ []) (\_ \_ []) id (\_ []) (\_ []))
-_step = \env \name \args \vals let (\i List.nth_or Openui.VNull i vals) $ \val
+_step = \self \env \name \args \vals let (\i List.nth_or Openui.VNull i vals) $ \val
   let (\i List.nth_or Openui.ANull i args) $ \arg
-  let (\s [△ name s]) $ \one
+  let (\s [_fixed name s]) $ \one
   Openui.VDyn $ Openui.VSteps $ List.lookup_or [] name [
     △ "Action" (_plans (Openui.plain (val 0) [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])));
     △ "ToAssistant" (one (△ (Openui.VStr (Openui.str_or_empty (val 0))) (Bool.match [Openui.plain (val 1)] [] (equal 0 (Openui.kind (val 1))))));
     △ "OpenUrl" (one [Openui.VStr (Openui.str_or_empty (val 0))]);
-    △ "Set" (let (_state_name (arg 0)) $ \t Bool.match (one [Openui.VStr t; Openui.plain (val 1)]) [] (Bool.or (List.is_empty t) (Nat.is_lt (List.length args) 2)));
+    △ "Set" (let (_state_name (arg 0)) $ \t Bool.match
+      [△ name (△ [Openui.VStr t; Openui.plain (val 1)] (\st \r [Openui.VStr t; Openui.plain (Pair.fst (self (arg 1) (_with st r env) false))]))] [] (Bool.or (List.is_empty t) (Nat.is_lt (List.length args) 2)));
     △ "Reset" (let (_state_args args) $ \ts Bool.match (one ts) [] (List.is_empty ts));
     △ "Run" (let (_shape (\_ \_ \_ "") id "" (arg 0)) $ \n Bool.match [] (one [Openui.VStr n])
       (Bool.and (Bool.not (List.any (\b equal n (Pair.fst b)) (_scope env)))
@@ -218,12 +227,15 @@ _component = \self \env \name \params \args let (_lib env) $ \lib
 # The first case whose condition holds, applied to [x].
 _first = \cases \default \x List.foldr (Pair.match $ \cond \h \rest Bool.match rest h cond) default cases x
 
-# A reference to a Query or Mutation reads what it reads at stream end,
-# before any fetch has returned: the query's defaults, an idle mutation.
-_runtime_ref = \self \env \name \ast Bool.match
-  (\ast Option.match (_ret Openui.VNull) (\d self d env false) (List.nth 2 (_shape (\_ \_ \args args) (\_ []) [] ast)))
-  (\_ _ret (Openui.VObj [△ "status" (Openui.VStr "idle"); △ "data" Openui.VNull; △ "error" Openui.VNull]))
-  (equal name "Mutation") ast
+# A reference to a Query or Mutation reads what it last returned, or before
+# that, the query's defaults or an idle mutation.
+_runtime_ref = \self \env \name \ast Option.match
+  (\ast Bool.match
+    (\ast Option.match (_ret Openui.VNull) (\d self d env false) (List.nth 2 (call_args ast)))
+    (\_ _ret (Openui.VObj [△ "status" (Openui.VStr "idle"); △ "data" Openui.VNull; △ "error" Openui.VNull]))
+    (equal name "Mutation") ast)
+  (\v \_ _ret (Openui.VDyn v))
+  (List.lookup (_sid env) (_results env)) ast
 
 # @Each(array, item, template): the template once per element, the element
 # bound to the name. What the template reports is reported once, as for a
@@ -250,7 +262,7 @@ eval = fix $ \self \ast \env \pos let (\v Bool.match (Openui.VDyn v) v pos) $ \l
       △ (List.any (equal name) reserved) (Bool.match (\args _bind (operands args) $ \_ _ret (lift Openui.VNull)) (fail "inline-reserved") pos);
       △ (equal name "Each") (\args _each self env args);
       △ (List.any (equal name) Openui.builtins)
-        (\args _bind (operands args) $ \vals _ret (Bool.match (_step env name args vals) (Openui.VDyn (Openui.function name (List.map Openui.plain vals))) (List.any (equal name) _functions)));
+        (\args _bind (operands args) $ \vals _ret (Bool.match (_step self env name args vals) (Openui.VDyn (Openui.function name (List.map Openui.plain vals))) (List.any (equal name) _functions)));
       △ (Option.match false (\_ true) function) (\args _bind (operands args) $ \vals Option.match (_ret Openui.VNull) (\params _function env name params vals) function);
       △ (Option.match false (\_ true) action) (\args _bind (operands args) $ \vals Option.match (_ret Openui.VNull) (\params _action env name params vals) action);
       △ at (fail "unknown-function");

@@ -1,0 +1,28 @@
+# Boxes as a web page, styled by one stylesheet: each box an element of its
+# own kind, a badge in its palette colour.
+
+_css = "body{font:15px system-ui,sans-serif;margin:16px;color:#222}.col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.row{display:flex;gap:12px;align-items:flex-start}fieldset{border:1px solid #ccc;border-radius:8px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}legend{font-weight:600}p{margin:0;white-space:pre-line}.muted{color:#808080}.badge{color:#fff;border-radius:4px;padding:1px 6px;font-weight:600}.stat small{display:block;color:#808080}button{border:1px solid #2563eb;border-radius:6px;padding:4px 12px;background:#fff;color:#2563eb}button.primary{background:#2563eb;color:#fff}label{display:flex;flex-direction:column;color:#808080}table{border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:2px 10px;text-align:left}"
+
+_e = \tag \attrs \children Xml.element tag attrs children
+_t = Xml.escape
+_class = \c [△ "class" c]
+
+html = \title \boxes String.to_utf8 $ Html.page (_t title) _css $ List.map (fix $ \self \b b
+  (\xs _e "div" (_class "col") (List.map self xs))
+  (\xs _e "div" (_class "row") (List.map self xs))
+  (\t \xs _e "fieldset" [] (List.concat (List.match [] (\_ \_ [_e "legend" [] [_t t]]) t) (List.map self xs)))
+  (\style \t Bool.match (_e "p" (_class style) [_t t]) (_e "h3" [] [_t t]) (equal style "heading"))
+  (\tone \t _e "span" [△ "class" "badge"; △ "style" (List.concat "background:" (Openui.hex (List.lookup_or [128; 128; 128] tone Openui.palette)))] [_t t])
+  (\l \v _e "div" (_class "stat") [_e "small" [] [_t l]; _e "b" [] [_t v]])
+  (\tone \l _e "button" (_class tone) [_t l])
+  (\l \v _e "label" [] [_t l; _e "input" [△ "value" (_t v)] []])
+  (\head \rows _e "table" [] [_e "tr" [] (List.map (\h _e "th" [] [_t h]) head);
+    List.concat_map (\r _e "tr" [] (List.map (\c _e "td" [] [_t c]) r)) rows])) boxes
+
+# Tests
+file "demo.html" "text/html" $ html "Orders" $ Openui.show "root = Stack([orders, actions])
+  orders = Card(\"Orders\", [Stack([Metric(\"Open\", 12), Tag(\"ok\", \"green\")], \"row\"), Text(\"two\\nlines\"), table])
+  table = Table([Col(\"id\", [1, 22]), Col(\"name\", [\"Ada\", \"Bo\"])])
+  actions = Stack([Button(\"Save\"), Button(\"Cancel\", null, \"secondary\"), Input(\"email\", \"Email\", $email)], \"row\")
+  $email = \"a<b\""
+# = demo.html text/html 1393 bytes sha256:5fa62b3da0f649732bab2bcbf6848d2e4d9f3daaaff52f1c1fe4fed024c72378

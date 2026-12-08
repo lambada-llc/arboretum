@@ -1,11 +1,13 @@
 # XML building blocks: elements as strings.
-# Values are emitted verbatim — callers must pass XML-safe content.
+# Values are emitted verbatim — callers must pass XML-safe content, which
+# [escape] makes of any text: it is safe in content and in attribute values.
 # An element is its pieces, joined once: joined level by level instead, each
 # attribute's characters would be copied once for every level.
 _attr = Pair.match $ \k \v [" "; k; "=\""; v; "\""]
 element = \tag \as \children List.concat_list $ List.concat_list
   [["<"; tag]; List.concat_map _attr as;
    List.match ["/>"] (\_ \_ List.concat_list [[">"]; children; ["</"; tag; ">"]]) children]
+escape = List.concat_map $ \c List.lookup_or [c] c [△ '&' "&amp;"; △ '<' "&lt;"; △ '>' "&gt;"; △ '"' "&quot;"]
 
 # Tests
 _to_string = id
@@ -15,3 +17,5 @@ element "rect" [△ "width" "100%"; △ "fill" "white"] []
 # = <rect width="100%" fill="white"/>
 element "g" [△ "id" "x"] ["<rect/>"; "<circle/>"]
 # = <g id="x"><rect/><circle/></g>
+escape "a<b & \"c\""
+# = a&lt;b &amp; &quot;c&quot;

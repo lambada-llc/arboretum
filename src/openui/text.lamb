@@ -1,0 +1,10 @@
+# Whether [needle] occurs in [hay], somewhere: what reading a signature, a
+# fence or the "contains" filter all ask.
+contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
+
+# Tests
+_to_string = Bool.to_source
+contains "ab" "cabd"
+# = true
+contains "ba" "cabd"
+# = false
