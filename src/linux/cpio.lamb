@@ -1,0 +1,47 @@
+# The "newc" cpio archive format, which is how a Linux kernel is handed files:
+# an initramfs is just such an archive, unpacked into the root filesystem before
+# init runs. Everything is ASCII except the file contents — a 110-byte header of
+# 8-digit hex fields, the file name, then the bytes, each padded to 4.
+
+_hex8 = \n String.pad_left 8 '0' (Nat.to_hex n)
+_to_string = id
+_hex8 0
+# = 00000000
+_hex8 33261
+# = 000081ED
+
+# Bytes needed to round [n] up to a multiple of 4. Taking a nat modulo 4 is
+# taking its low two bits, which are the first two of its bit list.
+_low2 = List.take 2
+_pad = \n List.repeat (_low2 (Nat.sub 4 (_low2 n))) 0
+
+# ino, mode, uid, gid, nlink, mtime, filesize, devmajor, devminor, rdevmajor,
+# rdevminor, namesize (counting the terminating zero), and an unused checksum.
+_header = \mode \name \size List.concat_list
+  ["070701"; _hex8 0; _hex8 mode; _hex8 0; _hex8 0; _hex8 1; _hex8 0; _hex8 size;
+   _hex8 0; _hex8 0; _hex8 0; _hex8 0; _hex8 (Nat.succ (List.length name)); _hex8 0]
+_header 33261 "hello" 127
+# = 07070100000000000081ED000000000000000000000001000000000000007F000000000000000000000000000000000000000600000000
+
+# One file, directory or other inode: mode is the full st_mode, type bits
+# included, as cpio carries it. In octal, 0100755 (33261) is an executable
+# file, 0100644 (33188) a plain one and 040755 (16877) a directory.
+entry = \mode \name \data
+  let (List.concat_list [_header mode name (List.length data); name; [0]]) $ \head
+  let (List.concat_list [head; _pad (List.length head); data]) $ \body
+  List.concat body (_pad (List.length body))
+
+# An archive of the given entries, closed by the trailer entry that tells the
+# unpacker to stop.
+archive = \entries List.concat (List.concat_list entries) (entry 0 "TRAILER!!!" "")
+
+# An archive of (name, contents) pairs, every one an executable file.
+cpio = \files archive (List.map (Pair.match $ entry 33261) files)
+
+_to_string = Nat.to_source
+List.length (cpio [])
+# = 124
+List.length (cpio [△ "a" "b"])
+# = 240
+List.length (archive [entry 16877 "bin" ""; entry 33188 "bin/a" "b"])
+# = 360

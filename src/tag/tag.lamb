@@ -1,0 +1,45 @@
+# Tag a function with a value it ignores when applied, but carries readably.
+#
+# `tag t f` is `\x △ △ (f x) t`: applied, it reduces by K to `f x`, so it
+# computes exactly what `f` does. Its tree, though, holds `t` and `f` at fixed
+# places, and `get` and `untag` read them back off it. They are meant for trees
+# `tag` built; on any other tree they return whatever sits at those places.
+
+tag = \tag \f \x △ △ (f x) tag
+untag = triage △ △ (\x \_ triage △ (triage △ △ (\_ \x x)) △ x)
+get = triage △ △ (\_ triage △ △ (\_ \x x))
+
+_to_string = Serialize.to_source
+
+untag $ tag △ △
+# = △
+untag $ tag (△ △) △
+# = △
+untag $ tag △ (△ △)
+# = (△ △)
+untag $ tag (△ △) (△ △)
+# = (△ △)
+
+get $ tag △ △
+# = △
+get $ tag (△ △) △
+# = (△ △)
+get $ tag △ (△ △)
+# = △
+get $ tag (△ △) (△ △)
+# = (△ △)
+
+_to_string = Nat.to_source
+size $ tag △ △
+# = 12
+_to_string = id
+Bench.run [tag; △; △]
+# = oh | 0a 0b 1 2 3a 3b 3c | alc red
+#    0 |  0  2 1 1  0  0  0 |   2   2
+#    0 |  4  5 8 8  0  0  0 |   9  16
+Bench.run [untag; tag △ △]
+# = oh | 0a 0b 1 2 3a 3b 3c | alc red
+#    1 |  1  2 4 2  0  1  2 |   3   9
+Bench.run [get; tag △ △]
+# = oh | 0a 0b 1 2 3a 3b 3c | alc red
+#    1 |  1  1 3 1  0  0  2 |   2   6

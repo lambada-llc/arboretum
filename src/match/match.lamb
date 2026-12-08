@@ -1,0 +1,41 @@
+# Pattern matching on trees, by combinators.
+#
+# A pattern is a function from an accumulator and a tree to a result: △ acc'
+# when the tree matches, △ when it does not. `var` adds the subtree it meets
+# to the accumulator, so a whole pattern collects its variables, left to right,
+# as a function that is still waiting for a continuation. `case m yes no t`
+# starts that accumulator empty and, on a match, hands it `yes`, which then
+# receives one argument per variable; `no` receives t. `yes` runs only once
+# the whole pattern has matched, so a failure deep inside costs nothing of it.
+#
+# `triage` alone tells a tree's shape one level down; these nest.
+
+_bind = \r \f triage △ f (\_ \_ △) r
+case = \m \yes \no \t triage (\t no t) (\acc \t acc yes) (\_ \_ \t no t) (m (\k k) t) t
+var = \acc \t △ (\k acc k t)
+any = \acc \t △ acc
+leaf = \acc triage (△ acc) (\_ △) (\_ \_ △)
+stem = \m \acc triage △ (m acc) (\_ \_ △)
+fork = \ma \mb \acc triage △ (\_ △) (\a \b _bind (ma acc a) (\y mb y b))
+# Exactly the tree c, compared by equal; binds nothing.
+is = \c \acc \t Bool.match △ (△ acc) (equal c t)
+
+_to_string = Serialize.to_source
+_swap = case (fork var var) (\a \b △ b a) id
+_swap (△ △ (△ △ △))
+# = (△ (△ △ △) △)
+_swap (△ △)
+# = (△ △)
+_swap △
+# = △
+# Nested, with a part ignored: the right child of a stem's fork.
+_right = case (stem (fork any var)) id (\_ △)
+_right (△ (△ (△ △) (△ △ △)))
+# = (△ △ △)
+_right (△ (△ △))
+# = △
+_flagged = case (fork (is true) var) id (\_ △)
+_flagged (△ true (△ △))
+# = (△ △)
+_flagged (△ false (△ △))
+# = △

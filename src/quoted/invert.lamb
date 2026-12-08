@@ -1,0 +1,87 @@
+# Recovering the arguments a program was applied to, and printing a tree in
+# terms of the definitions it was built from.
+#
+# `invert x f` is some [a; b; …] when f a b … reduces to x, else none. It
+# applies f, quoted, to fresh variables, one more each round, and evaluates
+# symbolically (Quoted.eval). Once the result is x with variables standing for
+# some of its subtrees, those subtrees are the arguments; a variable that
+# occurs twice must stand for equal subtrees. It answers none as soon as
+# evaluation stops at a variable: f would have to inspect that argument to go
+# on, so x alone does not determine it. A result that is one of the
+# variables itself counts as stopping there too, so `invert x id` is none.
+#
+# Because evaluation is symbolic, this sees through partial evaluation, not
+# only syntax: decompile below writes Bool.and true as id.
+
+# The arguments as, if q (evaluated, with as for its variables) has x's shape.
+_bindings = \as
+  let (\x \_ \b Option.some $ List.map (\a Bool.match Option.none (Option.some x) $ equal a b) as) $ \onvar
+  let (\xm \ym \res
+    let res $ Option.match Option.none $ \res
+    let xm $ Option.match (Option.some $ △ ym res) $ \xm
+    let ym $ Option.match (Option.some $ △ (Option.some xm) res) $ \ym
+    Bool.match Option.none (Option.some $ △ (Option.some xm) res) $ equal xm ym
+  ) $ \unify
+  fix $ \self triage
+    (Quoted.qtriage (onvar △) (Option.some $ List.map (\a Option.none) as) (\_ Option.none) (\_ \_ Option.none))
+    (\ax Quoted.qtriage (onvar $ △ ax) Option.none (self ax) (\_ \_ Option.none))
+    (\ax \ay Quoted.qtriage (onvar $ △ ax ay) Option.none (\_ Option.none) (\bx \by
+      let (self ax bx) $ Option.match Option.none $ \xm
+      let (self ay by) $ Option.match Option.none $ \ym
+      let (List.zip xm ym) $ \m
+      List.foldr (Pair.match unify) (Option.some []) m
+    ))
+_match = \as \x \q let (_bindings as x q) $ Option.match Option.none $ Option.sequence
+
+invert = \x \f
+  let (Reflect.quote f) $ \q
+  let (fix $ \self \as
+    let (Quoted.eval $ Reflect.qapp q $ List.map △ as) $ Pair.match $ \q \block
+    Option.match (
+      Option.match
+        (\self self $ △ △ $ List.map △ as)
+        (\res \self Option.some res)
+        (_match as x q)
+    ) (\_ \self Option.none) block self
+  ) $ \iter
+  iter []
+
+# x as source: `decompile defs x` writes x as `name` or `(name a b …)` for the
+# last definition in defs (a list of △ name definition) that x inverts
+# against, its arguments decompiled the same way. △ itself is always a
+# definition, tried last, so every tree has a source.
+decompile = \defs
+  let (List.concat [△ "△" △] defs) $ \defs
+  let (\name List.match (\r List.concat name r) (\x \xs \r List.concat "(" $ List.concat name $ List.concat " " $ List.foldl (\s \x \r s $ List.concat " " $ x $ r) x xs $ List.concat ")" $ r)) $ \format
+  let (\q \x Pair.match $ \name \def Option.match Option.none (\args Option.some $ format name $ List.map q args) $ invert x def) $ \for_def
+  let (\q \x Option.match _ id $ List.foldr (\def \res Option.match (\def for_def q x def) (\res \def Option.some res) res def) Option.none defs) $ \for_defs
+  \x fix for_defs x ""
+
+_to_string = Option.to_source (List.to_source Bool.to_source)
+invert (const true) const
+# = (some [true])
+invert (Bool.and true) Bool.and
+# = none
+# A variable as the whole result counts as evaluation stopping at it.
+invert △ id
+# = none
+invert (△ true) (\x △ x)
+# = (some [true])
+# not has to look at its argument.
+invert true Bool.not
+# = none
+
+_to_string = id
+_bools = [△ "false" false; △ "true" true; △ "id" id; △ "const" const; △ "(const true)" (const true)]
+decompile _bools (Bool.and true)
+# = id
+decompile _bools (Bool.and false)
+# = (const false)
+decompile _bools (Bool.or true)
+# = (const true)
+decompile _bools (Bool.or false)
+# = id
+decompile [] (△ (△ △) △)
+# = (△ (△ △) △)
+decompile [△ "succ" Nat.succ; △ "List.map" List.map] (List.map Nat.succ)
+# = (List.map succ)
