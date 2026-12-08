@@ -46,6 +46,42 @@ layout = fix $ \self \v let (List.concat_map self) $ \all Openui.plain v [] (\b 
       0)
   (\_ []) (\_ []) (\_ [])
 
+# Those components as a LibrarySpec, [spec], for a program written for these
+# renderers: each one's props in positional order, required or optional ("?"),
+# with the type its signature prints and the schema it is checked against.
+_schema = \type \more Json.Object (List.concat (List.match [] (\_ \_ [△ "type" (Json.String type)]) type) more)
+_string = △ "string" (_schema "string" [])
+_one_of = \vs △ (List.join " | " (List.map String.to_source vs)) (_schema "string" [△ "enum" (Json.Array (List.map Json.String vs))])
+_list = △ "any[]" (_schema "array" [])
+_bound = △ "$binding<string>" (_schema "string" [])
+_c = \name \description \params △ name (△ description params)
+_p = \name \type △ name type
+_components = [
+  _c "Stack" "Lays out children in a column or a row" [_p "children" _list; _p "direction?" (_one_of ["row"; "column"])];
+  _c "Card" "A titled container" [_p "title" _string; _p "children?" _list];
+  _c "Text" "A run of text" [_p "text" _string; _p "variant?" (_one_of ["body"; "heading"])];
+  _c "Tag" "A small colored label" [_p "text" _string; _p "color?" (_one_of ["gray"; "green"; "red"])];
+  _c "Metric" "A labeled number" [_p "label" _string; _p "value" (△ "number" (_schema "number" []))];
+  _c "Button" "A clickable button" [_p "label" _string; _p "action?" (△ "ActionExpression" (_schema "" [])); _p "variant?" (_one_of ["primary"; "secondary"])];
+  _c "Form" "Groups its inputs under a form name" [_p "name" _string; _p "children" _list];
+  _c "Input" "A text field" [_p "name" _string; _p "placeholder?" _string; _p "value?" _bound; _p "rules?" (△ "{}" (_schema "object" []))];
+  _c "Select" "A dropdown" [_p "name" _string; _p "items" _list; _p "value?" _bound];
+  _c "SelectItem" "One option of a Select" [_p "value" _string; _p "label" _string];
+  _c "Table" "A table built from columns" [_p "columns" _list];
+  _c "Col" "One table column: a header and its cell values" [_p "label" _string; _p "data?" _list]]
+_bare = List.filter (\c Bool.not (equal c '?'))
+spec = Json.Object [△ "root" (Json.String "Stack");
+  △ "components" (Json.Object (List.map (Pair.match $ \name \c Pair.match (\description \params
+    △ name (Json.Object [△ "signature" (Json.String (List.concat_list [name; "("; List.join ", " (List.map (Pair.match $ \p \t List.concat_list [p; ": "; Pair.fst t]) params); ")"]));
+      △ "description" (Json.String description)])) c) _components));
+  △ "schema" (Json.Object [△ "$defs" (Json.Object (List.map (Pair.match $ \name \c △ name (Json.Object [
+    △ "properties" (Json.Object (List.map (Pair.match $ \p \t △ (_bare p) (Pair.snd t)) (Pair.snd c)));
+    △ "required" (Json.Array (List.map (\p Json.String (Pair.fst p)) (List.filter (\p Bool.not (List.any (equal '?') (Pair.fst p))) (Pair.snd c))))])) _components))])]
+library = Openui.from_json spec
+
+# The page a program written for them shows, as boxes.
+show = \text layout (Openui.page library [] text)
+
 # Tests
 _to_string = \boxes List.join " " (List.map (fix $ \show \b b
     (\xs List.concat_list ["col("; List.join " " (List.map show xs); ")"])

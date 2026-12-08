@@ -70,7 +70,6 @@ _merge = \lte fix $ \self List.match id (\ahd \atl List.match (△ ahd atl) (\bh
 _sort = \lte fix $ \self \xs List.match [] (\x \rest List.match (\_ [x]) (\_ \_ \xs
     let (Nat.div (List.length xs) 2) $ \h _merge lte (self (List.take h xs)) (self (List.drop h xs))) rest xs) xs
 
-_contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
 _test = \op \value \v let (Openui.to_num v) $ \n let (Openui.to_num value) $ \w
   List.lookup_or (\_ false) op [
     △ "==" (\_ Openui.loose_eq v value);
@@ -79,7 +78,7 @@ _test = \op \value \v let (Openui.to_num v) $ \n let (Openui.to_num value) $ \w
     △ "<" (\_ Openui.lt n w);
     △ ">=" (\_ Bool.not (Openui.lt n w));
     △ "<=" (\_ Bool.not (Openui.lt w n));
-    △ "contains" (\_ _contains (Openui.str_or_empty value) (Openui.str_or_empty v))] v
+    △ "contains" (\_ Openui.contains (Openui.str_or_empty value) (Openui.str_or_empty v))] v
 
 function = \name \args let (\i _arg i args) $ \a List.lookup_or (\_ Openui.VNull) name [
   △ "Count" (\a _nat (List.length (_arr (a 0))));

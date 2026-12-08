@@ -13,11 +13,10 @@ _arr = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
 _obj = \j j [] (\_ []) (\_ []) (\_ []) id (\_ [])
 _get = \ks \j Option.get_or Json.Null (_path ks j)
 
-_contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
 
 _params = \object \signature let (List.map _str (_arr (_get ["required"] object))) $ \required
   List.map (Pair.match $ \name \schema △ name (△ (△ (List.any (equal name) required)
-      (Bool.or (_contains (List.concat name ": $binding<") signature) (_contains (List.concat name "?: $binding<") signature)))
+      (Bool.or (Openui.contains (List.concat name ": $binding<") signature) (Openui.contains (List.concat name "?: $binding<") signature)))
     schema))
   (_obj (_get ["properties"] object))
 

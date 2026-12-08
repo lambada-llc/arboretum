@@ -146,7 +146,6 @@ _strip_comments = \s List.join "\n" (_lines (List.split_on 10 s) 0)
 _is_blank = \c Bool.or (equal c 32) (equal c 9)
 _is_word = \c Bool.or (Char.is_alphanum c) (equal c '_')
 _fence_mark = "```"
-_contains = \needle fix $ \self \hay Bool.match (List.match false (\_ \t self t) hay) true (List.is_prefix needle hay)
 _starts_statement = \l let (List.drop_while Char.is_whitespace l) $ \l
   let (Bool.match l (List.drop 1 l) (equal '$' (List.head_or 0 l))) $ \l
   let (List.drop_while Char.is_whitespace (List.drop_while _is_word l)) $ \r
@@ -196,7 +195,7 @@ _fence_step = \st \line st $ \blocks \outside \body \script \open \depth Option.
     (Bool.match
       (_state blocks outside (Option.some (Option.match [] (\c [c]) (_opener tag rest))) (equal "openui-js" (List.map Char.to_lower tag)) open 0)
       (_state blocks outside Option.none script open 0)
-      (_contains _fence_mark rest))
+      (Openui.contains _fence_mark rest))
     (\b _state (Bool.match (△ (_join_lines b) blocks) blocks script) outside Option.none false open 0)
     body)
   (Bool.match (_fence line) Option.none open)
@@ -208,7 +207,7 @@ _strip_fences = \s Bool.match s
         (Bool.or (List.any _starts_statement outside) (List.all (\b List.is_empty (_trim b)) blocks)))
       (List.join "\n" blocks)
       (List.any _starts_program blocks))
-  (_contains _fence_mark s)
+  (Openui.contains _fence_mark s)
 
 # The text the lexer reads.
 preprocess = \s _trim (_strip_comments (_strip_fences (_trim s)))

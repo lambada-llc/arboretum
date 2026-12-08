@@ -20,6 +20,9 @@ html = \title \boxes String.to_utf8 $ Html.page (_t title) _css $ List.map (fix 
     List.concat_map (\r _e "tr" [] (List.map (\c _e "td" [] [_t c]) r)) rows])) boxes
 
 # Tests
-file "demo.html" "text/html" $ html "Orders" [Openui.Frame "Orders" [Openui.Row [Openui.Stat "Open" "12"; Openui.Badge "green" "ok"]; Openui.Words "body" "two\nlines";
-  Openui.Grid ["id"; "name"] [["1"; "Ada"]; ["22"; "Bo"]]]; Openui.Row [Openui.Press "primary" "Save"; Openui.Press "secondary" "Cancel"; Openui.Field "Email" "a<b"]]
-# = demo.html text/html 1376 bytes sha256:5ae0d5b5b8bc3554721726b33a5f7b32dd2bde45343450f7fe7b70d99ef80a5e
+file "demo.html" "text/html" $ html "Orders" $ Openui.show "root = Stack([orders, actions])
+  orders = Card(\"Orders\", [Stack([Metric(\"Open\", 12), Tag(\"ok\", \"green\")], \"row\"), Text(\"two\\nlines\"), table])
+  table = Table([Col(\"id\", [1, 22]), Col(\"name\", [\"Ada\", \"Bo\"])])
+  actions = Stack([Button(\"Save\"), Button(\"Cancel\", null, \"secondary\"), Input(\"email\", \"Email\", $email)], \"row\")
+  $email = \"a<b\""
+# = demo.html text/html 1393 bytes sha256:5fa62b3da0f649732bab2bcbf6848d2e4d9f3daaaff52f1c1fe4fed024c72378

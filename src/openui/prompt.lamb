@@ -10,7 +10,6 @@ _items = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
 _entries = \j j [] (\_ []) (\_ []) (\_ []) id (\_ [])
 _flag = \default \j j default id (\_ default) (\_ default) (\_ default) (\_ default)
 _present = \j j false (\_ true) (\_ true) (\_ true) (\_ true) (\_ true)
-_includes = \needle fix $ \self \s Bool.or (List.is_prefix needle s) (List.match false (\_ \t self t) s)
 _if = \c \text Bool.match "" text c
 _lines = List.join "\n"
 
@@ -317,7 +316,7 @@ _signatures = \spec \tools \bindings \actions
         List.join ", " (List.map (List.concat "@") (List.concat (_step_names tools bindings) (List.map Pair.fst (_entries (_get "actions" spec))))); ")."]]
       (Bool.match [] ["Props typed like `@OpenUrl | @ToAssistant` accept only the steps listed."] (List.any (Regex.test "[:|] @[A-Z]") sigs)))
       actions;
-    Bool.match [] ["Props marked `$binding<type>` accept a `$variable` reference for two-way binding."] (Bool.or bindings (List.any (_includes "$binding") sigs));
+    Bool.match [] ["Props marked `$binding<type>` accept a `$variable` reference for two-way binding."] (Bool.or bindings (List.any (Openui.contains "$binding") sigs));
     List.match (List.concat [""] (List.map (\c _line "" (Pair.snd c)) components))
       (\_ \_ List.concat
         (Pair.fst (List.foldl (\acc \g Pair.match (\out \seen
@@ -335,7 +334,7 @@ prompt = \spec
   let (_flag calls (_get "bindings" spec)) $ \bindings
   let (Bool.or calls bindings) $ \expressions
   let (List.map (\c _str (_get "signature" (Pair.snd c))) (_entries (_get "components" spec))) $ \sigs
-  let (List.any (\s Bool.or (_includes "ActionExpression" s) (Regex.test "[:|] @[A-Z]" s)) sigs) $ \actions
+  let (List.any (\s Bool.or (Openui.contains "ActionExpression" s) (Regex.test "[:|] @[A-Z]" s)) sigs) $ \actions
   let (List.map (\f _line "@" (Pair.snd f)) (_entries (_get "functions" spec))) $ \functions
   let (List.map (\a _line "- @" (Pair.snd a)) (_entries (_get "actions" spec))) $ \custom
   let (List.concat (List.map _str (_items (_get "examples" spec))) (List.map _str (_items (_get "toolExamples" spec)))) $ \examples
