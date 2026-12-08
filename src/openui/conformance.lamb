@@ -1,13 +1,13 @@
 # A case of OpenUI's conformance fixtures (spec/fixtures/1.0), given as the
 # JSON object of its files: a program (input.oui, with interactions.json
 # answered under "interactions"), an edit (patch.oui), a stream (chunks.json)
-# or validation rules (validation.json, answered as {"valid": [...]}). The
-# functions are the ones the fixtures' library declares, as their runner
-# defines them.
+# or validation rules (validation.json, answered as {"valid": [...]}).
+# [fixture_functions] are the ones the fixtures' library declares, as their
+# runner defines them.
 _value = \text Openui.of_json (Option.get_or Json.Null (Json.from_string text))
 _items = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])
 _with = \json \entries json Json.Null (\_ Json.Null) (\_ Json.Null) (\_ Json.Null) (\es Json.Object (List.concat es entries)) (\_ Json.Null)
-_fns = [△ "Upper" (\args let (List.head_or Openui.VNull args) $ \v Openui.VStr (List.map Char.to_upper (Openui.str_or_empty v)))]
+fixture_functions = [△ "Upper" (\args let (List.head_or Openui.VNull args) $ \v Openui.VStr (List.map Char.to_upper (Openui.str_or_empty v)))]
 conformance = \library \files Json.to_string $
   let (Openui.from_json (Option.get_or Json.Null (Json.from_string library))) $ \lib
   let (_value files) $ \case
@@ -16,11 +16,11 @@ conformance = \library \files Json.to_string $
   Option.match
     (\x Option.match
       (\x Option.match
-        (\_ let (Openui.run lib _fns input) $ \summary Option.match summary (\i _with summary [△ "interactions" (Openui.interact lib _fns input (_items (Openui.member "interactions" (_value i))))])
+        (\_ let (Openui.run lib fixture_functions input) $ \summary Option.match summary (\i _with summary [△ "interactions" (Openui.interact lib fixture_functions input (_items (Openui.member "interactions" (_value i))))])
           (file "interactions.json"))
-        (\patch \_ Openui.edit lib _fns input patch)
+        (\patch \_ Openui.edit lib fixture_functions input patch)
         (file "patch.oui") x)
-      (\chunks \_ Openui.stream lib _fns (List.map Openui.to_str (_items (_value chunks))))
+      (\chunks \_ Openui.stream lib fixture_functions (List.map Openui.to_str (_items (_value chunks))))
       (file "chunks.json") x)
     (\v \_ Json.Object [△ "valid" (Json.Array (List.map (\c Json.Bool (Openui.valid (Openui.member "rules" c) (Openui.member "value" c)))
       (_items (Openui.member "cases" (_value v)))))])

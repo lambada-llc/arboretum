@@ -124,11 +124,14 @@ _push = \st \chunk Pair.match (\text \rest Pair.match (\done \stmts
     let (List.drop (List.length done) prepared) $ \pending
     let (List.take (Openui.complete_end pending) pending) $ \complete
     △ text (△ (List.concat done complete) (List.foldl upsert (Bool.match [] stmts kept) (_parsed complete)))) rest) st
-# The end of the stream (rule 7) closes the pending tail and completes it.
-stream = \lib \fns \chunks Pair.match (\text \rest Pair.match (\done \stmts
+# The end of the stream (rule 7) closes the pending tail and completes it:
+# what [stream] shows once its chunks are in, and [streams] after each one.
+_shown = \lib \fns \st Pair.match (\text \rest Pair.match (\done \stmts
     Pair.match (\src \incomplete Json.Object (_summary lib fns (List.foldl upsert stmts (_parsed src)) incomplete))
-      (Openui.auto_close (List.drop (List.length done) (Openui.preprocess text)))) rest)
-  (List.foldl _push (△ "" (△ "" [])) chunks)
+      (Openui.auto_close (List.drop (List.length done) (Openui.preprocess text)))) rest) st
+_start = △ "" (△ "" [])
+stream = \lib \fns \chunks _shown lib fns (List.foldl _push _start chunks)
+streams = \lib \fns \chunks List.map (_shown lib fns) (List.drop 1 (List.reverse (List.foldl (\sts \c △ (_push (Pair.fst sts) c) sts) [_start] chunks)))
 
 # Tests
 _to_string = Json.to_string
@@ -145,5 +148,7 @@ run _library [] "title = Text(\"no stack\")\nroot = Stack([Text(\"cut"
 # = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"cut"}}]}},"errors":[],"unresolved":[],"orphans":["title"],"incomplete":true,"state":{}}
 edit _library [] "root = Stack([a, b])\n$x = 1\na = Text(\"A\")\nb = Text(\"B\")\nc = Text(\"C\")" "Sure:\n```openui\nroot = Stack([a])\nb = null\n```"
 # = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"A"}}]}},"errors":[],"unresolved":[],"orphans":[],"incomplete":false,"state":{"$x":1},"statements":["root","$x","a"]}
+Json.Array $ streams _library [] ["root = Stack([Text(\"a"; "b\")])"]
+# = [{"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"a"}}]}},"errors":[],"unresolved":[],"orphans":[],"incomplete":true,"state":{}},{"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"ab"}}]}},"errors":[],"unresolved":[],"orphans":[],"incomplete":false,"state":{}}]
 stream _library [] ["$n = 0\nroot = Stack([Text(s)])\ns = $n > 0\n"; "  ? \"some\"\n"; "  : \"no"]
 # = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"no"}}]}},"errors":[],"unresolved":[],"orphans":[],"incomplete":true,"state":{"$n":0}}
