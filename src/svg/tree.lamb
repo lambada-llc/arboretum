@@ -1,0 +1,69 @@
+# Trees drawn as node-link diagrams.
+#
+# `tree hx sy r x` draws x with a dot of radius r for each node and a line to
+# each child, every level sy units below the last. A stem's child hangs
+# straight down. A fork's two children sit the same distance either side of
+# it: at least hx, and more where their subtrees would otherwise come within
+# 2·hx of each other. To know how much more, each subtree is laid out once,
+# bottom-up, keeping its outline: for every level, how far it reaches to the
+# left and to the right of its root. A fork compares its children's outlines
+# level by level and spaces them by the widest overlap.
+#
+# Dots and lines are drawn in currentColor, so the picture takes the colour of
+# the text around it.
+
+_i = Int.from_nat
+_minus = \a \b Int.add a (Int.negate b)
+
+# A fork's outline: its children's, each shifted by the distance d from the
+# fork to the child, with the fork's own level on top. The top level reaches
+# (first child level - 2·hx) / 2, which lets a steep edge count.
+_top = \hx List.match _ $ \hd \tl
+  △ (_i $ Nat.div2 (Int.to_nat $ _minus hd $ _i $ Nat.double hx)) (△ hd tl)
+_combine = \hx \near \far \d _top hx
+  $ List.map (Pair.match $ \a \b triage (\b _minus b (_i d)) _ (\ahd \atl \_b Int.add (△ ahd atl) (_i d)) a b)
+  $ List.zip near far
+
+# x laid out: a function handed its left outline, its right outline, its
+# height and its drawing, which takes the root's position and gives a Dlist of
+# SVG elements.
+_layout = \hx \sy \r
+  let (\x \y Dlist.single $ Svg.circle x y r []) $ \dot
+  let (\x1 \y1 \x2 \y2 Dlist.single $ Svg.line x1 y1 x2 y2 []) $ \edge
+  fix $ \self triage
+    (\f f [Int.zero] [Int.zero] 0 dot)
+    (\a let (self a) $ \f f $ \apl \apr \ah \arender
+     \f f (△ Int.zero apl) (△ Int.zero apr) (Nat.add sy ah)
+          (\ox \oy let (Nat.add sy oy) $ \below
+                   Dlist.concat [dot ox oy; edge ox oy ox below; arender ox below]))
+    (\a \b let (self a) $ \f f $ \apl \apr \ah \arender
+           let (self b) $ \f f $ \bpl \bpr \bh \brender
+           let ((List.filter $ Pair.match $ triage false _ $ \_ \_ triage false _ $ \_ \_ true) $ List.zip apr bpl) $ \border
+           let (Nat.max_list $ List.map (\p Int.to_nat $ Pair.match Int.add p) border) $ \overlap
+           let (Nat.add hx $ Nat.div2 overlap) $ \d
+     \f f (_combine hx apl bpl d) (_combine hx bpr apr d) (Nat.add sy $ Nat.max ah bh)
+          (\ox \oy let (Nat.add sy oy) $ \below
+                   Dlist.concat [dot ox oy;
+                                 edge ox oy (Nat.sub ox d) below; arender (Nat.sub ox d) below;
+                                 edge ox oy (Nat.add ox d) below; brender (Nat.add ox d) below]))
+
+tree = \hx \sy \r \x
+  let (_layout hx sy r x) $ \f f $ \pl \pr \h \render
+  let (Nat.max_list $ List.map Int.to_nat pl) $ \wl
+  let (Nat.max_list $ List.map Int.to_nat pr) $ \wr
+  let (Nat.succ r) $ \pad
+  Svg.root (Nat.add (Nat.add wl wr) $ Nat.double pad) (Nat.add h $ Nat.double pad) 1
+    [△ "fill" "currentColor"; △ "stroke" "currentColor"]
+    (Dlist.to_list $ render (Nat.add wl pad) pad)
+
+_to_string = id
+tree 4 10 2 △
+# = <svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6" fill="currentColor" stroke="currentColor"><circle cx="3" cy="3" r="2"/></svg>
+tree 4 10 2 (△ △)
+# = <svg xmlns="http://www.w3.org/2000/svg" width="6" height="16" viewBox="0 0 6 16" fill="currentColor" stroke="currentColor"><circle cx="3" cy="3" r="2"/><line x1="3" y1="3" x2="3" y2="13"/><circle cx="3" cy="13" r="2"/></svg>
+tree 4 10 2 (△ △ △)
+# = <svg xmlns="http://www.w3.org/2000/svg" width="14" height="16" viewBox="0 0 14 16" fill="currentColor" stroke="currentColor"><circle cx="7" cy="3" r="2"/><line x1="7" y1="3" x2="3" y2="13"/><circle cx="3" cy="13" r="2"/><line x1="7" y1="3" x2="11" y2="13"/><circle cx="11" cy="13" r="2"/></svg>
+file "id.svg" "image/svg+xml" (tree 4 10 2 id)
+# = id.svg image/svg+xml 428 bytes sha256:8e5948b5ae0a6525eecee6a2ca0273551c41d70fd3a28cce985ba5b9f1e01978
+file "not.svg" "image/svg+xml" (tree 4 10 2 Bool.not)
+# = not.svg image/svg+xml 640 bytes sha256:001aa7666a017b5fba506cc4b2b03885eeb1bdb15fc3618574f8767b24d543f3
