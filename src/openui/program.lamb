@@ -8,9 +8,9 @@ _parsed = \src List.map (Pair.match $ \lhs \ts Pair.match (\name \is_state △ n
 # A statement replaces the one of its name, which keeps its place, or is
 # appended: so a name given twice keeps its first place and its last
 # expression, as later text replaces earlier.
-_upsert = \acc \s let (Pair.fst s) $ \n Bool.match (List.concat acc [s])
+upsert = \acc \s let (Pair.fst s) $ \n Bool.match (List.concat acc [s])
   (List.map (\t Bool.match t s (equal (Pair.fst t) n)) acc) (List.any (\t equal (Pair.fst t) n) acc)
-_program = \src List.foldl _upsert [] (_parsed src)
+_program = \src List.foldl upsert [] (_parsed src)
 
 _name = Pair.fst
 _is_state = \s Pair.fst (Pair.snd s)
@@ -25,9 +25,9 @@ _static = fix $ \self \v v Openui.VNull Openui.VBool Openui.VNum Openui.VStr (\x
 
 # State defaults in order, each seeing those above it, then null for every
 # $name read but not declared.
-_state = \stmts \lib \fns let (List.foldl (\acc \s Pair.match (\declared \log Bool.match acc
+state_defaults = \stmts \lib \fns let (List.foldl (\acc \s Pair.match (\declared \log Bool.match acc
       (Pair.match (\v \l △ (List.concat declared [△ (_name s) (Bool.match (_static v) v (Openui.only_builtin_functions (_ast s)))]) (List.concat log l))
-        (Openui.eval (_ast s) (Openui.Env stmts lib fns declared [] (_name s) []) true))
+        (Openui.eval (_ast s) (Openui.Env stmts lib fns declared [] (_name s) [] []) true))
       (Bool.and (_is_state s) (Bool.not (_is_query (_ast s))))) acc)
     (△ [] []) stmts) $ \r Pair.match (\declared \log △
   (List.concat declared (List.map (\n △ n Openui.VNull)
@@ -36,7 +36,7 @@ _state = \stmts \lib \fns let (List.foldl (\acc \s Pair.match (\declared \log Bo
 
 # The entry (section 6.3): `root`, else the first statement that calls the
 # library's root component, as △ name is_fallback.
-_entry = \stmts \lib Option.alt (Option.map (\_ △ "root" false) (List.lookup "root" stmts))
+entry = \stmts \lib Option.alt (Option.map (\_ △ "root" false) (List.lookup "root" stmts))
   (List.foldr (\s \rest Bool.match rest (Option.some (△ (_name s) true))
       (Bool.and (Bool.not (_is_state s)) (Bool.and (Openui.is_component_call (_ast s)) (equal (Openui.call_name (_ast s)) (Openui.root lib)))))
     Option.none stmts)
@@ -67,8 +67,8 @@ _summary = \lib \fns \stmts \incomplete
             Bool.match (Bool.match [] [no_root] fallback) [no_root]
               (Bool.and (Bool.not element) (Bool.and (Bool.not expression) (Bool.not (Openui.resolves_to_component stmts a []))));
             Bool.match [] [Openui.Err "no-root" "root" (Openui.root lib) ""] (Bool.and expression (Bool.not evaluated))]))
-        (Openui.eval a (Openui.Env stmts lib fns state [] id []) true)) entry) $ \evaluate
-    let (_entry stmts lib) $ \entry
+        (Openui.eval a (Openui.Env stmts lib fns state [] id [] []) true)) entry) $ \evaluate
+    let (entry stmts lib) $ \entry
     Pair.match (\root \log
       let (Pair.fst (_flatten (List.concat state_log log) [])) $ \events
       let (_names (\b \n Bool.match [n] [] b) events) $ \reached
@@ -83,10 +83,11 @@ _summary = \lib \fns \stmts \incomplete
         △ "incomplete" (Json.Bool incomplete);
         △ "state" (Json.Object (List.map (Pair.match $ \n \v △ n (Openui.to_json v)) state))])
     (Option.match (△ Openui.VNull [Openui.Err "no-root" "" (Openui.root lib) ""]) evaluate entry))
-  (_state stmts lib fns)
-_json = \entries Json.to_string (Json.Object entries)
+  (state_defaults stmts lib fns)
 
-run = \lib \fns \text Pair.match (\src \incomplete _json (_summary lib fns (_program src) incomplete)) (Openui.auto_close (Openui.preprocess text))
+_prepared = \text Openui.auto_close (Openui.preprocess text)
+program = \text _program (Pair.fst (_prepared text))
+run = \lib \fns \text Pair.match (\src \incomplete Json.Object (_summary lib fns (_program src) incomplete)) (_prepared text)
 
 # An edit (section 7): the patch's statements merged into the program by
 # name, `name = null` deleting one, then, if there is a root, what it cannot
@@ -98,12 +99,12 @@ _reach = \stmts fix $ \self \todo \seen List.match seen (\n \rest Bool.match
     (\rest self rest seen)
     (List.any (equal n) seen) rest) todo
 _merge = \program \patch
-  let (List.foldl (\acc \s Bool.match (_upsert acc s) (List.filter (\t Bool.not (equal (_name t) (_name s))) acc) (_is_null (_ast s)))
+  let (List.foldl (\acc \s Bool.match (upsert acc s) (List.filter (\t Bool.not (equal (_name t) (_name s))) acc) (_is_null (_ast s)))
     (_program (Openui.preprocess program)) (_parsed (Openui.preprocess patch))) $ \merged
   let (_reach merged ["root"] []) $ \reached
   Option.match merged (\_ List.filter (\s Bool.or (_is_state s) (List.any (equal (_name s)) reached)) merged) (List.lookup "root" merged)
 edit = \lib \fns \program \patch let (_merge program patch) $ \stmts
-  _json (List.concat (_summary lib fns stmts false) [△ "statements" (Json.Array (List.map (\s Json.String (_name s)) stmts))])
+  Json.Object (List.concat (_summary lib fns stmts false) [△ "statements" (Json.Array (List.map (\s Json.String (_name s)) stmts))])
 
 # A stream (section 4), folded as △ text (△ done statements): the text so
 # far, the prefix of its prepared form whose statements are complete, and
@@ -116,41 +117,20 @@ _push = \st \chunk Pair.match (\text \rest Pair.match (\done \stmts
     let (Bool.match "" done kept) $ \done
     let (List.drop (List.length done) prepared) $ \pending
     let (List.take (Openui.complete_end pending) pending) $ \complete
-    △ text (△ (List.concat done complete) (List.foldl _upsert (Bool.match [] stmts kept) (_parsed complete)))) rest) st
+    △ text (△ (List.concat done complete) (List.foldl upsert (Bool.match [] stmts kept) (_parsed complete)))) rest) st
 # The end of the stream (rule 7) closes the pending tail and completes it.
 stream = \lib \fns \chunks Pair.match (\text \rest Pair.match (\done \stmts
-    Pair.match (\src \incomplete _json (_summary lib fns (List.foldl _upsert stmts (_parsed src)) incomplete))
+    Pair.match (\src \incomplete Json.Object (_summary lib fns (List.foldl upsert stmts (_parsed src)) incomplete))
       (Openui.auto_close (List.drop (List.length done) (Openui.preprocess text)))) rest)
   (List.foldl _push (△ "" (△ "" [])) chunks)
 
-# A conformance case, given as the JSON object of its files: a program, an
-# edit (with patch.oui), a stream (chunks.json) or validation rules
-# (validation.json, answered as {"valid": [...]}). The functions are the ones
-# the conformance library declares, as its runner defines them.
-_value = \text Openui.of_json (Option.get_or Json.Null (Json.from_string text))
-_items = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])
-_fns = [△ "Upper" (\args let (List.head_or Openui.VNull args) $ \v Openui.VStr (List.map Char.to_upper (Openui.str_or_empty v)))]
-conformance = \library \files
-  let (Openui.from_json (Option.get_or Json.Null (Json.from_string library))) $ \lib
-  let (_value files) $ \case
-  let (\name let (Openui.member name case) $ \v Bool.match (Option.some (Openui.to_str v)) Option.none (equal 0 (Openui.kind v))) $ \file
-  let (Option.get_or "" (file "input.oui")) $ \input
-  Option.match
-    (\x Option.match
-      (\x Option.match (\_ run lib _fns input) (\patch \_ edit lib _fns input patch) (file "patch.oui") x)
-      (\chunks \_ stream lib _fns (List.map Openui.to_str (_items (_value chunks))))
-      (file "chunks.json") x)
-    (\v \_ _json [△ "valid" (Json.Array (List.map (\c Json.Bool (Openui.valid (Openui.member "rules" c) (Openui.member "value" c)))
-      (_items (Openui.member "cases" (_value v)))))])
-    (file "validation.json") case
-
 # Tests
+_to_string = Json.to_string
 _library = Openui.from_json $ Option.get_or Json.Null $ Json.from_string "{\"root\": \"Stack\",
   \"components\": {\"Stack\": {\"signature\": \"\"}, \"Text\": {\"signature\": \"\"}},
   \"schema\": {\"$defs\": {
     \"Stack\": {\"properties\": {\"children\": {\"type\": \"array\", \"items\": {\"$ref\": \"#/$defs/Text\"}}}, \"required\": [\"children\"]},
     \"Text\": {\"properties\": {\"text\": {\"type\": \"string\"}, \"variant\": {\"enum\": [\"body\", \"heading\"]}}, \"required\": [\"text\"]}}}}"
-_to_string = id
 run _library [] "root = Stack([t, Text(\"b\", \"loud\"), Text(), \"c\", gone])\nt = Text(\"a\")\nx = Text(\"unused\")"
 # = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"a"}},{"type":"Text","props":{"text":"b"}}]}},"errors":[{"code":"type-mismatch","statementId":"root","component":"Text","path":"/variant"},{"code":"missing-required","statementId":"root","component":"Text","path":"/text"},{"code":"type-mismatch","statementId":"root","component":"Stack","path":"/children/2"}],"unresolved":["gone"],"orphans":["x"],"incomplete":false,"state":{}}
 run _library [] "Here it is:\n```openui\n$big = true\npage = Stack([$big ? Text(\"A\", \"heading\") : Text(\"a\")])\n```"
