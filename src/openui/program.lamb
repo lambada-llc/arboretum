@@ -54,20 +54,24 @@ _errors = List.concat_map (\e e (\_ []) (\_ []) (\c \s \comp \path [△ c (△ s
 _names = \pick List.concat_map (\e e (pick true) (pick false) (\_ \_ \_ \_ []) (\_ \_ []))
 _opt = \s Bool.match (Json.String s) Json.Null (List.is_empty s)
 
+# The entry evaluated (section 2.2), as △ root log, reporting `no-root` when
+# it is not a component.
+_evaluate = \lib \fns \stmts \state \entry Pair.match (\id \fallback let (Option.get_or Openui.ANull (Option.map Pair.snd (List.lookup id stmts))) $ \a
+  Pair.match (\v \l
+    let (Openui.is_element v) $ \element
+    let (Bool.and (Bool.not element) (Bool.and (Openui.is_dyn v) (Openui.reaches_component stmts a []))) $ \expression
+    let (Bool.and expression (Openui.is_component v)) $ \evaluated
+    let (Openui.Err "no-root" id (Openui.root lib) "") $ \no_root
+    △ (Bool.match (Bool.match Openui.VNull (Openui.plain v) evaluated) v element)
+      (List.concat_list [l;
+        Bool.match (Bool.match [] [no_root] fallback) [no_root]
+          (Bool.and (Bool.not element) (Bool.and (Bool.not expression) (Bool.not (Openui.resolves_to_component stmts a []))));
+        Bool.match [] [Openui.Err "no-root" "root" (Openui.root lib) ""] (Bool.and expression (Bool.not evaluated))]))
+    (Openui.eval a (Openui.Env stmts lib fns state [] id [] []) true)) entry
+_page = \lib \fns \stmts \state Option.match (△ Openui.VNull [Openui.Err "no-root" "" (Openui.root lib) ""]) (_evaluate lib fns stmts state)
+
 _summary = \lib \fns \stmts \incomplete
   Pair.match (\state \state_log
-    let (\entry Pair.match (\id \fallback let (Option.get_or Openui.ANull (Option.map Pair.snd (List.lookup id stmts))) $ \a
-      Pair.match (\v \l
-        let (Openui.is_element v) $ \element
-        let (Bool.and (Bool.not element) (Bool.and (Openui.is_dyn v) (Openui.reaches_component stmts a []))) $ \expression
-        let (Bool.and expression (Openui.is_component v)) $ \evaluated
-        let (Openui.Err "no-root" id (Openui.root lib) "") $ \no_root
-        △ (Bool.match (Bool.match Openui.VNull (Openui.plain v) evaluated) v element)
-          (List.concat_list [l;
-            Bool.match (Bool.match [] [no_root] fallback) [no_root]
-              (Bool.and (Bool.not element) (Bool.and (Bool.not expression) (Bool.not (Openui.resolves_to_component stmts a []))));
-            Bool.match [] [Openui.Err "no-root" "root" (Openui.root lib) ""] (Bool.and expression (Bool.not evaluated))]))
-        (Openui.eval a (Openui.Env stmts lib fns state [] id [] []) true)) entry) $ \evaluate
     let (entry stmts lib) $ \entry
     Pair.match (\root \log
       let (Pair.fst (_flatten (List.concat state_log log) [])) $ \events
@@ -82,11 +86,13 @@ _summary = \lib \fns \stmts \incomplete
           entry)));
         △ "incomplete" (Json.Bool incomplete);
         △ "state" (Json.Object (List.map (Pair.match $ \n \v △ n (Openui.to_json v)) state))])
-    (Option.match (△ Openui.VNull [Openui.Err "no-root" "" (Openui.root lib) ""]) evaluate entry))
+    (_page lib fns stmts state entry))
   (state_defaults stmts lib fns)
 
 _prepared = \text Openui.auto_close (Openui.preprocess text)
 program = \text _program (Pair.fst (_prepared text))
+# The page a program shows at stream end, before any input.
+page = \lib \fns \text let (program text) $ \stmts Pair.fst (_page lib fns stmts (Pair.fst (state_defaults stmts lib fns)) (entry stmts lib))
 run = \lib \fns \text Pair.match (\src \incomplete Json.Object (_summary lib fns (_program src) incomplete)) (_prepared text)
 
 # An edit (section 7): the patch's statements merged into the program by

@@ -1,0 +1,61 @@
+# Boxes on a 25×25 LED matrix, scrolling: the character grid in a font three
+# pixels wide and five high, a cell four by six, so that four lines and a dark
+# row fill the matrix's height. The lines go by in bands of four, one band
+# after the next, each followed by a gap.
+
+# Each glyph as its rows, top first; a lowercase letter is shown as its capital
+# and anything else not here as a checkerboard.
+_font = List.map (Pair.match $ \c \rows △ c (List.map (equal '#') (List.filter (\r Bool.not (equal r ' ')) rows))) [
+  △ ' ' "... ... ... ... ..."; △ 'A' ".#. #.# ### #.# #.#"; △ 'B' "##. #.# ##. #.# ##."; △ 'C' ".## #.. #.. #.. .##"; △ 'D' "##. #.# #.# #.# ##.";
+  △ 'E' "### #.. ##. #.. ###"; △ 'F' "### #.. ##. #.. #.."; △ 'G' ".## #.. #.# #.# .##"; △ 'H' "#.# #.# ### #.# #.#";
+  △ 'I' "### .#. .#. .#. ###"; △ 'J' "..# ..# ..# #.# .#."; △ 'K' "#.# #.# ##. #.# #.#"; △ 'L' "#.. #.. #.. #.. ###";
+  △ 'M' "#.# ### ### #.# #.#"; △ 'N' "##. #.# #.# #.# #.#"; △ 'O' ".#. #.# #.# #.# .#."; △ 'P' "##. #.# ##. #.. #..";
+  △ 'Q' ".#. #.# #.# ##. .##"; △ 'R' "##. #.# ##. #.# #.#"; △ 'S' ".## #.. .#. ..# ##."; △ 'T' "### .#. .#. .#. .#.";
+  △ 'U' "#.# #.# #.# #.# ###"; △ 'V' "#.# #.# #.# #.# .#."; △ 'W' "#.# #.# ### ### #.#"; △ 'X' "#.# #.# .#. #.# #.#";
+  △ 'Y' "#.# #.# .#. .#. .#."; △ 'Z' "### ..# .#. #.. ###"; △ '0' "### #.# #.# #.# ###"; △ '1' ".#. ##. .#. .#. ###";
+  △ '2' "##. ..# .#. #.. ###"; △ '3' "##. ..# .#. ..# ##."; △ '4' "#.# #.# ### ..# ..#"; △ '5' "### #.. ##. ..# ##.";
+  △ '6' ".## #.. ### #.# ###"; △ '7' "### ..# .#. .#. .#."; △ '8' "### #.# ### #.# ###"; △ '9' "### #.# ### ..# ##.";
+  △ '.' "... ... ... ... .#."; △ ',' "... ... ... .#. #.."; △ ':' "... .#. ... .#. ..."; △ ';' "... .#. ... .#. #..";
+  △ '!' ".#. .#. .#. ... .#."; △ '?' "##. ..# .#. ... .#."; △ '-' "... ... ### ... ..."; △ '+' "... .#. ### .#. ...";
+  △ '=' "... ### ... ### ..."; △ '/' "..# ..# .#. #.. #.."; △ '(' ".#. #.. #.. #.. .#."; △ ')' ".#. ..# ..# ..# .#.";
+  △ '[' "##. #.. #.. #.. ##."; △ ']' ".## ..# ..# ..# .##"; △ '<' "..# .#. #.. .#. ..#"; △ '>' "#.. .#. ..# .#. #..";
+  △ 39 ".#. .#. ... ... ..."; △ '"' "#.# #.# ... ... ..."; △ '_' "... ... ... ... ###"; △ '*' "#.# .#. #.# ... ...";
+  △ '#' "#.# ### #.# ### #.#"; △ '%' "#.. ..# .#. #.. ..#"; △ '$' ".## ##. .#. .## ##."; △ '&' ".#. #.# .#. #.# .##";
+  △ '@' "### #.# ### #.. .##"; △ '|' ".#. .#. .#. .#. .#."]
+_unknown = List.map (\i Nat.is_zero (Nat.mod i 2)) (List.range 15)
+_glyph = \c List.lookup_or _unknown (Bool.match c (Nat.sub c 32) (Nat.in_range 97 122 c)) _font
+
+# Whether pixel (ix, iy) of a cell is lit: box drawing as lines through the
+# cell's pixel (1, 2), meeting its neighbours'; any other character as its glyph.
+_lit = \c \ix \iy let (Openui.arms c) $ \arms let (\d List.any (equal d) arms) $ \has
+  List.match (Bool.and (Nat.is_lt ix 3) (Bool.and (Nat.is_lt iy 5) (List.nth_or false (Nat.add ix (Nat.mul 3 iy)) (_glyph c))))
+    (\_ \_ Bool.or
+      (Bool.and (equal iy 2) (Bool.or (equal ix 1) (Bool.match (has 'r') (has 'l') (Nat.is_zero ix))))
+      (Bool.and (equal ix 1) (Bool.match (has 'd') (has 'u') (Nat.is_lt iy 2))))
+    arms
+
+# A colour as the matrix shows it, at half strength: the board is bright.
+_led = List.map (\v Nat.div v 2)
+_off = [0; 0; 0]
+
+led = \lines
+  let (Nat.mul 4 (Openui.width lines)) $ \w let (Nat.add w 8) $ \period
+  let (Nat.mul period (Nat.div (Nat.add (List.length lines) 3) 4)) $ \total
+  let (List.length total) $ \bits
+  let (Pico.table bits (\sx Pico.table 5 (\y
+      let (Nat.mod sx period) $ \bx
+      let (List.nth_or [] (Nat.add (Nat.mul 4 (Nat.div sx period)) (Nat.div y 6)) lines) $ \line
+      Bool.match _off (Pair.match (\c \style Pair.match (\fg \rest Pair.match (\bg \_
+          Bool.match (List.match _off (\_ \_ _led (List.lookup_or [] bg Openui.palette)) bg) (_led (List.lookup_or [176; 176; 176] fg Openui.palette))
+            (_lit c (Nat.mod bx 4) (Nat.mod y 6))) rest) style) (List.nth_or (△ ' ' (△ "" (△ "" false))) (Nat.div bx 4) line))
+        (Bool.and (Nat.is_lt y 24) (Nat.is_lt bx w))))) $ \strip
+  \t \y \x Pico.lookup 5 (Pico.lookup bits strip (Nat.mod (Nat.add t x) total)) y
+
+# On the board, ten columns a second; what it draws, the first 5 s of it:
+led_show = \lines Pico.Matrix.paced_show Pico.Matrix.show_settled 100 (led lines)
+
+# Tests
+_demo = Openui.grid [Openui.Frame "Orders" [Openui.Row [Openui.Stat "Open" "12"; Openui.Badge "green" "ok"];
+  Openui.Grid ["id"; "name"] [["1"; "Ada"]; ["22"; "Bo"]]]; Openui.Row [Openui.Press "primary" "Save"; Openui.Badge "red" "late"]]
+Pico.Matrix.svg "demo-led.svg" 50 (led_show _demo)
+# = demo-led.svg image/svg+xml 211491 bytes sha256:6c40216e9fd7313b03c3959556757cb91c0a777e1472a21198842f843adcae09
