@@ -264,35 +264,3 @@ is_prefix [1] []
 # = false
 is_prefix [] []
 # = true
-
-# The rows of a list of rows as columns: [[1; 2]; [3; 4]] to [[1; 3]; [2; 4]].
-# The rows must be equally long; a shorter one ends in an undefined head.
-transpose = fix $ \self \ls
-  let (List.match false (\hd \tl is_not_empty hd) ls) $ \more
-  Bool.match
-    (\ls [])
-    (\ls △ (List.map (List.match _ $ \hd \tl hd) ls) (self $ List.map (List.match _ $ \hd \tl tl) ls))
-    more
-    ls
-
-# The position of the first element equal to x, if any. The list is the
-# recursion's first argument: with x first, `self x` would be the same in
-# every call, and eager evaluation would unfold it without end.
-_index_of = fix $ \self \xs \x \i
-  List.match Option.none (\h \t Bool.match (self t x (Nat.succ i)) (Option.some i) (equal h x)) xs
-index_of = \x \xs _index_of xs x 0
-
-_to_string = List.to_source (List.to_source Nat.to_source)
-transpose [[1; 2; 3]; [4; 5; 6]]
-# = [[1; 4]; [2; 5]; [3; 6]]
-transpose [[1]; [2]; [3]]
-# = [[1; 2; 3]]
-transpose []
-# = []
-_to_string = Option.to_source Nat.to_source
-index_of 'c' "abcabc"
-# = (some 2)
-index_of 'z' "abc"
-# = none
-index_of 1 []
-# = none
