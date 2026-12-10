@@ -1,0 +1,75 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 228 192] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>
+endobj
+6 0 obj
+<< /Length 3079 >>
+stream
+.502 .502 .502 RG 27 162 m 30 162 l 27 162 m 27 156 l 33 162 m 30 162 l 33 162 m 36 162 l S
+.133 .133 .133 rg BT /F2 10 Tf 42 156 Td 0 3 Td (Orders) Tj ET
+.502 .502 .502 RG 87 162 m 84 162 l 87 162 m 90 162 l 93 162 m 90 162 l 93 162 m 96 162 l 99 162 m 96 162 l 99 162 m 102 162 l 105 162 m 102 162 l 105 162 m 105 156 l S
+.502 .502 .502 rg BT /F1 10 Tf 36 144 Td 0 3 Td (Open) Tj ET
+.502 .502 .502 RG 27 150 m 27 156 l 27 150 m 27 144 l S
+.086 .510 .235 rg 72 144 24 12 re f
+1 1 1 rg BT /F2 10 Tf 78 144 Td 0 3 Td (ok) Tj ET
+.502 .502 .502 RG 105 150 m 105 156 l 105 150 m 105 144 l S
+.502 .502 .502 RG 27 138 m 27 144 l 27 138 m 27 132 l S
+.133 .133 .133 rg BT /F2 10 Tf 36 132 Td 0 3 Td (12) Tj ET
+.502 .502 .502 RG 105 138 m 105 144 l 105 138 m 105 132 l S
+.502 .502 .502 RG 27 126 m 27 132 l 27 126 m 27 120 l S
+.133 .133 .133 rg BT /F1 10 Tf 36 120 Td 0 3 Td (two) Tj ET
+.502 .502 .502 RG 105 126 m 105 132 l 105 126 m 105 120 l S
+.502 .502 .502 RG 27 114 m 27 120 l 27 114 m 27 108 l S
+.133 .133 .133 rg BT /F1 10 Tf 36 108 Td 0 3 Td (lines) Tj ET
+.502 .502 .502 RG 105 114 m 105 120 l 105 114 m 105 108 l S
+.502 .502 .502 RG 27 102 m 27 108 l 27 102 m 27 96 l S
+.133 .133 .133 rg BT /F2 10 Tf 36 96 Td 0 3 Td (id) Tj ET
+.502 .502 .502 RG 57 102 m 57 108 l 57 102 m 57 96 l S
+.133 .133 .133 rg BT /F2 10 Tf 66 96 Td 0 3 Td (name) Tj ET
+.502 .502 .502 RG 105 102 m 105 108 l 105 102 m 105 96 l S
+.502 .502 .502 RG 27 90 m 27 96 l 27 90 m 27 84 l 39 90 m 36 90 l 39 90 m 42 90 l 45 90 m 42 90 l 45 90 m 48 90 l 51 90 m 48 90 l 51 90 m 54 90 l 57 90 m 54 90 l 57 90 m 60 90 l 57 90 m 57 96 l 57 90 m 57 84 l 63 90 m 60 90 l 63 90 m 66 90 l 69 90 m 66 90 l 69 90 m 72 90 l 75 90 m 72 90 l 75 90 m 78 90 l 81 90 m 78 90 l 81 90 m 84 90 l 87 90 m 84 90 l 87 90 m 90 90 l S
+.502 .502 .502 RG 105 90 m 105 96 l 105 90 m 105 84 l S
+.502 .502 .502 RG 27 78 m 27 84 l 27 78 m 27 72 l S
+.133 .133 .133 rg BT /F1 10 Tf 36 72 Td 0 3 Td (1) Tj ET
+.502 .502 .502 RG 57 78 m 57 84 l 57 78 m 57 72 l S
+.133 .133 .133 rg BT /F1 10 Tf 66 72 Td 0 3 Td (Ada) Tj ET
+.502 .502 .502 RG 105 78 m 105 84 l 105 78 m 105 72 l S
+.502 .502 .502 RG 27 66 m 27 72 l 27 66 m 27 60 l S
+.133 .133 .133 rg BT /F1 10 Tf 36 60 Td 0 3 Td (22) Tj ET
+.502 .502 .502 RG 57 66 m 57 72 l 57 66 m 57 60 l S
+.133 .133 .133 rg BT /F1 10 Tf 66 60 Td 0 3 Td (Bo) Tj ET
+.502 .502 .502 RG 105 66 m 105 72 l 105 66 m 105 60 l S
+.502 .502 .502 RG 27 54 m 30 54 l 27 54 m 27 60 l 33 54 m 30 54 l 33 54 m 36 54 l 39 54 m 36 54 l 39 54 m 42 54 l 45 54 m 42 54 l 45 54 m 48 54 l 51 54 m 48 54 l 51 54 m 54 54 l 57 54 m 54 54 l 57 54 m 60 54 l 63 54 m 60 54 l 63 54 m 66 54 l 69 54 m 66 54 l 69 54 m 72 54 l 75 54 m 72 54 l 75 54 m 78 54 l 81 54 m 78 54 l 81 54 m 84 54 l 87 54 m 84 54 l 87 54 m 90 54 l 93 54 m 90 54 l 93 54 m 96 54 l 99 54 m 96 54 l 99 54 m 102 54 l 105 54 m 102 54 l 105 54 m 105 60 l S
+.145 .388 .922 rg 24 36 48 12 re f
+1 1 1 rg BT /F2 10 Tf 36 36 Td 0 3 Td (Save) Tj ET
+.502 .502 .502 rg BT /F1 10 Tf 84 36 Td 0 3 Td (Email) Tj ET
+.502 .502 .502 rg BT /F1 10 Tf 84 24 Td 0 3 Td ([                  ]) Tj ET
+
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000319 00000 n 
+0000000392 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+3523
+%%EOF

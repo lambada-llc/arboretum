@@ -57,15 +57,15 @@ parse_number = \str let (_trim str) $ \t Pair.match (\neg \body
     let (List.drop 1 (List.drop (List.length ip) mant)) $ \fp
     Pair.match (\eneg \ed
       let (_nat ed) $ \e let (Int.create neg (_nat (List.concat ip fp))) $ \m
-      Bool.match Option.none
-        (Option.some (Bool.match
+      Bool.match (\_ Option.none)
+        (\e Option.some (Bool.match
           (Decimal.create (Int.mul m (Int.from_nat (pow10 (Nat.sub e (Nat.min e (List.length fp)))))) (Nat.sub (List.length fp) (Nat.min e (List.length fp))))
           (Decimal.create m (Nat.add (List.length fp) e))
           eneg))
         (Bool.and (Bool.and (_digits ip) (_digits fp))
           (Bool.and (Bool.or (List.is_not_empty ip) (List.is_not_empty fp))
             (Bool.and (Bool.or (List.is_empty exp) (Bool.and (List.is_not_empty ed) (_digits ed)))
-              (Bool.not (List.any (equal '.') fp))))))
+              (Bool.not (List.any (equal '.') fp))))) e)
       (_sign (List.drop 1 exp)))
   (_sign t)
 _str_to_num = \s Bool.match (Option.get_or Decimal.zero (parse_number s)) Decimal.zero (List.is_empty (_trim s))
@@ -127,8 +127,8 @@ to_json = fix $ \self \v plain v Json.Null Json.Bool (\d Json.Number (normalize 
   (\es Json.Object (List.map (Pair.match $ \k \x △ k (self x)) es))
   (\n \props Json.Object [△ "type" (Json.String n); △ "props" (Json.Object
       (List.map (Pair.match $ \k \x △ k (self x)) (List.filter (\p Bool.not (equal 0 (kind (Pair.snd p)))) props)))])
-  (\steps Json.Object [△ "actions" (Json.Array (List.map (Pair.match $ \n \args
-      Json.Object [△ "action" (Json.String n); △ "args" (Json.Array (List.map self args))]) steps))])
+  (\steps Json.Object [△ "actions" (Json.Array (List.map (Pair.match $ \n \step
+      Json.Object [△ "action" (Json.String n); △ "args" (Json.Array (List.map self (Pair.fst step)))]) steps))])
   (\n Json.Object [△ "$binding" (Json.String n)])
   self
 

@@ -1,0 +1,149 @@
+# Boxes drawn on a grid of character cells, as a terminal shows them: what the
+# terminal, SVG, PDF and LED renderers each draw in their own way. A cell is
+# △ character style, a style △ foreground (△ background bold), colours named
+# from the palette below ("" for the target's default). Columns stack their
+# items flush, rows set them two cells apart, and frames are drawn with box
+# drawing characters.
+
+_style = \fg \bg \bold △ fg (△ bg bold)
+_plain = _style "" "" false
+_border = _style "gray" "" false
+_cells = \style List.map (\c △ c style)
+_blank = \n List.repeat n (△ ' ' _plain)
+width = \lines List.foldl (\w \l Nat.max w (List.length l)) 0 lines
+_pad = \w \l List.concat l (_blank (Nat.sub w (Nat.min w (List.length l))))
+
+_column = \blocks let (List.concat_list blocks) $ \ls List.map (_pad (width ls)) ls
+_row = \blocks let (List.foldl (\h \b Nat.max h (List.length b)) 0 blocks) $ \h
+  let (List.map (\b let (width b) $ \w List.concat (List.map (_pad w) b) (List.repeat (Nat.sub h (List.length b)) (_blank w))) blocks) $ \cols
+  List.map (\i List.join (_blank 2) (List.map (List.nth_or [] i) cols)) (List.range h)
+_rule = \n List.repeat n '─'
+_frame = \title \lines let (Nat.max (width lines) (Nat.add 2 (List.length title))) $ \w
+  List.concat_list [
+    [List.concat_list [_cells _border "┌";
+      Bool.match (_cells _border (_rule (Nat.add w 2)))
+        (List.concat_list [_cells _border "─ "; _cells (_style "" "" true) title; _cells _border " ";
+          _cells _border (_rule (Nat.sub w (Nat.succ (List.length title))))])
+        (List.is_not_empty title);
+      _cells _border "┐"]];
+    List.map (\l List.concat_list [_cells _border "│ "; _pad w l; _cells _border " │"]) lines;
+    [List.concat_list [_cells _border "└"; _cells _border (_rule (Nat.add w 2)); _cells _border "┘"]]]
+_text = \style \s List.map (_cells style) (List.split_on 10 s)
+_table = \head \rows let (△ head rows) $ \all
+  let (List.map (\i List.foldl (\w \r Nat.max w (List.length (List.nth_or "" i r))) 0 all) (List.range (List.length head))) $ \ws
+  let (\style \r List.join (_cells _border " │ ") (List.zip_with (\w \c _pad w (_cells style c)) ws r)) $ \line
+  List.concat_list [[line (_style "" "" true) head]; [List.join (_cells _border "─┼─") (List.map (\w _cells _border (_rule w)) ws)];
+    List.map (line _plain) rows]
+
+grid = \boxes _column (List.map (fix $ \self \b b
+    (\xs _column (List.map self xs))
+    (\xs _row (List.map self xs))
+    (\t \xs _frame t (_column (List.map self xs)))
+    (\style \t _text (List.lookup_or _plain style [△ "heading" (_style "" "" true); △ "muted" (_style "gray" "" false)]) t)
+    (\tone \t [_cells (_style "white" tone true) (List.concat_list [" "; t; " "])])
+    (\l \v [_cells (_style "gray" "" false) l; _cells (_style "" "" true) v])
+    (\tone \l [Bool.match (_cells (_style "blue" "" false) (List.concat_list ["[ "; l; " ]"])) (_cells (_style "white" "blue" true) (List.concat_list ["  "; l; "  "]))
+      (equal tone "primary")])
+    (\l \v [_cells (_style "gray" "" false) l; _cells _border (List.concat_list ["[ "; v; List.repeat (Nat.sub 16 (Nat.min 16 (List.length v))) ' '; " ]"])])
+    _table) boxes)
+
+# Runs of cells that share a style, as △ style text.
+runs = List.foldr (\cell \acc Pair.match (\c \st List.match [△ st [c]]
+    (\r \rest Bool.match (△ (△ st [c]) acc) (△ (△ st (△ c (Pair.snd r))) rest) (equal (Pair.fst r) st)) acc) cell) []
+
+# Colours by name, as red, green and blue; "" is the target's own default.
+palette = [△ "gray" [128; 128; 128]; △ "green" [22; 130; 60]; △ "red" [200; 40; 40]; △ "blue" [37; 99; 235]; △ "white" [255; 255; 255]]
+_rgb = \default \name List.lookup_or default name palette
+_style_of = \style Pair.match (\fg \rest Pair.match (\bg \bold \f f fg bg bold) rest) style
+_lines = \f \lines List.concat_list (List.map (\l List.concat (f (runs l)) "\n") lines)
+_n = Nat.to_string
+
+# For a terminal: each run sets its own style (SGR, 24-bit colour), as UTF-8.
+_sgr = \code \name Option.match "" (\c List.concat code (List.join ";" (List.map _n c))) (List.lookup name palette)
+ansi = \lines String.to_utf8 $ _lines (\rs List.concat (List.concat_map (Pair.match $ \st \text _style_of st $ \fg \bg \bold
+    List.concat_list [[27]; "[0"; Bool.match "" ";1" bold; _sgr ";38;2;" fg; _sgr ";48;2;" bg; "m"; text]) rs) [27; '['; '0'; 'm']) lines
+
+# Where each run goes, as △ (△ column line) run, and the lines that box
+# drawing characters stand for: from the middle of their cell to the middle of
+# each edge they reach, as [x1; y1; x2; y2] counted in half cells.
+_placed = \lines List.concat_list $ List.mapi (\l \y
+  List.foldr (\r \k \x △ (△ (△ x y) r) (k (Nat.add x (List.length (Pair.snd r))))) (\_ []) (runs l) 0) lines
+arms = \c List.lookup_or "" c [△ '─' "lr"; △ '│' "ud"; △ '┌' "rd"; △ '┐' "ld"; △ '└' "ru"; △ '┘' "lu"; △ '┼' "lrud"]
+_segments = \x \y \text List.concat_list $ List.mapi (\c \i
+  let (Nat.add 1 (Nat.mul 2 (Nat.add x i))) $ \cx let (Nat.add 1 (Nat.mul 2 y)) $ \cy
+  List.map (\d List.concat [cx; cy] (List.lookup_or [] d [△ 'l' [Nat.pred cx; cy]; △ 'r' [Nat.succ cx; cy]; △ 'u' [cx; Nat.pred cy]; △ 'd' [cx; Nat.succ cy]])) (arms c)) text
+_corners = \s \f f (List.nth_or 0 0 s) (List.nth_or 0 1 s) (List.nth_or 0 2 s) (List.nth_or 0 3 s)
+_ink = [34; 34; 34]
+
+# A drawing of the cells, for targets that draw lines themselves: per run, its
+# background, its text with the box drawing and the spaces around it left
+# out, and those lines.
+_draw = \rect \write \stroke \lines List.concat_map (Pair.match $ \at \r Pair.match (\x \y Pair.match (\st \text _style_of st $ \fg \bg \bold
+    let (List.map (\c Bool.match ' ' c (List.is_empty (arms c))) text) $ \words
+    let (_segments x y text) $ \segs
+    List.concat_list [List.match [] (\_ \_ [rect x y (List.length text) (_rgb [] bg)]) bg;
+      let (List.length (List.take_while (equal ' ') words)) $ \lead
+      let (List.reverse (List.drop_while (equal ' ') (List.reverse (List.drop lead words)))) $ \trimmed
+      List.match [] (\_ \_ [write (Nat.add x lead) y (List.length trimmed) (_rgb _ink fg) bold trimmed]) trimmed;
+      List.match [] (\_ \_ [stroke (_rgb _ink fg) segs]) segs]) r) at) (_placed lines)
+
+# As an image: text spaced out to fill its cells, whatever widths the font has.
+hex = \c List.concat "#" (List.concat_map Nat.byte_to_hex c)
+svg = \lines let 10 $ \cw let 20 $ \ch let (\v \unit _n (Nat.div (Nat.mul v unit) 2)) $ \half
+  String.to_utf8 $ Svg.root (Nat.mul cw (width lines)) (Nat.mul ch (List.length lines)) 1
+    [△ "font-family" "monospace"; △ "font-size" "16"; △ "style" "white-space:pre"] $ △ (Svg.background "white") $ _draw
+    (\x \y \len \bg Xml.element "rect" [△ "x" (_n (Nat.mul cw x)); △ "y" (_n (Nat.mul ch y)); △ "width" (_n (Nat.mul cw len)); △ "height" (_n ch); △ "fill" (hex bg)] [])
+    (\x \y \len \fg \bold \text Svg.text (Nat.mul cw x) (Nat.add 15 (Nat.mul ch y))
+      (List.concat [△ "textLength" (_n (Nat.mul cw len)); △ "fill" (hex fg)] (Bool.match [] [△ "font-weight" "bold"] bold)) (Xml.escape text))
+    (\fg \segs Xml.element "path" [△ "d" (List.concat_map (\s _corners s $ \a \b \c \d List.concat_list ["M"; half a cw; " "; half b ch; "L"; half c cw; " "; half d ch]) segs);
+      △ "stroke" (hex fg); △ "fill" "none"] [])
+    lines
+
+# As a page of Courier, whose cells line up like a terminal's.
+_unit = \v let (Nat.div (Nat.add (Nat.mul v 1000) 127) 255) $ \m Bool.match (List.concat "." (List.drop 1 (_n (Nat.add 1000 m)))) "1" (equal m 1000)
+_rg = \c \op List.concat_list [List.join " " (List.map _unit c); " "; op; " "]
+_pdf_string = List.concat_map $ \c Bool.match ['?'] (Bool.match [c] ['\'; c] (List.any (equal c) "()\\")) (Nat.is_lt c 128)
+pdf = \lines let 6 $ \cw let 12 $ \ch let 24 $ \margin
+  let (Nat.add (Nat.mul 2 margin) (Nat.mul cw (width lines))) $ \w
+  let (Nat.add (Nat.mul 2 margin) (Nat.mul ch (List.length lines))) $ \h
+  let (\v _n (Nat.add margin (Nat.div (Nat.mul v cw) 2))) $ \px
+  let (\v Nat.sub h (Nat.add margin (Nat.div (Nat.mul v ch) 2))) $ \py
+  let (\x \y List.concat_list [px (Nat.mul 2 x); " "; _n (py (Nat.mul 2 (Nat.succ y)))]) $ \at
+  Pdf.document [
+    Pdf.Dict [△ "Type" (Pdf.Name "Catalog"); △ "Pages" (Pdf.Ref 2)];
+    Pdf.Dict [△ "Type" (Pdf.Name "Pages"); △ "Kids" (Pdf.Array [Pdf.Ref 3]); △ "Count" (Pdf.num 1)];
+    Pdf.Dict [△ "Type" (Pdf.Name "Page"); △ "Parent" (Pdf.Ref 2); △ "MediaBox" (Pdf.Array $ List.map Pdf.num [0; 0; w; h]);
+      △ "Resources" (Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" (Pdf.Ref 4); △ "F2" (Pdf.Ref 5)]]); △ "Contents" (Pdf.Ref 6)];
+    Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Courier")];
+    Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Courier-Bold")];
+    Pdf.Stream [] $ List.concat_list $ _draw
+      (\x \y \len \bg List.concat_list [_rg bg "rg"; at x y; " "; _n (Nat.mul cw len); " "; _n ch; " re f\n"])
+      (\x \y \len \fg \bold \text List.concat_list [_rg fg "rg"; "BT /F"; Bool.match "1" "2" bold; " 10 Tf "; at x y; " Td 0 3 Td ("; _pdf_string text; ") Tj ET\n"])
+      (\fg \segs List.concat_list [_rg fg "RG"; List.concat_map (\s _corners s $ \a \b \c \d
+        List.concat_list [px a; " "; _n (py b); " m "; px c; " "; _n (py d); " l "]) segs; "S\n"])
+      lines]
+
+# Tests
+_to_string = \lines List.join "\n" (List.map (\l List.reverse (List.drop_while (equal ' ') (List.reverse (List.map Pair.fst l)))) lines)
+grid [Openui.Frame "Orders" [Openui.Row [Openui.Stat "Open" "12"; Openui.Badge "green" "ok"]; Openui.Words "body" "two\nlines";
+  Openui.Grid ["id"; "name"] [["1"; "Ada"]; ["22"; "Bo"]]]; Openui.Row [Openui.Press "primary" "Save"; Openui.Field "Email" ""]]
+# = ┌─ Orders ───┐
+#   │ Open   ok  │
+#   │ 12         │
+#   │ two        │
+#   │ lines      │
+#   │ id │ name  │
+#   │ ───┼─────  │
+#   │ 1  │ Ada   │
+#   │ 22 │ Bo    │
+#   └────────────┘
+#     Save    Email
+#             [                  ]
+_demo = grid [Openui.Frame "Orders" [Openui.Row [Openui.Stat "Open" "12"; Openui.Badge "green" "ok"]; Openui.Words "body" "two\nlines";
+  Openui.Grid ["id"; "name"] [["1"; "Ada"]; ["22"; "Bo"]]]; Openui.Row [Openui.Press "primary" "Save"; Openui.Field "Email" ""]]
+file "demo.ans" "text/plain; charset=utf-8" (ansi _demo)
+# = demo.ans text/plain; charset=utf-8 1212 bytes sha256:fd027d9da5e983b8941d6fec120b6d42fd9b24b222b640ac4d1267e1e87a972c
+file "demo.svg" "image/svg+xml" (svg _demo)
+# = demo.svg image/svg+xml 3634 bytes sha256:c46b8ae74b736ec76eaa02f953f4f08471a970d7cca4b7b25ed97e3689253b46
+file "demo.pdf" "application/pdf" (pdf _demo)
+# = demo.pdf application/pdf 3727 bytes sha256:278debf0e09d5bc5a6233606d2633348eaec9b594fac9fe55464383d4fb4076b

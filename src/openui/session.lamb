@@ -1,0 +1,169 @@
+# A mounted program and the user's input replayed on it (language.md,
+# sections 5 and 6): the events the host receives, the state store, and the
+# tool calls made. A tool answers at once, with what it was last given.
+#
+# The renderer is the one the conformance fixtures mount: Form gives its
+# children a form name, Input writes what is typed, Button runs its action
+# (or, with none, sends its label to the assistant). An element is found by
+# the statement that defines it, and its form by where root reaches it.
+
+# The program as statements, library, functions and declared defaults.
+Ctx \= Ctx stmts lib fns defaults
+# The state store, form fields (by form, "" for the page), what each query
+# and mutation returned, the arguments each query last ran with, the tools,
+# and the events and tool calls so far.
+Session \= Session store fields results queried tools events calls
+
+_env = \c \s \id c $ \stmts \lib \fns \_ s $ \store \_ \results \_ \_ \_ \_ Openui.Env stmts lib fns store [id] id [] results
+_value = \c \s \id \a Openui.plain (Pair.fst (Openui.eval a (_env c s id) true))
+_ast = \c \id c $ \stmts \_ \_ \_ Option.map Pair.snd (List.lookup id stmts)
+_props = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) (\_ []) (\_ []) (\_ \p p) (\_ []) (\_ []) (\_ [])
+_prop = \k \v Openui.plain (List.lookup_or Openui.VNull k (_props v))
+_items = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])
+_steps = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) (\_ []) (\_ []) (\_ \_ []) id (\_ []) (\_ [])
+_arg = \i \a List.nth_or Openui.ANull i (Openui.call_args a)
+
+# The form a statement is rendered in ("" outside any), if root reaches it.
+_form_of = \c \s \target c $ \stmts \lib \_ \_
+  let (fix $ \self \a \form \seen
+    let (List.foldl (\acc \x Option.alt acc (self x form seen)) Option.none) $ \any
+    a (\_ Option.none) (\_ Option.none) (\_ Option.none) Option.none any (\es any (List.map Pair.snd es))
+      (\n Bool.match
+        (\n Bool.match
+          (\n Option.match Option.none (\t self (Pair.snd t) form (△ n seen)) (List.lookup n stmts))
+          (\_ Option.none)
+          (List.any (equal n) seen) n)
+        (\_ Option.some form)
+        (equal n target) n)
+      (\_ Option.none)
+      (\name \args Bool.match
+        (\args any args)
+        (\args List.foldl (\acc \x Option.alt acc (self x (Openui.to_str (_value c s target (List.head_or Openui.ANull args))) seen)) Option.none (List.drop 1 args))
+        (equal name "Form") args)
+      (\_ any) (\_ \l \r any [l; r]) (\_ \e any [e]) (\c \t \e any [c; t; e]) (\o \_ any [o]) (\o \i any [o; i]) (\_ \v any [v])) $ \walk
+  Option.match Option.none (\e walk (Openui.ARef (Pair.fst e)) "" []) (Openui.entry stmts lib)
+
+_call = \tool \args Json.Object [△ "tool" (Json.String tool); △ "args" (Openui.to_json args)]
+
+# Running a query: unless forced, only when its arguments changed. A missing
+# tool fails it, and it keeps showing what it showed.
+_fetch = \c \s \n \force Option.match s (\a s $ \store \fields \results \queried \tools \events \calls
+    let (Openui.to_str (_value c s n (_arg 0 a))) $ \tool
+    let (_value c s n (_arg 1 a)) $ \args
+    let (Openui.upsert queried (△ n (Openui.to_json args))) $ \queried2
+    Bool.match
+      (\_ Option.match (Session store fields results queried2 tools events calls)
+        (\r Session store fields (Openui.upsert results (△ n r)) queried2 tools events (List.concat calls [_call tool args]))
+        (List.lookup tool tools))
+      (\_ s)
+      (Bool.and (Bool.not force) (List.any (equal (△ n (Openui.to_json args))) queried)) 0)
+  (_ast c n)
+# Queries run on mount and again when what their arguments read changes.
+_refresh = \c \s c $ \stmts \_ \_ \_ List.foldl (\s \st Bool.match s (_fetch c s (Pair.fst st) false)
+    (equal "Query" (Openui.call_name (Pair.snd (Pair.snd st))))) s stmts
+# Running a mutation, or none if its tool is missing.
+_mutate = \c \s \n \a s $ \store \fields \results \queried \tools \events \calls
+  let (Openui.to_str (_value c s n (_arg 0 a))) $ \tool
+  let (_value c s n (_arg 1 a)) $ \args
+  Option.map (\r Session store fields
+      (Openui.upsert results (△ n (Openui.VObj [△ "status" (Openui.VStr "success"); △ "data" r; △ "error" Openui.VNull])))
+      queried tools events (List.concat calls [_call tool args]))
+    (List.lookup tool tools)
+
+# An event, carrying the form state as it is now: in a form, its fields
+# under its name; outside, the state store and the page's fields.
+_emit = \form \type \message \params \s s $ \store \fields \results \queried \tools \events \calls
+  let (\fs List.map (Pair.match $ \k \v △ k (Openui.to_json v)) fs) $ \entries
+  Session store fields results queried tools (List.concat events [Json.Object (List.concat_list [
+    [△ "type" (Json.String type); △ "humanFriendlyMessage" (Json.String message)];
+    params;
+    Bool.match [] [△ "formName" (Json.String form)] (List.is_not_empty form);
+    [△ "formState" (Json.Object (let (entries (List.lookup_or [] form fields)) $ \fs
+      Bool.match (List.concat (entries store) fs) [△ form (Json.Object fs)] (List.is_not_empty form)))]])])
+    calls
+_params = \entries [△ "params" (Json.Object (List.map (Pair.match $ \k \v △ k (Openui.to_json v)) entries))]
+
+# One step of a plan, as △ session go_on: a failed mutation stops the rest.
+_step = \c \form \s \step Pair.match (\name \again Pair.match (\args \recompute
+    let (\i List.nth_or Openui.VNull i args) $ \arg
+    let (\s △ s true) $ \done
+    List.lookup_or
+      (\s c $ \_ \lib \_ \_ done (_emit form name "" (_params (List.zip_with (\p \v △ (Openui.param_name p) v)
+        (List.lookup_or [] name (Openui.actions lib)) args)) s))
+      name [
+      △ "Set" (\s s $ \store \fields \results \queried \tools \events \calls
+        let (recompute store results) $ \args done (Session (Openui.upsert store
+          (△ (Openui.to_str (List.head_or Openui.VNull args)) (List.nth_or Openui.VNull 1 args))) fields results queried tools events calls));
+      △ "Reset" (\s c $ \_ \_ \_ \defaults s $ \store \fields \results \queried \tools \events \calls
+        done (Session (List.foldl (\st \t let (Openui.to_str t) $ \t Openui.upsert st (△ t (List.lookup_or Openui.VNull t defaults))) store args)
+          fields results queried tools events calls));
+      △ "Run" (\s let (Openui.to_str (arg 0)) $ \n Option.match (done s) (\a Bool.match
+          (\a done (_fetch c s n true))
+          (\a Option.match (△ s false) done (_mutate c s n a))
+          (equal "Mutation" (Openui.call_name a)) a)
+        (_ast c n));
+      △ "ToAssistant" (\s done (_emit form "continue_conversation" (Openui.to_str (arg 0))
+        (Bool.match [] (_params [△ "context" (arg 1)]) (Nat.is_lt 1 (List.length args))) s));
+      △ "OpenUrl" (\s done (_emit form "open_url" "" (_params [△ "url" (arg 0)]) s))] s) again) step
+
+_plan = \c \form \steps \s Pair.fst (List.foldl (\acc \step Pair.match (\s \go_on Bool.match
+    (\_ acc)
+    (\step Pair.match (\s \go_on △ (_refresh c s) go_on) (_step c form s step))
+    go_on step) acc) (△ s true) steps)
+
+_click = \c \s \id Option.match s (\form let (Option.get_or Openui.ANull (_ast c id)) $ \a
+    let (_value c s id a) $ \button let (_prop "action" button) $ \action
+    _plan c form (Bool.match (_steps action) [△ "ToAssistant" (△ [_prop "label" button] (\_ \_ [_prop "label" button]))] (equal 0 (Openui.kind action))) s)
+  (_form_of c s id)
+
+# The state an input is bound to, or "".
+_bound = \v Openui.plain v "" (\_ "") (\_ "") (\_ "") (\_ "") (\_ "") (\_ \_ "") (\_ "") id (\_ "")
+_type = \c \s \id \text Option.match s (\form s $ \store \fields \results \queried \tools \events \calls
+    let (_value c s id (Option.get_or Openui.ANull (_ast c id))) $ \input
+    let (_bound (_prop "value" input)) $ \state
+    _refresh c (Bool.match
+      (Session store (Openui.upsert fields (△ form (Openui.upsert (List.lookup_or [] form fields)
+          (△ (Openui.to_str (_prop "name" input)) (Openui.VObj [△ "value" (Openui.VStr text); △ "componentType" (Openui.VStr "input")])))))
+        results queried tools events calls)
+      (Session (Openui.upsert store (△ state (Openui.VStr text))) fields results queried tools events calls)
+      (List.is_not_empty state)))
+  (_form_of c s id)
+
+_tool = \x \s s $ \store \fields \results \queried \tools \events \calls
+  Session store fields results queried (Openui.upsert tools (△ (Openui.to_str (Openui.member "tool" x)) (Openui.member "result" x))) events calls
+_is_tool = \x Bool.not (equal 0 (Openui.kind (Openui.member "tool" x)))
+_input = \c \s \x Bool.match
+  (\x let (Openui.member "type" x) $ \t Bool.match
+    (\x _click c s (Openui.to_str (Openui.member "click" x)))
+    (\x _type c s (Openui.to_str (Openui.index (Openui.VNum Decimal.zero) t)) (Openui.to_str (Openui.index (Openui.VNum Decimal.one) t)))
+    (Bool.not (equal 0 (Openui.kind t))) x)
+  (\x _tool x s)
+  (_is_tool x) x
+
+# The interactions as the fixtures give them (`click`, `type` and `tool`),
+# answered as {events, state, toolCalls}. Tools given before the first user
+# input are there when the program mounts.
+interact = \lib \fns \text \interactions let (Openui.program text) $ \stmts
+  let (Pair.fst (Openui.state_defaults stmts lib fns)) $ \defaults
+  let (Ctx stmts lib fns defaults) $ \c
+  let (List.take_while _is_tool interactions) $ \setup
+  let (List.foldl (\s \x _input c s x) (_refresh c (List.foldl (\s \x _tool x s) (Session defaults [] [] [] [] [] []) setup))
+    (List.drop (List.length setup) interactions)) $ \s
+  s $ \store \_ \_ \_ \_ \events \calls Json.Object [
+    △ "events" (Json.Array events);
+    △ "state" (Json.Object (List.map (Pair.match $ \k \v △ k (Openui.to_json v)) store));
+    △ "toolCalls" (Json.Array calls)]
+
+
+
+# Tests
+_to_string = Json.to_string
+_library = Openui.from_json $ Option.get_or Json.Null $ Json.from_string "{\"root\": \"Stack\",
+  \"components\": {\"Stack\": {\"signature\": \"\"}, \"Input\": {\"signature\": \"Input(name: string, value?: $binding<string>)\"}, \"Button\": {\"signature\": \"\"}},
+  \"schema\": {\"$defs\": {
+    \"Stack\": {\"properties\": {\"children\": {\"type\": \"array\"}}, \"required\": [\"children\"]},
+    \"Input\": {\"properties\": {\"name\": {\"type\": \"string\"}, \"value\": {\"type\": \"string\"}}, \"required\": [\"name\"]},
+    \"Button\": {\"properties\": {\"label\": {\"type\": \"string\"}, \"action\": {}}, \"required\": [\"label\"]}}}}"
+_replay = Openui.of_json $ Option.get_or Json.Null $ Json.from_string "[{\"tool\": \"find\", \"result\": [1, 2]}, {\"type\": [\"q\", \"ab\"]}, {\"click\": \"go\"}, {\"click\": \"ask\"}]"
+interact _library [] "$q = \"\"\n$n = 0\nroot = Stack([q, go, ask])\nq = Input(\"q\", $q)\nhits = Query(\"find\", {q: $q}, [])\ngo = Button(\"Go\", Action([@Set($n, @Count(hits)), @Set($q, $q + \"!\"), @Run(hits)]))\nask = Button(\"Ask\")" (_items _replay)
+# = {"events":[{"type":"continue_conversation","humanFriendlyMessage":"Ask","formState":{"$q":"ab!","$n":2}}],"state":{"$q":"ab!","$n":2},"toolCalls":[{"tool":"find","args":{"q":""}},{"tool":"find","args":{"q":"ab"}},{"tool":"find","args":{"q":"ab!"}},{"tool":"find","args":{"q":"ab!"}}]}
