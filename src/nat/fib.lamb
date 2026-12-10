@@ -1,0 +1,16 @@
+# Fibonacci numbers, fib 0 = 0 and fib 1 = 1, in O(log n) multiplications:
+# [[1 1] [1 0]] to the nth is [[fib (n+1)  fib n] [fib n  fib (n-1)]], and
+# Fn.pow_fast raises it by squaring.
+
+_at = \f \m Pair.match (\r0 \r1 Pair.match (\a \b Pair.match (\c \d f a b c d) r1) r0) m
+_mul = \x \y _at (\a \b \c \d _at (\e \f \g \h
+  △ (△ (Nat.add (Nat.mul a e) (Nat.mul b g)) (Nat.add (Nat.mul a f) (Nat.mul b h)))
+    (△ (Nat.add (Nat.mul c e) (Nat.mul d g)) (Nat.add (Nat.mul c f) (Nat.mul d h)))) y) x
+fib = \n _at (\_ \b \_ \_ b) $ Fn.pow_fast n _mul (△ (△ 1 0) (△ 0 1)) (△ (△ 1 1) (△ 1 0))
+
+_to_string = List.to_source Nat.to_source
+List.map fib (List.range 11)
+# = [0; 1; 1; 2; 3; 5; 8; 13; 21; 34; 55]
+_to_string = Nat.to_string
+fib 100
+# = 354224848179261915075
