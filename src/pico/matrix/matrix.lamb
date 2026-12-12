@@ -131,7 +131,7 @@ _delay = \rd \n List.concat_list [Pico.arm_movs rd n; Pico.arm_subs rd 1; Pico.a
 _send = List.concat_list
   [ Pico.label "send"
   ; Pico.arm_push [Pico.LR]
-  ; Pico.arm_ldr_to Pico.R4 "=shown"
+  ; Pico.arm_ldr_to Pico.R4 "=shown0"
   ; Pico.arm_movs Pico.R5 side; Pico.arm_muls Pico.R5 Pico.R5
   ; Pico.label "send_led"
   ; Pico.arm_ldmia Pico.R4 [Pico.R0]; Pico.arm_bl "gamma"
@@ -160,8 +160,12 @@ _send = List.concat_list
 # unless a program asks otherwise) — the channel with the farthest to go by
 # step, the other two by as large a part of their way, so that a colour fades
 # along a straight line and keeps its hue: each by ⌊|a|·r/2^16⌋, a its way and
-# r = ⌈step·2^16/d⌉ for d the farthest. Both are colours as the program has
-# them; what is sent is the shown one gamma corrected, by send, which slew runs on into.
+# r = ⌈step·2^16/d⌉ for d the farthest. It goes by way of the meet, each
+# channel the lower of the two: it darkens into it and, in the frame it gets
+# there, sets off brightening toward the target. A line straight from red to
+# green would pass through yellow, which neither of them is; this passes through
+# black. Both are colours as the program has them; what is sent is the shown
+# one gamma corrected, by send, which slew goes on to.
 # r10 is left nonzero if any pixel has yet to arrive. The target is the latest t's picture, so how
 # fast things change is the program's to say — a picture that should hold
 # still for a while is one t does not change for a while.
@@ -174,8 +178,17 @@ _slew = List.concat_list
   ; Pico.label "slew_pixel"
   ; Pico.arm_subs Pico.R7 4
   ; Pico.arm_ldr_to Pico.R4 "=shown"; Pico.arm_ldr_reg Pico.R0 Pico.R4 Pico.R7
+  ; Pico.label "slew_leg"                     # r0 on its way to the target
   ; Pico.arm_ldr_to Pico.R4 "=target"; Pico.arm_ldr_reg Pico.R1 Pico.R4 Pico.R7
-  ; Pico.arm_cmp Pico.R0 Pico.R1; Pico.arm_beq_to "slew_next"
+  ; Pico.arm_mov Pico.R2 Pico.R0; Pico.arm_cmp Pico.R0 Pico.R1; Pico.arm_beq_to "slew_store"
+  ; Pico.arm_movs Pico.R2 0                   # the meet
+  ; Pico.arm_movs Pico.R5 16
+  ; Pico.label "slew_meet"
+  ; _byte Pico.R3 Pico.R0; _byte Pico.R4 Pico.R1
+  ; Pico.arm_cmp Pico.R3 Pico.R4; Pico.arm_bls_down 2; Pico.arm_mov Pico.R3 Pico.R4
+  ; Pico.arm_lsls Pico.R2 Pico.R2 8; Pico.arm_orrs Pico.R2 Pico.R3
+  ; Pico.arm_subs Pico.R5 8; Pico.arm_bcs_to "slew_meet"
+  ; Pico.arm_cmp Pico.R2 Pico.R0; Pico.arm_bne_down 2; Pico.arm_mov Pico.R2 Pico.R1; Pico.arm_mov Pico.R1 Pico.R2   # the meet, or the target once there
   ; Pico.arm_movs Pico.R2 0                   # the farthest way
   ; Pico.arm_movs Pico.R5 16
   ; Pico.label "slew_way"
@@ -185,7 +198,7 @@ _slew = List.concat_list
   ; Pico.arm_subs Pico.R5 8; Pico.arm_bcs_to "slew_way"
   ; Pico.arm_adr Pico.R3 "state"; Pico.arm_ldr_offset Pico.R3 Pico.R3 20   # the step
   ; Pico.arm_cmp Pico.R2 Pico.R3; Pico.arm_bhi_down 4
-  ; Pico.arm_mov Pico.R2 Pico.R1; Pico.arm_b_to "slew_store"   # there this frame
+  ; Pico.arm_mov Pico.R0 Pico.R1; Pico.arm_b_to "slew_leg"   # there this frame, and on
   ; Pico.arm_mov Pico.R10 Pico.R2
   ; Pico.arm_lsls Pico.R6 Pico.R3 16; Pico.arm_subs Pico.R6 1; Pico.arm_adds_reg Pico.R6 Pico.R6 Pico.R2; Pico.arm_udiv Pico.R6 Pico.R6 Pico.R2   # r
   ; Pico.arm_movs Pico.R2 0
@@ -200,9 +213,8 @@ _slew = List.concat_list
   ; Pico.arm_subs Pico.R5 8; Pico.arm_bcs_to "slew_channel"
   ; Pico.label "slew_store"
   ; Pico.arm_ldr_to Pico.R4 "=shown"; Pico.arm_str_reg Pico.R2 Pico.R4 Pico.R7
-  ; Pico.label "slew_next"
   ; Pico.arm_cmp_imm Pico.R7 0; Pico.arm_bne_to "slew_pixel"
-  ; Pico.arm_pop [Pico.R6]                    # and on into send
+  ; Pico.arm_pop [Pico.R6]; Pico.arm_b_to "send"
   ]
 
 # ── The button ───────────────────────────────────────────────────────────────
@@ -308,10 +320,11 @@ _machine = \shows let (List.length shows) $ \count Asm.assemble Pico.machine_bas
   ; Pico.arm_sub_sp 16                 # render's [stage t], [stage t y] and next pixel, and the stage
   ; Pico.arm_b_to "boot"
   # Pc-relative loads look at most 1020 bytes ahead: what reads nothing from the
-  # pool at the end goes here, out of the way of what does, and so does what
-  # only setting up and gamma read, within their reach.
+  # pool at the end goes here, out of the way of what does — send reads only
+  # =shown0 — and so does what only setting up and gamma read, within their reach.
   ; _color
   ; _gamma_word
+  ; _send
   ; [Asm.Align 4]
   ; _const "=resets" $ _hex_word "40020000"
   ; _const "=clocks0" $ _hex_word "40010000"
@@ -356,7 +369,6 @@ _machine = \shows let (List.length shows) $ \count Asm.assemble Pico.machine_bas
   ; Pico.arm_adds Pico.R6 1
   ; Pico.arm_b_to "frame"
   ; _slew
-  ; _send
   ; _bootsel
   ; _button count
   ; Pico.apply
@@ -405,13 +417,21 @@ _image = \f \t let (f t) $ \ft List.map (\y let (ft y) $ \fty List.map (\x let (
 # A pixel a step closer, as _slew has it. The recursions get self as an
 # argument: evaluation is eager, so anything a branch could compute without
 # it would be computed whichever branch is taken.
-_toward = \step \s \t
+_line = \step \s \t
   let (List.foldl Nat.max 0 (List.zip_with Nat.diff s t)) $ \d
   Bool.match
     (\d let (Nat.div (Nat.add (Nat.mul step 65536) (Nat.pred d)) d) $ \r
       List.zip_with (\s \t let (Nat.shr 16 (Nat.mul (Nat.diff s t) r)) $ \m Bool.match (Nat.sub s m) (Nat.add s m) (Nat.is_lte s t)) s t)
     (\_ t)
     (Nat.is_lte d step) d
+_toward = \step \s \t
+  let (List.zip_with Nat.min s t) $ \m
+  let (_line step s m) $ \n
+  Bool.match n (_line step m t) (equal n m)
+# Red to green a step of 128 at a time, frame by frame:
+let (\s _toward 128 s [0; 255; 0]) $ \go let (go [255; 0; 0]) $ \a let (go a) $ \b
+  List.join " " $ List.map (compose (List.join ",") (List.map Nat.to_string)) [a; b; go b]
+# = 127,0,0 0,128,0 0,255,0
 _step = \step List.zip_with (List.zip_with (_toward step))
 # n frames toward target, settling or not, then the rest of them by [rest]
 _chase = \settle \step \target \rest fix $ \self \shown \n Nat.match (\_ []) (\m \shown

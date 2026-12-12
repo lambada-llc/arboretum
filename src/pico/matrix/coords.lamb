@@ -9,7 +9,7 @@ coords_show = Pico.Matrix.show 505 coords
 
 # The image to flash:
 Pico.Matrix.flash "coords.uf2" [coords_show]
-# = coords.uf2 application/octet-stream 4096 bytes sha256:42ca29ab6400adeb5a4e60be36a09e5c9ef2d7ca778bcfe7bec4e8e7bc7188e8
+# = coords.uf2 application/octet-stream 4096 bytes sha256:ff4859f90b11caeeeeefea9caf674f6cfb940e479fd6e5e0aa8b938117873c3e
 # Its first frames as the board sends them, fading in from black and gamma
 # corrected, to check a simulation of the board against:
 file "coords.txt" "text/plain" $ Pico.Matrix.frames coords_show 6
