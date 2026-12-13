@@ -203,14 +203,20 @@ from_string_base = \base \digit List.foldl (\acc \c add (mul_const base acc) (di
 # subtraction (which assumes k <= a), the remaining constant bits (plus the
 # pending carry) for addition.
 #
-# Reductions per call roughly halve versus the general add/sub, but every owed
-# position embeds both continuations, so the reduced tree grows with the
+# A flip step's two outcomes are branch functions that Bool.match chooses
+# between before either is given the tail: built as values, both would be
+# computed on every call, and each runs the rest of the chain, so the work
+# would double with every owed bit — exponential in the constant's length
+# wherever applications are not memoized.
+#
+# Reductions per call drop severalfold versus the general add/sub, but every
+# owed position embeds both continuations, so the reduced tree grows with the
 # constant's set-bit count — for a dense constant the shared general form can
 # be smaller (see the size comparison in bench.lamb). The per-character parsing
 # constants these serve are thin, and the block forms below shed the dense
 # leading run entirely.
 _copy_step = \e \k \l List.match e (\h \t △ h (k t)) l
-_flip_step = \e \k0 \k1 \l List.match e (\h \t Bool.match (△ true (k0 t)) (△ false (k1 t)) h) l
+_flip_step = \e \k0 \k1 \l List.match e (\h \t Bool.match (\t △ true (k0 t)) (\t △ false (k1 t)) h t) l
 _keep = _copy_step []
 # Walk the constant's bits LSB-first, pairing the no-debt chain with the
 # debt-pending one so a step can route each bit to either.

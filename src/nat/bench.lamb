@@ -203,19 +203,19 @@ Bench.run [Nat.mod__fastest;  255; 10]
 # and binary.
 _to_string = Nat.to_source
 size Nat.to_string
-# = 4502
+# = 4346
 size Nat.from_string
 # = 2810
 size Nat.from_string__fastest
 # = 1839519
 size Nat.to_hex
-# = 4197
+# = 2949
 size Nat.from_hex
-# = 5235
+# = 4299
 size Nat.byte_to_hex
-# = 7630
+# = 5134
 size Nat.to_bin
-# = 912
+# = 756
 size Nat.from_bin
 # = 177
 
@@ -248,20 +248,20 @@ Bench.run [Nat.from_string__fastest;  "65535"]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #   21 | 123 197 330 323 79 49 82 | 320 863
 Bench.run [Nat.to_hex;       255]
-# = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#   32 | 219 327 539 525 16 18 50 | 546 1148
+# = oh |  0a  0b   1   2 3a 3b 3c | alc red
+#   32 | 111 151 263 245  4 10 38 | 262 560
 Bench.run [Nat.to_hex;       65535]
-# = oh |  0a  0b    1    2 3a 3b 3c |  alc  red
-#   62 | 421 633 1041 1013 30 36 98 | 1054 2218
+# = oh |  0a  0b   1   2 3a 3b 3c | alc  red
+#   62 | 205 281 489 453  6 20 74 | 486 1042
 Bench.run [Nat.from_hex;     "FF"]
 # = oh |  0a  0b    1    2 3a 3b  3c |  alc  red
-#   85 | 497 905 1218 1253 41 20 154 | 1402 2686
+#   85 | 443 817 1080 1113 35 16 148 | 1260 2392
 Bench.run [Nat.from_hex;     "FFFF"]
 # =  oh |   0a   0b    1    2 3a 3b  3c |  alc  red
-#   193 | 1205 2229 2950 3049 91 44 376 | 3434 6510
+#   193 | 1097 2053 2674 2769 79 36 364 | 3150 5922
 Bench.run [Nat.byte_to_hex;  171]
-# = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#   16 | 150 240 392 381 17 15 36 | 390 841
+# = oh | 0a 0b   1  2 3a 3b 3c | alc red
+#   16 | 39 62 115 97  3 10 24 | 101 249
 Bench.run [Nat.to_bin;       255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #   34 | 209 269 429 437 10  0 42 | 478 918
@@ -316,7 +316,7 @@ Bench.run [_mul10_spec;  200]
 # general add/sub drags the whole zip-and-ripple machinery along and re-walks
 # the constant on every call, while add_const/sub_const reduce to a chain of
 # one step per constant bit. Note the tree-size tradeoff on display: the chains
-# roughly halve the reductions, but each owed position embeds both the
+# cut the reductions severalfold, but each owed position embeds both the
 # carry/borrow continuations, so a dense constant's chain (sub_const 100 below)
 # outgrows the shared general form it replaces.
 _add48       = Nat.add '0'
@@ -328,11 +328,11 @@ _to_string = Nat.to_source
 size _add48
 # = 792
 size _add48_const
-# = 576
+# = 420
 size _sub100
 # = 998
 size _sub100_const
-# = 2111
+# = 1409
 
 _to_string = id
 Bench.run [_add48;       9]
@@ -345,11 +345,11 @@ Bench.run [_add48;       255]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #   18 | 86 174 254 245 10 13 33 | 260 555
 Bench.run [_add48_const; 255]
-# = oh | 0a 0b   1   2 3a 3b 3c | alc red
-#    9 | 40 72 102 102  2  6 11 | 112 223
+# = oh | 0a 0b  1  2 3a 3b 3c | alc red
+#    4 | 19 30 43 42  1  3  8 |  49  97
 Bench.run [_sub100;       255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #   46 | 268 526 738 728 14 34 89 | 794 1603
 Bench.run [_sub100_const; 255]
-# = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#   27 | 172 294 475 450 10 31 50 | 466 1016
+# = oh | 0a  0b   1   2 3a 3b 3c | alc red
+#   18 | 80 151 230 216  3 18 31 | 231 498
