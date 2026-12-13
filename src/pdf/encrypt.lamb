@@ -88,18 +88,21 @@ _hello = [
             △ "Resources" (Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" (Pdf.Ref 4)]]); △ "Contents" (Pdf.Ref 5)];
   Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Helvetica")];
   Pdf.Stream [] "BT /F1 24 Tf 30 40 Td (Hello, secret!) Tj ET"]
-_lock = encrypted "tree" "owner"
-_rc4 = _lock false _hello
-_aes = _lock true _hello
+# Staged, and forced with △ where a test uses them: the key derivation alone is
+# some 40 million reduction steps, which a library build would otherwise spend
+# on fixtures only these tests read.
+_lock = stage (encrypted "tree") "owner"
+_rc4 = \u _lock u false _hello
+_aes = \u _lock u true _hello
 # Both open in a PDF viewer, which asks for a password: tree, or owner.
-file "rc4.pdf" "application/pdf" _rc4
+file "rc4.pdf" "application/pdf" (_rc4 △)
 # = rc4.pdf application/pdf 810 bytes sha256:2569bbd99ec2e5397f2ff9ed47350e91d10683762b1c2e657bb7ce3163eee420
-file "aes.pdf" "application/pdf" _aes
+file "aes.pdf" "application/pdf" (_aes △)
 # = aes.pdf application/pdf 902 bytes sha256:f978240c076134ec960a5b91f19de70256269002fa332f77ab9612de08750408
 
 # Read without the password, the content stream is noise:
 _to_string = Option.to_source $ List.concat_map Nat.byte_to_hex
-Option.bind (\d Option.bind Pdf.as_data $ Pdf.load d 5) $ Pdf.read _rc4
+Option.bind (\d Option.bind Pdf.as_data $ Pdf.load d 5) $ Pdf.read (_rc4 △)
 # = (some CEC3BC63F982EF5352693632035376AD32D6CA16FA2992513224A813653C2BCB0B59BDEEAF440BA2CD3D475B)
 
 # With either password it is the text again (the owner's takes longer: it
@@ -108,9 +111,9 @@ _text = \password \file Option.map
   (\d List.join " | " $ List.map (Pdf.text d) $ Pdf.pages d)
   (Option.bind (unlock password) $ Pdf.read file)
 _to_string = Option.to_source String.to_source
-_text "tree" _rc4
+_text "tree" (_rc4 △)
 # = (some "Hello, secret!")
-_text "owner" _aes
+_text "owner" (_aes △)
 # = (some "Hello, secret!")
-_text "guess" _rc4
+_text "guess" (_rc4 △)
 # = none
