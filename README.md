@@ -89,7 +89,8 @@ Steps 1–3 are one `lambada build`:
    `Lambada.compile_to_dag_with_spans`) and `Lambada.prelude` back out of the
    linked modules as DAGs that stand on their own, and writes them to
    `submodules/lambada/compiler/`, which is where the
-   [compiler source](./src/lambada/compiler.lamb) is published as a tree; the
+   [compiler source](./src/lambada/compiler.lamb) is published as a tree, with
+   the tree calculus runtime it was probed with beside it in `bin/tree-calculus/`; the
    scopes lambada's codemirror demo offers go to its `codemirror/demo/env-dags/`
    the same way. Each is numbered by a walk from the symbols it is cut for, so
    an edit to a module it does not use leaves its bytes alone.
