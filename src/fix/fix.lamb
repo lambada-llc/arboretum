@@ -37,13 +37,12 @@ _lookup_or = \d \k fix $ \self triage d _ (\h \t _if (_eq (Pair.fst h) k) (\_ Pa
 _insert = \le \x fix $ \self triage [x] _ (\h \t _if (le x h) (\_ △ x (△ h t)) (\z △ h (_at z self t)) △)
 _sort = \le _foldr (_insert le) []
 _is_zero = _is_empty
-_succ = fix $ \self triage [true] _ (\h \t _if h (\z △ false (_at z self t)) (\_ △ true t) △)
-_pred = fix $ \self triage [] _ (\h \t _if h (\_ triage [] (\_ _) (\_ \_ △ false t) t) (\z △ true (_at z self t)) △)
-_add = fix $ \self \a \b triage b _ (\ha \ta triage a _ (\hb \tb let (self ta tb) $ \r
-  _if ha (\_ _if hb (\_ △ false (_succ r)) (\_ △ true r) △) (\_ △ hb r) △) b) a
+_succ = fix $ \self triage [true] _ (\h \t triage (\t △ true t) (\_ \t △ false (self t)) _ h t)
+_pred = fix $ \self triage [] _ (\h \t triage (\t △ true (self t)) (\_ \t triage [] (\_ _) (\_ \_ △ false t) t) _ h t)
+_add = fix $ \self \a \b triage b _ (\ha \ta triage a _ (\hb \tb
+  triage (\hb \r △ hb r) (\_ \hb \r triage (\r △ true r) (\_ \r △ false (_succ r)) _ hb r) _ ha hb (self ta tb)) b) a
 _dbl = \n triage [] _ (\_ \_ △ false n) n
 _mul = \a fix $ \self triage 0 _ (\h \t let (_dbl (self t)) $ \r _if h (\_ _add a r) (\_ r) △)
-_sum = _foldl _add 0
 # v: the verdict on the bits below
 _cmp = fix $ \self \v \a \b triage (triage v (\_ true) (\_ \_ true) b) _
   (\ha \ta triage false _ (\hb \tb self (_if (_eq ha hb) (\_ v) (\_ hb) △) ta tb) b) a
@@ -84,30 +83,35 @@ _inst = \i \p fix $ \self triage _ (\r △ r)
 _reduce = \a \b \k △ (△ a b) k
 _dispatch = \r \k △ (△ r) k
 # [_sstep on osp oap oh st z]: on red st' z (red: a rule fired), osp i a b k z
-# (the rule depends on var i's shape), oap i a b k z (var i applied), oh r z
-_sred = \on \osp \oap \a \b \k \z _view
-  (\z on false (_dispatch (_sstem b) k) z)
-  (\u \z on false (_dispatch (_sfork u b) k) z)
-  (\u \y \z _view
-    (\z on true (_dispatch y k) z)
-    (\u2 \z on true (_reduce y b (△ (△ (△ u2) b) k)) z)
-    (\w \x \z _view
-      (\z on true (_dispatch w k) z)
-      (\d \z on true (_reduce x d k) z)
-      (\d \e \z on true (_reduce y d (△ (△ e) k)) z)
-      (\i \z osp i a b k z)
-      b z)
-    (\i \z osp i a b k z)
-    u z)
-  (\i \z oap i a b k z)
-  a z
-_sdisp = \on \oh \r \k \z _lmatch (\z oh r z)
-  (\fr \k2 \z triage _
-    (\e on false (_reduce r e k2) z)
-    (\l \x triage (\z on false (_reduce x r k2) z) (\fn \z on false (_reduce fn x (△ (△ r) k2)) z) _ l z)
-    fr) k z
-_sstep = \on \osp \oap \oh \st \z triage _ _
-  (\h \k triage _ (\r _sdisp on oh r k z) (\a \b _sred on osp oap a b k z) h) st
+# (the rule depends on var i's shape), oap i a b k z (var i applied), oh r z.
+# Each case is a closed handler given its data after it is picked: an applied
+# lambda would copy every argument through all the cases it does not take.
+_e_on = Pair.fst
+_e_osp = \e Pair.fst (Pair.snd e)
+_e_oap = \e Pair.fst (Pair.snd (Pair.snd e))
+_e_oh = \e Pair.snd (Pair.snd (Pair.snd e))
+_sr222 = \d \e \w \x \y \a \b \k \en \z _e_on en true (_reduce y d (△ (△ e) k)) z
+_sr221 = \d \w \x \y \a \b \k \en \z _e_on en true (_reduce x d k) z
+_sr220 = \w \x \y \a \b \k \en \z _e_on en true (_dispatch w k) z
+_sr22v = \i \w \x \y \a \b \k \en \z _e_osp en i a b k z
+_sr22 = \w \x \y \a \b \k \en \z _view _sr220 _sr221 _sr222 _sr22v b w x y a b k en z
+_sr21 = \u2 \y \a \b \k \en \z _e_on en true (_reduce y b (△ (△ (△ u2) b) k)) z
+_sr20 = \y \a \b \k \en \z _e_on en true (_dispatch y k) z
+_sr2v = \i \y \a \b \k \en \z _e_osp en i a b k z
+_sr2 = \u \y \a \b \k \en \z _view _sr20 _sr21 _sr22 _sr2v u y a b k en z
+_sr1 = \u \a \b \k \en \z _e_on en false (_dispatch (_sfork u b) k) z
+_sr0 = \a \b \k \en \z _e_on en false (_dispatch (_sstem b) k) z
+_srv = \i \a \b \k \en \z _e_oap en i a b k z
+_sred = \a \b \k \en \z _view _sr0 _sr1 _sr2 _srv a a b k en z
+_sd_caa = \fn \x \k2 \r \en \z _e_on en false (_reduce fn x (△ (△ r) k2)) z
+_sd_call = \x \k2 \r \en \z _e_on en false (_reduce x r k2) z
+_sd_c = \l \x \k2 \r \en \z triage _sd_call _sd_caa _ l x k2 r en z
+_sd_ap = \e \k2 \r \en \z _e_on en false (_reduce r e k2) z
+_sd_fr = \fr \k2 \r \en \z triage _ _sd_ap _sd_c fr k2 r en z
+_sd_halt = \r \en \z _e_oh en r z
+_sdisp = \r \k \en \z triage _sd_halt _ _sd_fr k r en z
+_st_h = \h \k \en \z triage _ (\r _sdisp r k) (\a \b _sred a b k) h en z
+_sstep = \on \osp \oap \oh \st \z triage _ _ _st_h st (△ on (△ osp (△ oap oh))) z
 
 _inst_frames = \i \p _map (\fr triage _ (\e △ (_inst i p e))
   (\l \x let (_inst i p x) $ \x triage (△ △ x) (\fn △ (△ (_inst i p fn)) x) _ l) fr)
@@ -119,7 +123,6 @@ _inst_state = \i \p \st triage _ _ (\h \k △
 # ret v = △ v; let r = fn arg in body = △ (△ r fn) (△ arg body);
 # split i: △ (△ i) (△ (△ u v) (△ leaf (△ stem fork))). Giving up: △, or △ △
 # when only the result met the recursive call, and more arguments may help.
-_ret = \v △ v
 _ab = \code △ △ code
 _aborted = triage false (\_ false) (\l \_ triage true (\_ false) (\_ \_ false) l)
 _ab_code = \p Pair.snd p
@@ -127,24 +130,25 @@ _let = \r \fn \arg \body _if (_aborted body) (\_ body) (\_ △ (△ r fn) (△ a
 _split = \i \u \v \pl \ps \pf
   _if (_aborted pl) (\_ pl) (\_ _if (_aborted ps) (\_ ps) (\_ _if (_aborted pf) (\_ pf)
     (\_ △ (△ i) (△ (△ u v) (△ pl (△ ps pf)))) △) △) △
-# Driving context: △ arity (△ next (△ pend (△ splittable (△ depth (△ maxsplits (△ fuel lazy))))))
+# Driving context: △ fuel (△ lazy (△ arity (△ next (△ pend (△ splittable (△ depth maxsplits))))));
+# fuel and lazy are read on every step
 # pend: [△ var remaining-arguments], the partial recursive calls
-_cx_ar = Pair.fst
-_cx_next = \c Pair.fst (Pair.snd c)
-_cx_pend = \c Pair.fst (Pair.snd (Pair.snd c))
-_cx_spl = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd c)))
-_cx_depth = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))
-_cx_max = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c)))))
-_cx_fuel = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
-_cx_lazy = \c Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
-_cx = \ar \nx \pd \sp \dp \mx \fu \lz △ ar (△ nx (△ pd (△ sp (△ dp (△ mx (△ fu lz))))))
+_cx_fuel = Pair.fst
+_cx_lazy = \c Pair.fst (Pair.snd c)
+_cx_ar = \c Pair.fst (Pair.snd (Pair.snd c))
+_cx_next = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd c)))
+_cx_pend = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))
+_cx_spl = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c)))))
+_cx_depth = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
+_cx_max = \c Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
+_cx = \ar \nx \pd \sp \dp \mx \fu \lz △ fu (△ lz (△ ar (△ nx (△ pd (△ sp (△ dp mx))))))
 _pend_of = \c \i _lookup_or 0 i (_cx_pend c)
 _has_pend = \c _any_var (\j Bool.not (_is_zero (_pend_of c j)))
 _has_self = _has_var 0
 _fresh = \c \n _cx (_cx_ar c) (_add (_cx_next c) n) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
 _with_pend = \c \r \m _cx (_cx_ar c) (_succ (_cx_next c)) (△ (△ r m) (_cx_pend c)) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
 _split_cx = \c \u \v _cx (_cx_ar c) (_add (_cx_next c) 2) (_cx_pend c) (△ u (△ v (_cx_spl c))) (_succ (_cx_depth c)) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
-_tick = \c _cx (_cx_ar c) (_cx_next c) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_max c) (_pred (_cx_fuel c)) (_cx_lazy c)
+_tick = \c △ (_pred (Pair.fst c)) (Pair.snd c)
 _escapes = \c \a \b _or_l (_has_self a) (\_ _or_l (_has_self b) (\_ _or_l (_has_pend c a) (\_ _has_pend c b)))
 
 # the driver's moves, one per outcome of a step
@@ -157,10 +161,10 @@ _on_split = \self \i \a \b \k \c
   _if (_and_l (_any (_eq i) (_cx_spl c)) (\_ _and_l (_lt (_cx_depth c) (_cx_max c))
         (\_ _or_l (_has_self a) (\_ _has_self b))))
     (\z let (_reduce a b k) $ \st let (_cx_next c) $ \u let (_succ u) $ \v let (_split_cx c u v) $ \c2
-      _split i u v
-        (_at z self c2 (_inst_state i (_lit △) st))
-        (_at z self c2 (_inst_state i (_sstem (_var u)) st))
-        (_at z self c2 (_inst_state i (_sfork (_var u) (_var v)) st)))
+      # a case that gives up decides the result: the later ones are not driven
+      let (_at z self c2 (_inst_state i (_lit △) st)) $ \pl _if (_aborted pl) (\_ pl) (\z
+      let (_at z self c2 (_inst_state i (_sstem (_var u)) st)) $ \ps _if (_aborted ps) (\_ ps) (\z
+      let (_at z self c2 (_inst_state i (_sfork (_var u) (_var v)) st)) $ \pf _split i u v pl ps pf) z) z)
     (\z _at z _opaque self a b k c) z) △
 _on_apply = \self \i \a \b \k \c
   _if (_or_l (_has_self b) (\_ _has_pend c b)) (\_ _ab 2) (\z
@@ -169,29 +173,39 @@ _on_apply = \self \i \a \b \k \c
     _let r (_var i) b (_at z self (_with_pend c r m) (_dispatch (_var r) k))) △
 # a self-free run of a b on its own: △ r if it returns r within n steps without
 # meeting a variable, else △
-_sub_run = fix $ \self \n \st _if (_is_zero n) (\_ △) (\w
-  _sstep (\_ \st2 \w _at w self (_pred n) st2) (\_ \_ \_ \_ \_ △) (\_ \_ \_ \_ \_ △) (\r \_ △ r) st w) △
-_unlazy = \c _cx (_cx_ar c) (_cx_next c) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) false
-_is_varv = triage false (\_ false) (\l \_ triage true (\_ false) (\_ \_ false) l)
+_sub_on = \_ \st2 \z Pair.fst z (_pred (Pair.snd z)) st2
+_sub_var = \_ \_ \_ \_ \_ △
+_sub_run = fix $ \self \n triage (\_ △) _ (\_ \_ \st _sstep _sub_on _sub_var _sub_var (\r \_ △ r) st (△ self n)) n
+_unlazy = \c △ (Pair.fst c) (△ false (Pair.snd (Pair.snd c)))
 # Lazy driving: a self-free application over variables is run on its own; if it
 # returns a value no bigger than its parts, that is its result; otherwise it is
 # bound opaquely, and driven into after all only if its result meets the
 # recursive call later.
+# each outcome is a closed handler given its data after it is picked, so that
+# nothing of a case not taken is evaluated ahead
+_lazy_redo = \self \c \a \b \st \r \body self (_unlazy c) st
+_lazy_keep = \self \c \a \b \st \r \body _let r a b body
+_lazy_bind = \self \c \a \b \k \st let (_cx_next c) $ \r let (self (_fresh c 1) (_dispatch (_var r) k)) $ \body
+  _if (_and_l (_aborted body) (\_ Bool.not (_is_zero (_ab_code body)))) (\_ _lazy_redo) (\_ _lazy_keep) △ self c a b st r body
+_lazy_esc = \self \c \a \b \k \st _ab 2
+_lazy_opaque = \self \c \a \b \k \st \o _if (_or_l (_has_pend c a) (\_ _has_pend c b)) (\_ _lazy_esc) (\_ _lazy_bind) △ self c a b k st
+_lazy_inline = \self \c \a \b \k \st \o self c (_dispatch (triage _ (\r r) _ o) k)
 _lazy = \self \c \a \b \k \st
   let (_sub_run 400 (_reduce a b [])) $ \o
-  _if (triage false (\v _lte (_vsize v) (_add (_vsize a) (_vsize b))) (\_ \_ false) o)
-    (\w _at w self c (_dispatch (triage _ (\r r) _ o) k))
-    (\w _if (_or_l (_has_pend c a) (\_ _has_pend c b)) (\_ _ab 2) (\w
-      let (_cx_next c) $ \r let (_at w self (_fresh c 1) (_dispatch (_var r) k)) $ \body
-      _if (_and_l (_aborted body) (\_ Bool.not (_is_zero (_ab_code body))))
-        (\w _at w self (_unlazy c) st)
-        (\_ _let r a b body) w) w) △
-_lazy_ok = \c \st triage false _ (\h \_ _and_l (_cx_lazy c) (\_ triage false (\_ false) (\a \b
-  _and_l (Bool.not (_is_varv a)) (\_ _and_l (Bool.not (_has_self a)) (\_ _and_l (Bool.not (_has_self b))
-    (\_ _or_l (_any_var (\_ true) a) (\_ _any_var (\_ true) b))))) h)) st
-_go = fix $ \self \c \st _if (_lazy_ok c st)
-  (\w triage _ _ (\h \k triage _ _ (\a \b _at w _lazy self c a b k st) h) st)
-  (\w _sstep (_on_next self) (_on_split self) (_on_apply self) _on_halt st c) △
+  _if (triage false (\v _lte (_vsize v) (_add (_vsize a) (_vsize b))) (\_ \_ false) o) (\_ _lazy_inline) (\_ _lazy_opaque) △
+    self c a b k st o
+# what x mentions: △ nothing, △ △ variables but not the recursive call, △ △ △ the call
+_vk_max = \p \q triage q (\_ triage (△ △) (\_ △ △) (\_ \_ △ △ △) q) (\_ \_ △ △ △) p
+_vk = fix $ \self triage _ (\_ △)
+  (\l \j triage (triage (△ △ △) (\_ △ △) (\_ \_ △ △) j) (\a self a) (\a \b _vk_max (self a) (self b)) l)
+# a b may be run on its own: a is not a variable, and a b mentions variables but not the call
+_lz_vars = \a \b let (_vk b) $ \kb triage (triage false (\_ true) (\_ \_ false) kb) (\_ triage true (\_ true) (\_ \_ false) kb) (\_ \_ false) (_vk a)
+_lz_ab = \a \b triage _ (\_ _lz_vars) (\l \_ triage (\_ \_ false) (\_ _lz_vars) (\_ \_ _lz_vars) l) a a b
+_lz_st = \st triage _ _ (\h \_ triage _ (\_ false) _lz_ab h) st
+_lazy_ok = \c \st triage (\_ false) (\_ _lz_st) _ (_cx_lazy c) st
+_go_lazy = \self \c \st triage _ _ (\h \k triage _ _ (\a \b _lazy self c a b k st) h) st
+_go_step = \self \c \st _sstep (_on_next self) (_on_split self) (_on_apply self) _on_halt st c
+_go = fix $ \self \c \st _if (_lazy_ok c st) (\_ _go_lazy) (\_ _go_step) △ self c st
 _args = \n _map (\i △ (_var (_succ i))) (_range n)
 # [_drive f n depth]: the residual of f applied to var 0 and then var 1 .. var n
 _drive = \f \n \mx _go (_cx n (_succ n) [] (_map _succ (_range n)) 0 mx 200000 true)
@@ -339,24 +353,35 @@ _build = fix $ \self \e _ir (\t \_ t) (\_ \_ _) (\m \n \_ \z (self m) (self n)) 
 # 3; a reduction at depth d weighs 3^(3-d), so the total is the mean over the
 # 27 depth-3 paths scaled by 27
 _cweights = [27; 9; 3; 1]
-_cost_go = \per_call fix $ \self \st \d \nx \fuel
-  _if (_is_zero fuel) (\_ 270000) (\w
-  _sstep
-    (\red \st2 \w _add (_if red (\_ _nth_or 0 d _cweights) (\_ 0) △) (_at w self st2 d nx (_pred fuel)))
-    (\i \a \b \k \w _if (_lt d 3)
-      (\w let (_reduce a b k) $ \st let (_succ d) $ \d2 let (_succ nx) $ \nv
-        _sum [_at w self (_inst_state i (_lit △) st) d2 (_add nx 2) fuel;
-                  self (_inst_state i (_sstem (_var nx)) st) d2 (_add nx 2) fuel;
-                  self (_inst_state i (_sfork (_var nx) (_var nv)) st) d2 (_add nx 2) fuel])
-      (\_ 0) w)
-    (\i \a \b \k \w _add (_if (_is_zero i) (\_ _mul per_call (_nth_or 0 d _cweights)) (\_ 0) △)
-      (_at w self (_dispatch (_var nx) k) d (_succ nx) (_pred fuel)))
-    (\r \_ 0)
-    st w) △
+# [_cg_loop st e fuel]: △ n r, n the reductions at this depth before the path
+# splits or ends, r the cost of the rest; counting n alone keeps the per-step
+# work to an increment. e: △ loop (△ per_call (△ ws nx)), ws the weights from
+# this depth on, so a split is allowed while two remain. The step's handlers
+# are closed: they read e and the fuel from the state z the stepper passes on.
+_ce = \self \pc \ws \nx △ self (△ pc (△ ws nx))
+_cez = \e \f Pair.let e $ \self \r Pair.let r $ \pc \r Pair.let r $ \ws \nx f self pc ws nx
+_cabs = \ws \p _add (_mul (_head_or 0 ws) (Pair.fst p)) (Pair.snd p)
+_cg_on = \red \st2 \z Pair.let z $ \fuel \e
+  let (Pair.fst e st2 e (_pred fuel)) $ \p triage p (\_ △ (_succ (Pair.fst p)) (Pair.snd p)) _ red
+_cg_sp3 = \self \pc \ws \nx \fuel \i \st let (_tail ws) $ \ws2 let (_ce self pc ws2 (_add nx 2)) $ \e2
+  △ 0 (_add (_add (_cabs ws2 (self (_inst_state i (_lit △) st) e2 fuel))
+    (_cabs ws2 (self (_inst_state i (_sstem (_var nx)) st) e2 fuel)))
+    (_cabs ws2 (self (_inst_state i (_sfork (_var nx) (_var (_succ nx))) st) e2 fuel)))
+_cg_sp2 = \self \pc \ws \nx \fuel \i \a \b \k
+  triage (\_ \_ \_ \_ \_ \_ \_ △ 0 0) _ (\_ \_ _cg_sp3) (_tail ws) self pc ws nx fuel i (_reduce a b k)
+_cg_sp = \i \a \b \k \z Pair.let z $ \fuel \e _cez e _cg_sp2 fuel i a b k
+_cg_ap2 = \self \pc \ws \nx \fuel \i \k
+  let (self (_dispatch (_var nx) k) (_ce self pc ws (_succ nx)) (_pred fuel)) $ \p
+  triage (△ (Pair.fst p) (_add (Pair.snd p) (_mul pc (_head_or 0 ws)))) (\_ p) (\_ \_ p) i
+_cg_ap = \i \a \b \k \z Pair.let z $ \fuel \e _cez e _cg_ap2 fuel i k
+_cg_h = \r \z △ 0 0
+_cg_run = \_ \_ \st \e \fuel _sstep _cg_on _cg_sp _cg_ap _cg_h st (△ fuel e)
+_cg_loop = fix $ \self \st \e \fuel triage (\_ \_ \_ △ 0 270000) _ _cg_run fuel st e fuel
+_cost_go = \pc \st \ws \nx \fuel _cabs ws (_cg_loop st (_ce _cg_loop pc ws nx) fuel)
 # f applied to the arguments [ss] says: true for the recursive call, false for an argument
 _cost = \per_call \f \ss let (_map (\j △ (_succ j) (_nth_or false j ss)) (_range (_length ss))) $ \ix
   let (_map (\p _if (Pair.snd p) (\_ _var 0) (\_ _var (Pair.fst p)) △) ix) $ \vs
-  _cost_go per_call (_reduce (_lit f) (_head_or _ vs) (_map (\v △ v) (_tail vs))) 0 100 20000
+  _cost_go per_call (_reduce (_lit f) (_head_or _ vs) (_map (\v △ v) (_tail vs))) _cweights 100 20000
 
 # ---------- candidates
 _xs_from2 = \n _tail (_map _succ (_range n))
@@ -373,20 +398,26 @@ _ss_f = \n △ true (_map (\_ false) (_range n))
 # the result, or △
 _residual = \f \mx (fix $ \self \n _if (_lt 4 n) (\_ △)
     (\w let (_drive f n mx) $ \p _if (_aborted p) (\w _if (_eq (_ab_code p) 1) (\w _at w self (_succ n)) (\_ △) w) (\_ △ n p) w) △) 1
-# candidates: △ tree est
+# candidates: △ tree (△ small-tree (△ per_call (△ code ss))), the last three what
+# [_cost] estimates the tree's speed from, run only by [fast]
 _cands = \f _concat_map (\mx
   let (_residual f mx) $ \r triage [] (\_ []) (\n \p
     _concat_map (\inplace
       let (_d_of n inplace false p) $ \d1 let (_d_of n inplace true p) $ \d2 let (_f_of n inplace p) $ \fp
       let (_m_of n) $ \m
-      [△ (_knot d1) (△ (wait m d1) (_cost 0 d1 (_ss_d n)));
-       △ (_knot d2) (△ (wait m d2) (_cost 0 d2 (_ss_d n)));
-       △ (fix fp) (△ (fix fp) (_cost 12 fp (_ss_f n)))]) [false; true]) r) [1; 3]
+      [△ (_knot d1) (△ (wait m d1) (△ 0 (△ d1 (_ss_d n))));
+       △ (_knot d2) (△ (wait m d2) (△ 0 (△ d2 (_ss_d n))));
+       △ (fix fp) (△ (fix fp) (△ 12 (△ fp (_ss_f n))))]) [false; true]) r) [1; 3]
 small = \f _foldl (\a \c let (Pair.fst (Pair.snd c)) $ \t _if (_lt (_size t) (_size a)) (\_ t) (\_ a) △)
   (fix f) (_cands f)
-fast = \f Pair.fst (_foldl (\a \c let (△ (Pair.fst c) (Pair.snd (Pair.snd c))) $ \b
+_est = \e Pair.let e $ \pc \r Pair.let r $ \code \ss _cost pc code ss
+# a candidate met again (the residuals at both depths often agree) cannot win:
+# a later one wins only by being faster
+_fast_key = \c △ (Pair.fst c) (Pair.snd (Pair.snd c))
+_nub_cands = fix $ \self _lmatch [] (\h \t △ h (_filter (\j Bool.not (_eq (_fast_key h) (_fast_key j))) (self t)))
+fast = \f Pair.fst (_foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
     _if (_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △)
-  (△ (fix f) (_cost 12 f (_ss_f 1))) (_cands f))
+  (△ (fix f) (_cost 12 f (_ss_f 1))) (_nub_cands (_cands f)))
 
 _to_string = Bool.to_source
 _length_body = \self triage 0 _ (\_ \t _succ (self t))
