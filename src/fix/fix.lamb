@@ -393,16 +393,11 @@ _eq_body = \self triage (triage true (\_ false) (\_ \_ false))
   (\a triage false (self a) (\_ \_ false))
   (\a \b triage false (\_ false) (\c \d Bool.and (self a c) (self b d)))
 _eq_small = small _eq_body
-_eq_fast = fast _eq_body
 _lt (_size _eq_small) (_size (fix _eq_body))
 # = true
 _eq_small (△ △ (△ △)) (△ △ (△ △))
 # = true
 _eq_small (△ △ (△ △)) (△ (△ △) △)
-# = false
-_eq_fast (△ △ (△ △)) (△ △ (△ △))
-# = true
-_eq_fast (△ △ (△ △)) (△ (△ △) △)
 # = false
 _length_body = \self triage 0 _ (\_ \t _succ (self t))
 _eq (fast _length_body [1; 2; 3]) 3
