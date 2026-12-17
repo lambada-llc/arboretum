@@ -64,6 +64,10 @@ done
 for symbol in $compilers prelude; do
   mv "$compiler/$symbol.dag.new" "$compiler/$symbol.dag"
 done
+# And the runtime they were built and probed with, which is what runs them for
+# anyone without a tree-calculus checkout: lambada ships the two together.
+cp submodules/tree-calculus/bin/dag.js submodules/tree-calculus/bin/main.js \
+  submodules/lambada/bin/tree-calculus/
 
 # The compiler's statement splitting on its own. Nothing compiles with it, so
 # there is nothing to probe: lambada holds its editor's splitting to it, which
