@@ -125,31 +125,60 @@ _check_input = \variants \i \args
                     _exceeds (List.concat input " steps") steps 2 1;
                     _exceeds (List.concat input " steps") steps 2 0]
 
-# Holds a function's __smallest and __fastest variants to their names, against
-# its plain definition, which is free to trade one off against the other: the
-# smallest is no larger a tree than either other, the fastest takes no more
-# reduction steps than either other on any of [inputs] (each a list of
-# arguments, applied in turn), and all three agree on what they return.
-# Best effort, so only as good as the inputs. Steps are those of
-# Reflect.eval_with_cost: plain eager reduction, rules 1 to 3c counted, nothing
-# cached or shared between runs. Returns the violated constraints, one string
-# each; [] is a pass.
-check_variants = \smallest \plain \fastest \inputs
-  let [smallest; plain; fastest] $ \variants
-  let (List.map size variants) $ \sizes
-  List.concat (List.concat (_exceeds "size" sizes 0 1) (_exceeds "size" sizes 0 2)) $
-    List.concat_list $ List.zip_with (_check_input variants) (List.range (List.length inputs)) inputs
+_claims = ["smallest"; "fastest"]
+
+# [what: <claimant> <a> > <other> <b>] for each entry of [measured], a list of
+# (name, measure), that the one named [claimant] exceeds. Nothing if absent.
+_exceeds = \what \claimant \measured
+  List.concat_map (Pair.match $ \name \a Bool.match [] (List.concat_map (Pair.match $ \other \b
+      Bool.match
+        [List.concat_list [what; ": "; name; " "; Nat.to_string a; " > "; other; " "; Nat.to_string b]]
+        []
+        (Nat.is_lte a b)) measured)
+    (equal name claimant)) measured
+
+_apply_all = \f List.foldl
+  (\acc \arg Pair.let acc $ \r \c Pair.let (Reflect.eval_with_cost r arg) $ \r \d △ r (Nat.add c d))
+  (△ f 0)
+
+_check_input = \named \i \args
+  let (List.map (Pair.map_snd (\f _apply_all f args)) named) $ \runs
+  let (List.concat "input " (Nat.to_string i)) $ \input
+  let (Pair.fst (Pair.snd (List.nth_or △ 0 runs))) $ \expected
+  List.concat
+    (List.concat_map (Pair.match $ \name \run
+        Bool.match [List.concat_list [input; ": "; name; " disagrees with plain"]] [] (equal expected (Pair.fst run)))
+      runs)
+    (_exceeds (List.concat input " steps") "fastest" (List.map (Pair.map_snd Pair.snd) runs))
+
+# Holds a function's variants to their names, against its plain definition:
+# [variants] is a record that may give any of "smallest" and "fastest". The
+# smallest is no larger a tree than plain or any other variant, the fastest
+# takes no more reduction steps than any of them on any of [inputs] (each a
+# list of arguments, applied in turn), and every variant returns what plain
+# does. Plain is free to trade one off against the other. Best effort, so only
+# as good as the inputs. Steps are those of Reflect.eval_with_cost: plain eager
+# reduction, rules 1 to 3c counted, nothing cached or shared between runs.
+# Returns the violated constraints, one string each; [] is a pass.
+check_variants = \plain \variants \inputs
+  let (Map.entries variants) $ \given
+  let (△ (△ "plain" plain) given) $ \named
+  List.concat_list
+    [List.concat_map (Pair.match $ \name \_
+         Bool.match [List.concat "unknown variant " name] [] (List.any (equal name) _claims))
+       given;
+     _exceeds "size" "smallest" (List.map (Pair.map_snd size) named);
+     List.concat_list $ List.zip_with (_check_input named) (List.range (List.length inputs)) inputs]
 
 violations_to_string = \violations List.match "ok" (\_ \_ List.join "\n" violations) violations
 
 _to_string = violations_to_string
-check_variants Nat.succ__smallest Nat.succ Nat.succ__fastest [[0]; [1]; [255]]
+check_variants Nat.succ { "smallest": Nat.succ__smallest, "fastest": Nat.succ__fastest } [[0]; [1]; [255]]
 # = ok
-check_variants Nat.succ__fastest Nat.pred Nat.succ__smallest [[0]; [255]]
-# = size: smallest 94 > fastest 75
-#   input 0: plain disagrees with smallest
-#   input 0 steps: fastest 16 > plain 1
-#   input 0 steps: fastest 16 > smallest 1
-#   input 1: plain disagrees with smallest
-#   input 1 steps: fastest 160 > plain 11
-#   input 1 steps: fastest 160 > smallest 145
+check_variants Nat.succ { "fastest": Nat.succ__smallest } [[0]; [255]]
+# = input 0 steps: fastest 16 > plain 1
+#   input 1 steps: fastest 160 > plain 145
+check_variants Nat.pred { "smallest": Nat.succ__smallest } [[1]]
+# = input 0: smallest disagrees with plain
+check_variants Nat.succ { "fastst": Nat.succ__fastest } [[0]]
+# = unknown variant fastst

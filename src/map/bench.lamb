@@ -115,9 +115,9 @@ Bench.run [Map.pmap_remove;           △ △ △; Map.pmap_set__smallest (△ �
 
 _to_string = Bench.violations_to_string
 _m = Map.pmap_set__smallest (△ △ △) △ △
-Bench.check_variants Map.pmap_get__smallest Map.pmap_get Map.pmap_get__fastest [[△; △]; [△ △; _m]; [△ △ △; _m]]
+Bench.check_variants Map.pmap_get { "smallest": Map.pmap_get__smallest, "fastest": Map.pmap_get__fastest } [[△; △]; [△ △; _m]; [△ △ △; _m]]
 # = ok
-Bench.check_variants Map.pmap_set__smallest Map.pmap_set Map.pmap_set__fastest [[△; △; △]; [△ △; △; △]; [△ △ △; △; △]; [△ △; △; _m]]
+Bench.check_variants Map.pmap_set { "smallest": Map.pmap_set__smallest, "fastest": Map.pmap_set__fastest } [[△; △; △]; [△ △; △; △]; [△ △ △; △; △]; [△ △; △; _m]]
 # = ok
-Bench.check_variants Map.pmap_remove__smallest Map.pmap_remove Map.pmap_remove__fastest [[△; Map.pmap_set__smallest △ △ △]; [△ △; _m]; [△ △ △; _m]]
+Bench.check_variants Map.pmap_remove { "smallest": Map.pmap_remove__smallest, "fastest": Map.pmap_remove__fastest } [[△; Map.pmap_set__smallest △ △ △]; [△ △; _m]; [△ △ △; _m]]
 # = ok

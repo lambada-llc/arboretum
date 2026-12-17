@@ -81,5 +81,5 @@ Bench.run [Snat.size__fastest;    Snat.size__125]
 #   328 | 569 1267 1590 1713 40 46 39 | 1836 3428
 
 _to_string = Bench.violations_to_string
-Bench.check_variants Snat.size__smallest Snat.size Snat.size__fastest [[△]; [fix]; [Snat.size__125]]
+Bench.check_variants Snat.size { "smallest": Snat.size__smallest, "fastest": Snat.size__fastest } [[△]; [fix]; [Snat.size__125]]
 # = ok

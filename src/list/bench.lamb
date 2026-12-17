@@ -168,15 +168,15 @@ Bench.run [List.length; [1; 2; 3; 4; 5; 6; 7; 8]]
 #   27 | 32 107 125 122  9  7 28 | 139 291
 
 _to_string = Bench.violations_to_string
-Bench.check_variants List.length__smallest List.length List.length__fastest [[[]]; [[1]]; [[1; 2; 3]]; [[1; 2; 3; 4; 5; 6; 7; 8]]]
+Bench.check_variants List.length { "smallest": List.length__smallest, "fastest": List.length__fastest } [[[]]; [[1]]; [[1; 2; 3]]; [[1; 2; 3; 4; 5; 6; 7; 8]]]
 # = input 3 steps: fastest 306 > plain 291
-Bench.check_variants List.range__smallest List.range List.range__fastest [[0]; [1]; [10]]
+Bench.check_variants List.range { "smallest": List.range__smallest, "fastest": List.range__fastest } [[0]; [1]; [10]]
 # = ok
-Bench.check_variants List.concat__smallest List.concat List.concat__fastest [[[]; []]; ["hello "; "world"]; [[1; 2; 3]; [4; 5; 6]]]
+Bench.check_variants List.concat { "smallest": List.concat__smallest, "fastest": List.concat__fastest } [[[]; []]; ["hello "; "world"]; [[1; 2; 3]; [4; 5; 6]]]
 # = ok
-Bench.check_variants List.foldl__smallest List.foldl List.foldl__fastest [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
+Bench.check_variants List.foldl { "smallest": List.foldl__smallest, "fastest": List.foldl__fastest } [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
 # = ok
-Bench.check_variants List.foldr__smallest List.foldr List.foldr__fastest [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
+Bench.check_variants List.foldr { "smallest": List.foldr__smallest, "fastest": List.foldr__fastest } [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
 # = ok
-Bench.check_variants List.map__smallest List.map List.map__fastest [[Nat.succ; []]; [Nat.succ; [1; 2; 3; 4; 5; 6; 7; 8]]]
+Bench.check_variants List.map { "smallest": List.map__smallest, "fastest": List.map__fastest } [[Nat.succ; []]; [Nat.succ; [1; 2; 3; 4; 5; 6; 7; 8]]]
 # = ok
