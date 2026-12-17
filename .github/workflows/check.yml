@@ -56,9 +56,10 @@ jobs:
           fi
           echo "OK: test outputs unchanged"
 
-      # The same contract for what build.sh writes into lambada: the compilers
-      # and the codemirror demo's scopes. Each is numbered from what it is built
-      # from, so a change here means this source now builds something else, and
+      # The same contract for what build.sh writes into lambada: the compilers,
+      # the runtime they were probed with, and the codemirror demo's scopes.
+      # Each is numbered from what it is built from, so a change here means this
+      # source (or the pinned tree-calculus) now builds something else, and
       # lambada would go on shipping the old one: commit the regenerated files
       # in lambada and pin submodules/lambada to that commit.
       - name: Check lambada holds what this source builds
