@@ -353,3 +353,23 @@ Bench.run [_sub100;       255]
 Bench.run [_sub100_const; 255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #   27 | 172 294 475 450 10 31 50 | 466 1016
+
+_to_string = Bench.violations_to_string
+Bench.check_variants Nat.succ__smallest Nat.succ Nat.succ__fastest [[0]; [1]; [255]; [65535]]
+# = ok
+Bench.check_variants Nat.pred__smallest Nat.pred Nat.pred__fastest [[1]; [2]; [255]; [65536]]
+# = ok
+Bench.check_variants Nat.canonicalize__smallest Nat.canonicalize Nat.canonicalize__fastest [[0]; [[false; false]]; [[true; false; true; false; false]]]
+# = ok
+Bench.check_variants Nat.ncsub__smallest Nat.ncsub Nat.ncsub__fastest [[5; 3]; [255; 127]; [256; 1]]
+# = ok
+Bench.check_variants Nat.sub__smallest Nat.sub Nat.sub__fastest [[5; 3]; [255; 127]; [256; 1]; [3; 5]]
+# = ok
+Bench.check_variants Nat.is_lte__smallest Nat.is_lte Nat.is_lte__fastest [[0; 0]; [1; 2]; [127; 255]; [255; 127]; [65535; 65536]]
+# = ok
+Bench.check_variants Nat.divmod__smallest Nat.divmod Nat.divmod__fastest [[0; 3]; [7; 3]; [255; 10]; [65535; 255]]
+# = input 0 steps: fastest 178 > smallest 82
+Bench.check_variants Nat.div__smallest Nat.div Nat.div__fastest [[7; 3]; [255; 10]]
+# = ok
+Bench.check_variants Nat.mod__smallest Nat.mod Nat.mod__fastest [[7; 3]; [255; 10]]
+# = ok

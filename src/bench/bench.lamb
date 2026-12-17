@@ -97,3 +97,59 @@ run [_exercise_all_rules_n; 10]
 run [_exercise_all_rules_n; 100]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
 #   395 | 1993 2866 3676 4074 205 200 591 | 4859 8746
+
+_variant_names = ["smallest"; "plain"; "fastest"]
+
+# [what: <i> <a> > <j> <b>] if the i-th of [measures] exceeds the j-th, else nothing.
+_exceeds = \what \measures \i \j
+  let (List.nth_or 0 i measures) $ \a
+  let (List.nth_or 0 j measures) $ \b
+  Bool.match
+    [List.concat_list [what; ": "; List.nth_or "" i _variant_names; " "; Nat.to_string a;
+                       " > "; List.nth_or "" j _variant_names; " "; Nat.to_string b]]
+    []
+    (Nat.is_lte a b)
+
+_apply_all = \f List.foldl
+  (\acc \arg Pair.let acc $ \r \c Pair.let (Reflect.eval_with_cost r arg) $ \r \d △ r (Nat.add c d))
+  (△ f 0)
+
+_check_input = \variants \i \args
+  let (List.map (\f _apply_all f args) variants) $ \runs
+  let (List.map Pair.fst runs) $ \results
+  let (List.map Pair.snd runs) $ \steps
+  let (List.concat "input " (Nat.to_string i)) $ \input
+  let (\j Bool.match [List.concat_list [input; ": "; List.nth_or "" j _variant_names; " disagrees with smallest"]] []
+                     (equal (List.nth_or △ 0 results) (List.nth_or △ j results))) $ \agrees
+  List.concat_list [agrees 1; agrees 2;
+                    _exceeds (List.concat input " steps") steps 2 1;
+                    _exceeds (List.concat input " steps") steps 2 0]
+
+# Holds a function's __smallest and __fastest variants to their names, against
+# its plain definition, which is free to trade one off against the other: the
+# smallest is no larger a tree than either other, the fastest takes no more
+# reduction steps than either other on any of [inputs] (each a list of
+# arguments, applied in turn), and all three agree on what they return.
+# Best effort, so only as good as the inputs. Steps are those of
+# Reflect.eval_with_cost: plain eager reduction, rules 1 to 3c counted, nothing
+# cached or shared between runs. Returns the violated constraints, one string
+# each; [] is a pass.
+check_variants = \smallest \plain \fastest \inputs
+  let [smallest; plain; fastest] $ \variants
+  let (List.map size variants) $ \sizes
+  List.concat (List.concat (_exceeds "size" sizes 0 1) (_exceeds "size" sizes 0 2)) $
+    List.concat_list $ List.zip_with (_check_input variants) (List.range (List.length inputs)) inputs
+
+violations_to_string = \violations List.match "ok" (\_ \_ List.join "\n" violations) violations
+
+_to_string = violations_to_string
+check_variants Nat.succ__smallest Nat.succ Nat.succ__fastest [[0]; [1]; [255]]
+# = ok
+check_variants Nat.succ__fastest Nat.pred Nat.succ__smallest [[0]; [255]]
+# = size: smallest 94 > fastest 75
+#   input 0: plain disagrees with smallest
+#   input 0 steps: fastest 16 > plain 1
+#   input 0 steps: fastest 16 > smallest 1
+#   input 1: plain disagrees with smallest
+#   input 1 steps: fastest 160 > plain 11
+#   input 1 steps: fastest 160 > smallest 145
