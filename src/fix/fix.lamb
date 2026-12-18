@@ -12,49 +12,8 @@
 
 # ---------- eager guards
 _at = \u \f f
-_if = \c \t \e triage e (\_ t) _ c
-_or_l = \a \fb _if a (\_ true) fb △
-_and_l = \a \fb _if a fb (\_ false) △
-# ---------- the lists and numbers used here, written out: the closure of this
-# file is core, Bool and Pair, so that List, Nat and equal can be built with it.
-# Numbers are Nat's, least significant bit first, without trailing zeros.
-_lmatch = \n \c triage n _ c
-_eq = fix $ \self triage (triage true (\_ false) (\_ \_ false))
-  (\a triage false (self a) (\_ \_ false))
-  (\a \b triage false (\_ false) (\c \d Bool.and (self a c) (self b d)))
-_map = \f fix $ \self triage [] _ (\h \t △ (f h) (self t))
-_foldl = \f fix $ \self \acc triage acc _ (\h \t self (f acc h) t)
-_foldr = \f \z fix $ \self triage z _ (\h \t f h (self t))
-_filter = \p fix $ \self triage [] _ (\h \t let (self t) $ \r _if (p h) (\_ △ h r) (\_ r) △)
-_concat = \a \b _foldr △ b a
-_concat_list = _foldr _concat []
-_concat_map = \f \l _concat_list (_map f l)
-_reverse = _foldl (\acc \h △ h acc) []
-_tail = triage [] _ (\_ \t t)
-_head_or = \d triage d _ (\h \_ h)
-_is_empty = triage true (\_ false) (\_ \_ false)
-_lookup_or = \d \k fix $ \self triage d _ (\h \t _if (_eq (Pair.fst h) k) (\_ Pair.snd h) (\z _at z self t) △)
-_insert = \le \x fix $ \self triage [x] _ (\h \t _if (le x h) (\_ △ x (△ h t)) (\z △ h (_at z self t)) △)
-_sort = \le _foldr (_insert le) []
-_is_zero = _is_empty
-_succ = fix $ \self triage [true] _ (\h \t triage (\t △ true t) (\_ \t △ false (self t)) _ h t)
-_pred = fix $ \self triage [] _ (\h \t triage (\t △ true (self t)) (\_ \t triage [] (\_ _) (\_ \_ △ false t) t) _ h t)
-_add = fix $ \self \a \b triage b _ (\ha \ta triage a _ (\hb \tb
-  triage (\hb \r △ hb r) (\_ \hb \r triage (\r △ true r) (\_ \r △ false (_succ r)) _ hb r) _ ha hb (self ta tb)) b) a
-_dbl = \n triage [] _ (\_ \_ △ false n) n
-_mul = \a fix $ \self triage 0 _ (\h \t let (_dbl (self t)) $ \r _if h (\_ _add a r) (\_ r) △)
-# v: the verdict on the bits below
-_cmp = fix $ \self \v \a \b triage (triage v (\_ true) (\_ \_ true) b) _
-  (\ha \ta triage false _ (\hb \tb self (_if (_eq ha hb) (\_ v) (\_ hb) △) ta tb) b) a
-_lt = _cmp false
-_lte = _cmp true
-_range = \n (fix $ \self \i _if (_lt i n) (\z △ i (_at z self (_succ i))) (\_ []) △) 0
-_length = _foldl (\n \_ _succ n) 0
-_nth_or = \d fix $ \self \i triage d _ (\h \t _if (_is_zero i) (\_ h) (\z _at z self (_pred i) t) △)
-_size = fix $ \self triage 1 (\a _succ (self a)) (\a \b _succ (_add (self a) (self b)))
-
-_any = \f fix $ \self _lmatch false (\h \t _if (f h) (\_ true) (\z _at z self t) △)
-
+_or_l = \a \fb Bool.if a (\_ true) fb △
+_and_l = \a \fb Bool.if a fb (\_ false) △
 # ---------- symbolic values
 # △ r the closed tree r; △ △ i variable i; △ (△ a) △ and △ (△ a b) △ a stem and
 # a fork that are not closed. Closed parts are always written △ r, so equal
@@ -69,13 +28,13 @@ _view = \ol \os \of \ov triage _
   (\r triage ol (\u os (△ u)) (\u \v of (△ u) (△ v)) r)
   (\l \i triage (ov i) os of l)
 _has_var = \i fix $ \self triage _ (\_ false)
-  (\l \j triage (_eq i j) (\a self a) (\a \b _or_l (self a) (\z _at z self b)) l)
+  (\l \j triage (equal i j) (\a self a) (\a \b _or_l (self a) (\z _at z self b)) l)
 _any_var = \p fix $ \self triage _ (\_ false)
   (\l \j triage (p j) (\a self a) (\a \b _or_l (self a) (\z _at z self b)) l)
-_vsize = fix $ \self triage _ (\r _size r)
-  (\l \_ triage 1 (\a _succ (self a)) (\a \b _succ (_add (self a) (self b))) l)
+_vsize = fix $ \self triage _ (\r size_shared r)
+  (\l \_ triage 1 (\a Nat.succ (self a)) (\a \b Nat.succ (Nat.add (self a) (self b))) l)
 _inst = \i \p fix $ \self triage _ (\r △ r)
-  (\l \j triage (_if (_eq i j) (\_ p) (\_ △ △ j) △) (\a _sstem (self a)) (\a \b _sfork (self a) (self b)) l)
+  (\l \j triage (Bool.if (equal i j) (\_ p) (\_ △ △ j) △) (\a _sstem (self a)) (\a \b _sfork (self a) (self b)) l)
 
 # ---------- the machine over symbolic values
 # reduce a b k = △ (△ a b) k, dispatch r k = △ (△ r) k; frames, top first:
@@ -113,7 +72,7 @@ _sdisp = \r \k \en \z triage _sd_halt _ _sd_fr k r en z
 _st_h = \h \k \en \z triage _ (\r _sdisp r k) (\a \b _sred a b k) h en z
 _sstep = \on \osp \oap \oh \st \z triage _ _ _st_h st (△ on (△ osp (△ oap oh))) z
 
-_inst_frames = \i \p _map (\fr triage _ (\e △ (_inst i p e))
+_inst_frames = \i \p List.map (\fr triage _ (\e △ (_inst i p e))
   (\l \x let (_inst i p x) $ \x triage (△ △ x) (\fn △ (△ (_inst i p fn)) x) _ l) fr)
 _inst_state = \i \p \st triage _ _ (\h \k △
   (triage _ (\r △ (_inst i p r)) (\a \b △ (_inst i p a) (_inst i p b)) h)
@@ -126,9 +85,9 @@ _inst_state = \i \p \st triage _ _ (\h \k △
 _ab = \code △ △ code
 _aborted = triage false (\_ false) (\l \_ triage true (\_ false) (\_ \_ false) l)
 _ab_code = \p Pair.snd p
-_let = \r \fn \arg \body _if (_aborted body) (\_ body) (\_ △ (△ r fn) (△ arg body)) △
+_let = \r \fn \arg \body Bool.if (_aborted body) (\_ body) (\_ △ (△ r fn) (△ arg body)) △
 _split = \i \u \v \pl \ps \pf
-  _if (_aborted pl) (\_ pl) (\_ _if (_aborted ps) (\_ ps) (\_ _if (_aborted pf) (\_ pf)
+  Bool.if (_aborted pl) (\_ pl) (\_ Bool.if (_aborted ps) (\_ ps) (\_ Bool.if (_aborted pf) (\_ pf)
     (\_ △ (△ i) (△ (△ u v) (△ pl (△ ps pf)))) △) △) △
 # Driving context: △ fuel (△ lazy (△ arity (△ next (△ pend (△ splittable (△ depth maxsplits))))));
 # fuel and lazy are read on every step
@@ -142,38 +101,38 @@ _cx_spl = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c)))))
 _cx_depth = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
 _cx_max = \c Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
 _cx = \ar \nx \pd \sp \dp \mx \fu \lz △ fu (△ lz (△ ar (△ nx (△ pd (△ sp (△ dp mx))))))
-_pend_of = \c \i _lookup_or 0 i (_cx_pend c)
-_has_pend = \c _any_var (\j Bool.not (_is_zero (_pend_of c j)))
+_pend_of = \c \i List.lookup_or 0 i (_cx_pend c)
+_has_pend = \c _any_var (\j Bool.not (Nat.is_zero (_pend_of c j)))
 _has_self = _has_var 0
-_fresh = \c \n _cx (_cx_ar c) (_add (_cx_next c) n) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
-_with_pend = \c \r \m _cx (_cx_ar c) (_succ (_cx_next c)) (△ (△ r m) (_cx_pend c)) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
-_split_cx = \c \u \v _cx (_cx_ar c) (_add (_cx_next c) 2) (_cx_pend c) (△ u (△ v (_cx_spl c))) (_succ (_cx_depth c)) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
-_tick = \c △ (_pred (Pair.fst c)) (Pair.snd c)
+_fresh = \c \n _cx (_cx_ar c) (Nat.add (_cx_next c) n) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
+_with_pend = \c \r \m _cx (_cx_ar c) (Nat.succ (_cx_next c)) (△ (△ r m) (_cx_pend c)) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
+_split_cx = \c \u \v _cx (_cx_ar c) (Nat.add (_cx_next c) 2) (_cx_pend c) (△ u (△ v (_cx_spl c))) (Nat.succ (_cx_depth c)) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
+_tick = \c △ (Nat.pred (Pair.fst c)) (Pair.snd c)
 _escapes = \c \a \b _or_l (_has_self a) (\_ _or_l (_has_self b) (\_ _or_l (_has_pend c a) (\_ _has_pend c b)))
 
 # the driver's moves, one per outcome of a step
-_on_next = \self \red \st \c _if (_is_zero (_cx_fuel c)) (\_ _ab 0) (\z _at z self (_tick c) st) △
-_on_halt = \r \c _if (_or_l (_has_self r) (\_ _has_pend c r)) (\_ _ab 1) (\_ △ r) △
-_opaque = \self \a \b \k \c _if (_escapes c a b) (\_ _ab 2)
+_on_next = \self \red \st \c Bool.if (Nat.is_zero (_cx_fuel c)) (\_ _ab 0) (\z _at z self (_tick c) st) △
+_on_halt = \r \c Bool.if (_or_l (_has_self r) (\_ _has_pend c r)) (\_ _ab 1) (\_ △ r) △
+_opaque = \self \a \b \k \c Bool.if (_escapes c a b) (\_ _ab 2)
   (\z let (_cx_next c) $ \r _let r a b (_at z self (_fresh c 1) (_dispatch (_var r) k))) △
 _on_split = \self \i \a \b \k \c
-  _if (_or_l (_is_zero i) (\_ Bool.not (_is_zero (_pend_of c i)))) (\_ _ab 0) (\z
-  _if (_and_l (_any (_eq i) (_cx_spl c)) (\_ _and_l (_lt (_cx_depth c) (_cx_max c))
+  Bool.if (_or_l (Nat.is_zero i) (\_ Bool.not (Nat.is_zero (_pend_of c i)))) (\_ _ab 0) (\z
+  Bool.if (_and_l (List.any (equal i) (_cx_spl c)) (\_ _and_l (Nat.is_lt (_cx_depth c) (_cx_max c))
         (\_ _or_l (_has_self a) (\_ _has_self b))))
-    (\z let (_reduce a b k) $ \st let (_cx_next c) $ \u let (_succ u) $ \v let (_split_cx c u v) $ \c2
+    (\z let (_reduce a b k) $ \st let (_cx_next c) $ \u let (Nat.succ u) $ \v let (_split_cx c u v) $ \c2
       # a case that gives up decides the result: the later ones are not driven
-      let (_at z self c2 (_inst_state i (_lit △) st)) $ \pl _if (_aborted pl) (\_ pl) (\z
-      let (_at z self c2 (_inst_state i (_sstem (_var u)) st)) $ \ps _if (_aborted ps) (\_ ps) (\z
+      let (_at z self c2 (_inst_state i (_lit △) st)) $ \pl Bool.if (_aborted pl) (\_ pl) (\z
+      let (_at z self c2 (_inst_state i (_sstem (_var u)) st)) $ \ps Bool.if (_aborted ps) (\_ ps) (\z
       let (_at z self c2 (_inst_state i (_sfork (_var u) (_var v)) st)) $ \pf _split i u v pl ps pf) z) z)
     (\z _at z _opaque self a b k c) z) △
 _on_apply = \self \i \a \b \k \c
-  _if (_or_l (_has_self b) (\_ _has_pend c b)) (\_ _ab 2) (\z
+  Bool.if (_or_l (_has_self b) (\_ _has_pend c b)) (\_ _ab 2) (\z
     let (_cx_next c) $ \r
-    let (_if (_is_zero i) (\_ _pred (_cx_ar c)) (\_ _pred (_pend_of c i)) △) $ \m
+    let (Bool.if (Nat.is_zero i) (\_ Nat.pred (_cx_ar c)) (\_ Nat.pred (_pend_of c i)) △) $ \m
     _let r (_var i) b (_at z self (_with_pend c r m) (_dispatch (_var r) k))) △
 # a self-free run of a b on its own: △ r if it returns r within n steps without
 # meeting a variable, else △
-_sub_on = \_ \st2 \z Pair.fst z (_pred (Pair.snd z)) st2
+_sub_on = \_ \st2 \z Pair.fst z (Nat.pred (Pair.snd z)) st2
 _sub_var = \_ \_ \_ \_ \_ △
 _sub_run = fix $ \self \n triage (\_ △) _ (\_ \_ \st _sstep _sub_on _sub_var _sub_var (\r \_ △ r) st (△ self n)) n
 _unlazy = \c △ (Pair.fst c) (△ false (Pair.snd (Pair.snd c)))
@@ -186,13 +145,13 @@ _unlazy = \c △ (Pair.fst c) (△ false (Pair.snd (Pair.snd c)))
 _lazy_redo = \self \c \a \b \st \r \body self (_unlazy c) st
 _lazy_keep = \self \c \a \b \st \r \body _let r a b body
 _lazy_bind = \self \c \a \b \k \st let (_cx_next c) $ \r let (self (_fresh c 1) (_dispatch (_var r) k)) $ \body
-  _if (_and_l (_aborted body) (\_ Bool.not (_is_zero (_ab_code body)))) (\_ _lazy_redo) (\_ _lazy_keep) △ self c a b st r body
+  Bool.if (_and_l (_aborted body) (\_ Bool.not (Nat.is_zero (_ab_code body)))) (\_ _lazy_redo) (\_ _lazy_keep) △ self c a b st r body
 _lazy_esc = \self \c \a \b \k \st _ab 2
-_lazy_opaque = \self \c \a \b \k \st \o _if (_or_l (_has_pend c a) (\_ _has_pend c b)) (\_ _lazy_esc) (\_ _lazy_bind) △ self c a b k st
+_lazy_opaque = \self \c \a \b \k \st \o Bool.if (_or_l (_has_pend c a) (\_ _has_pend c b)) (\_ _lazy_esc) (\_ _lazy_bind) △ self c a b k st
 _lazy_inline = \self \c \a \b \k \st \o self c (_dispatch (triage _ (\r r) _ o) k)
 _lazy = \self \c \a \b \k \st
   let (_sub_run 400 (_reduce a b [])) $ \o
-  _if (triage false (\v _lte (_vsize v) (_add (_vsize a) (_vsize b))) (\_ \_ false) o) (\_ _lazy_inline) (\_ _lazy_opaque) △
+  Bool.if (triage false (\v Nat.is_lte (_vsize v) (Nat.add (_vsize a) (_vsize b))) (\_ \_ false) o) (\_ _lazy_inline) (\_ _lazy_opaque) △
     self c a b k st o
 # what x mentions: △ nothing, △ △ variables but not the recursive call, △ △ △ the call
 _vk_max = \p \q triage q (\_ triage (△ △) (\_ △ △) (\_ \_ △ △ △) q) (\_ \_ △ △ △) p
@@ -205,10 +164,10 @@ _lz_st = \st triage _ _ (\h \_ triage _ (\_ false) _lz_ab h) st
 _lazy_ok = \c \st triage (\_ false) (\_ _lz_st) _ (_cx_lazy c) st
 _go_lazy = \self \c \st triage _ _ (\h \k triage _ _ (\a \b _lazy self c a b k st) h) st
 _go_step = \self \c \st _sstep (_on_next self) (_on_split self) (_on_apply self) _on_halt st c
-_go = fix $ \self \c \st _if (_lazy_ok c st) (\_ _go_lazy) (\_ _go_step) △ self c st
-_args = \n _map (\i △ (_var (_succ i))) (_range n)
+_go = fix $ \self \c \st Bool.if (_lazy_ok c st) (\_ _go_lazy) (\_ _go_step) △ self c st
+_args = \n List.map (\i △ (_var (Nat.succ i))) (List.range n)
 # [_drive f n depth]: the residual of f applied to var 0 and then var 1 .. var n
-_drive = \f \n \mx _go (_cx n (_succ n) [] (_map _succ (_range n)) 0 mx 200000 true)
+_drive = \f \n \mx _go (_cx n (Nat.succ n) [] (List.map Nat.succ (List.range n)) 0 mx 200000 true)
   (_reduce (_lit f) (_var 0) (_args n))
 
 # ---------- lambda terms over trees (the code generator's intermediate form)
@@ -221,34 +180,34 @@ _A = \m \n △ (△ m n) false
 _As = \m \n △ (△ m n) true
 _L = \i \b △ (△ i) (△ b false)
 _Ls = \i \b △ (△ i) (△ b true)
-_Apps = _foldl _A
+_Apps = List.foldl _A
 _CL = _C △
 # [_ir oc ov oa ol e z]: e's shape, handlers taking z last
 _ir = \oc \ov \oa \ol triage _ (\t oc t)
   (\l \r triage (ov r) (\i ol i (Pair.fst r) (Pair.snd r)) (\m \n oa m n r) l)
-_has = \x fix $ \self _ir (\_ \_ false) (\i \_ _eq i x) (\m \n \_ \_ _or_l (self m △) (\z _at z self n z))
-  (\i \b \_ \_ _if (_eq i x) (\_ false) (\z _at z self b z) △)
-_fv = fix $ \self _ir (\_ \_ []) (\i \_ [i]) (\m \n \_ \z _concat (self m z) (self n z))
-  (\i \b \_ \z _filter (\j Bool.not (_eq i j)) (self b z))
+_has = \x fix $ \self _ir (\_ \_ false) (\i \_ equal i x) (\m \n \_ \_ _or_l (self m △) (\z _at z self n z))
+  (\i \b \_ \_ Bool.if (equal i x) (\_ false) (\z _at z self b z) △)
+_fv = fix $ \self _ir (\_ \_ []) (\i \_ [i]) (\m \n \_ \z List.concat (self m z) (self n z))
+  (\i \b \_ \z List.filter (\j Bool.not (equal i j)) (self b z))
 # occurrences of x: △ count lazy (lazy: one is under a lambda)
-_occ = \x fix $ \self \under _ir (\_ \_ △ 0 false) (\i \_ _if (_eq i x) (\_ △ 1 under) (\_ △ 0 false) △)
-  (\m \n \_ \z Pair.let (_at z self under m z) $ \c1 \l1 Pair.let (_at z self under n z) $ \c2 \l2 △ (_add c1 c2) (Bool.or l1 l2))
-  (\i \b \_ \z _if (_eq i x) (\_ △ 0 false) (\z _at z self true b z) △)
-_strict_once = \x \e Pair.let (_occ x false e △) $ \c \l Bool.and (_eq c 1) (Bool.not l)
-_subst = \x \m fix $ \self \e _ir (\t \_ _C t) (\i \_ _if (_eq i x) (\_ m) (\_ _V i) △)
+_occ = \x fix $ \self \under _ir (\_ \_ △ 0 false) (\i \_ Bool.if (equal i x) (\_ △ 1 under) (\_ △ 0 false) △)
+  (\m \n \_ \z Pair.let (_at z self under m z) $ \c1 \l1 Pair.let (_at z self under n z) $ \c2 \l2 △ (Nat.add c1 c2) (Bool.or l1 l2))
+  (\i \b \_ \z Bool.if (equal i x) (\_ △ 0 false) (\z _at z self true b z) △)
+_strict_once = \x \e Pair.let (_occ x false e △) $ \c \l Bool.and (equal c 1) (Bool.not l)
+_subst = \x \m fix $ \self \e _ir (\t \_ _C t) (\i \_ Bool.if (equal i x) (\_ m) (\_ _V i) △)
   (\a \b \s \z △ (△ (self a) (self b)) s)
-  (\i \b \sat \z _if (_eq i x) (\_ e) (\z △ (△ i) (△ (_at z self b) sat)) △)
+  (\i \b \sat \z Bool.if (equal i x) (\_ e) (\z △ (△ i) (△ (_at z self b) sat)) △)
   e △
 _is_leafc = triage false (\t triage true (\_ false) (\_ \_ false) t) (\_ \_ false)
 _is_stemc = triage false (\t triage false (\_ true) (\_ \_ false) t) (\_ \_ false)
 # evaluating e fires no rule: constants, variables, lambdas, constructors and
 # safe applications of those; loose also takes a constructor applied to a safe one
 _is_value = \loose fix $ \self _ir (\_ \_ true) (\_ \_ true)
-  (\m \n \safe \z _if safe (\z _and_l (self m z) (\z _at z self n z))
-    (\z _if (_is_leafc m) (\z self n z)
-      (\z _if (_is_stemc m) (\z self n z)
+  (\m \n \safe \z Bool.if safe (\z _and_l (self m z) (\z _at z self n z))
+    (\z Bool.if (_is_leafc m) (\z self n z)
+      (\z Bool.if (_is_stemc m) (\z self n z)
         (\z _ir (\_ \_ false) (\_ \_ false)
-          (\m1 \m2 \s \z _if (_and_l (_is_leafc m1) (\_ _or_l loose (\_ Bool.not s))) (\z _and_l (self m2 z) (\z _at z self n z)) (\_ false) z)
+          (\m1 \m2 \s \z Bool.if (_and_l (_is_leafc m1) (\_ _or_l loose (\_ Bool.not s))) (\z _and_l (self m2 z) (\z _at z self n z)) (\_ false) z)
           (\_ \_ \_ \_ false) m z) z) z) z)
   (\_ \_ \_ \_ true)
 _svir = fix $ \self triage _ (\r _C r)
@@ -266,41 +225,41 @@ _g_inplace = \g Pair.fst (Pair.snd g)
 _g_sfirst = \g Pair.fst (Pair.snd (Pair.snd g))
 _g_call = \g Pair.fst (Pair.snd (Pair.snd (Pair.snd g)))
 _g_part = \g Pair.snd (Pair.snd (Pair.snd (Pair.snd g)))
-_bind_let = \r \call \body _if (_strict_once r body) (\_ _subst r call body) (\_ _A (_L r body) call) △
-_is_let_on = \rv triage false (\_ false) (\l \_ triage false (\_ false) (\r \fn _eq fn (_var rv)) l)
+_bind_let = \r \call \body Bool.if (_strict_once r body) (\_ _subst r call body) (\_ _A (_L r body) call) △
+_is_let_on = \rv triage false (\_ false) (\l \_ triage false (\_ false) (\r \fn equal fn (_var rv)) l)
 # a chain of applications s b1, (s b1) b2, ...: △ args-reversed (△ rest (△ last-var mids))
 _chain = \ar fix $ \self \acc \cur \rv \mids \n
-  _if (_and_l (_lt n ar) (\_ _is_let_on rv cur))
-    (\z triage _ _ (\l \r _at z self (△ (Pair.fst r) acc) (Pair.snd r) (Pair.fst l) (△ rv mids) (_succ n)) cur)
+  Bool.if (_and_l (Nat.is_lt n ar) (\_ _is_let_on rv cur))
+    (\z triage _ _ (\l \r _at z self (△ (Pair.fst r) acc) (Pair.snd r) (Pair.fst l) (△ rv mids) (Nat.succ n)) cur)
     (\_ △ acc (△ cur (△ rv mids))) △
-_nub = fix $ \self _lmatch [] (\h \t △ h (_filter (\j Bool.not (_eq h j)) (self t)))
-_wrap = \first \ys \b _foldr (\y \acc \first _if first (\_ _L y (acc false)) (\_ _Ls y (acc false)) △) (\_ b) ys first
-_key = \g \j _if (_is_zero j) (\_ _if (_g_sfirst g) (\_ 0) (\_ 100000) △) (\_ _succ j) △
+_nub = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal h j)) (self t)))
+_wrap = \first \ys \b List.foldr (\y \acc \first Bool.if first (\_ _L y (acc false)) (\_ _Ls y (acc false)) △) (\_ b) ys first
+_key = \g \j Bool.if (Nat.is_zero j) (\_ Bool.if (_g_sfirst g) (\_ 0) (\_ 100000) △) (\_ Nat.succ j) △
 _res_ir = \g fix $ \self triage _ (\v _svir v) (\l \r triage _
   (\i let (Pair.fst (Pair.fst r)) $ \u let (Pair.snd (Pair.fst r)) $ \v
     let (self (Pair.fst (Pair.snd r))) $ \b0
     let (self (Pair.fst (Pair.snd (Pair.snd r)))) $ \b1
     let (self (Pair.snd (Pair.snd (Pair.snd r)))) $ \b2
-    _if (_and_l (_g_inplace g) (\_ _isv b0))
+    Bool.if (_and_l (_g_inplace g) (\_ _isv b0))
       (\_ _A (_A (_A _CL (_A (_A _CL b0) (_L u b1))) (_L u (_Ls v b2))) (_V i))
-      (\z let (_filter (\j Bool.not (_eq i j)) (_nub (_concat_list [_fvs b0; _fvs (_L u b1); _fvs (_L u (_L v b2))]))) $ \gm
-        let (_sort (\a \b _lte (_key g a) (_key g b)) gm) $ \gm
+      (\z let (List.filter (\j Bool.not (equal i j)) (_nub (List.concat_list [_fvs b0; _fvs (_L u b1); _fvs (_L u (_L v b2))]))) $ \gm
+        let (List.sort (\a \b Nat.is_lte (_key g a) (_key g b)) gm) $ \gm
         let (_A (_A _CL (_A (_A _CL (_wrap true gm b0)) (_L u (_wrap false gm b1)))) (_L u (_Ls v (_wrap false gm b2)))) $ \d
-        _Apps (triage (_A d (_V i)) (\_ _As d (_V i)) (\_ \_ _As d (_V i)) gm) (_map _V gm)) △)
+        _Apps (triage (_A d (_V i)) (\_ _As d (_V i)) (\_ \_ _As d (_V i)) gm) (List.map _V gm)) △)
   (\rv \fn let (Pair.fst r) $ \arg let (Pair.snd r) $ \body
-    _if (_eq fn (_var 0))
+    Bool.if (equal fn (_var 0))
       (\z Pair.let (_at z _chain (_g_ar g) [arg] body rv [] 1) $ \acc \rest Pair.let rest $ \cur \lm Pair.let lm $ \last \mids
         let (self cur) $ \rir
-        _if (_and_l (_eq (_length acc) (_g_ar g)) (\_ Bool.not (_or_l (_any (\m _hasv m rir) mids)
-              (\_ _any (\a _any (\m _has_var m a) mids) acc))))
-          (\_ _bind_let last (_g_call g (_map _svir (_reverse acc))) rir)
+        Bool.if (_and_l (equal (List.length acc) (_g_ar g)) (\_ Bool.not (_or_l (List.any (\m _hasv m rir) mids)
+              (\_ List.any (\a List.any (\m _has_var m a) mids) acc))))
+          (\_ _bind_let last (_g_call g (List.map _svir (List.reverse acc))) rir)
           (\z _at z _bind_let rv (_A (_g_part g) (_svir arg)) (self body)) △)
       (\z _at z _bind_let rv (_A (_svir fn) (_svir arg)) (self body)) △)
   l)
 
-_dt_call = \bs _lmatch _ (\b1 \rest _Apps (_V 0) (△ b1 (△ (_V 0) rest))) bs
-_ys = \n _map (\j _add 1000 j) (_range n)
-_dt_part = \n _foldr _L (_dt_call (_map _V (_ys n))) (_ys n)
+_dt_call = \bs List.match _ (\b1 \rest _Apps (_V 0) (△ b1 (△ (_V 0) rest))) bs
+_ys = \n List.map (\j Nat.add 1000 j) (List.range n)
+_dt_part = \n List.foldr _L (_dt_call (List.map _V (_ys n))) (_ys n)
 _g_dt = \n \inplace \sf △ n (△ inplace (△ sf (△ _dt_call (_dt_part n))))
 _g_fix = \n \inplace △ n (△ inplace (△ true (△ (_Apps (_V 0)) (_V 0))))
 
@@ -313,30 +272,30 @@ _I = _C (△ (△ (△ △)) △)
 _Ftri = _C (△ △ △)
 _Kc = \m _A (_A _CL _CL) m
 _Sc = \x \y _A (_A _CL (_A _CL x)) y
-_esize = fix $ \self _ir (\t \_ _size t) (\_ \_ 1) (\m \n \_ \z _add (self m z) (self n z)) (\_ \_ \_ \_ 1)
+_esize = fix $ \self _ir (\t \_ size_shared t) (\_ \_ 1) (\m \n \_ \z Nat.add (self m z) (self n z)) (\_ \_ \_ \_ 1)
 _alt = \e \cost △ e (△ cost (_esize e △))
 _better = \a \b Pair.let (Pair.snd a) $ \ca \sa Pair.let (Pair.snd b) $ \cb \sb
-  _if (_lt ca cb) (\_ a) (\_ _if (_lt cb ca) (\_ b) (\_ _if (_lte sa sb) (\_ a) (\_ b) △) △) △
-_best = \alts _foldl _better (_head_or _ alts) alts
+  Bool.if (Nat.is_lt ca cb) (\_ a) (\_ Bool.if (Nat.is_lt cb ca) (\_ b) (\_ Bool.if (Nat.is_lte sa sb) (\_ a) (\_ b) △) △) △
+_best = \alts List.foldl _better (List.head_or _ alts) alts
 _spine = fix $ \self \args \e triage _ (\_ △ e args) (\l \r triage (△ e args) (\_ △ e args) (\m \n self (△ n args) m) l) e
-_tri = \hd \args _lmatch _ (\a0 \rest _lmatch
+_tri = \hd \args List.match _ (\a0 \rest List.match
     (_A (_A (_A _CL (_A (_A _CL _CL) hd)) _CL) (_A _CL a0))
     (\a1 \rest2 _Apps (_A (_A _CL _Ftri) hd) (△ (_A (_A _CL a0) a1) rest2)) rest) args
-_cost_plus = \k \a Pair.let a $ \e \cs △ e (△ (_add k (Pair.fst cs)) (Pair.snd cs))
-_sc_alt = \x \y _alt (_Sc (Pair.fst x) (Pair.fst y)) (_succ (_add (Pair.fst (Pair.snd x)) (Pair.fst (Pair.snd y))))
+_cost_plus = \k \a Pair.let a $ \e \cs △ e (△ (Nat.add k (Pair.fst cs)) (Pair.snd cs))
+_sc_alt = \x \y _alt (_Sc (Pair.fst x) (Pair.fst y)) (Nat.succ (Nat.add (Pair.fst (Pair.snd x)) (Pair.fst (Pair.snd y))))
 _abs = \x fix $ \self \e \rw \rl
-  _if (Bool.not (_hasv x e))
-    (\w _if (_or_l rl (\_ _hoistv e)) (\_ _alt (_Kc e) 1)
+  Bool.if (Bool.not (_hasv x e))
+    (\w Bool.if (_or_l rl (\_ _hoistv e)) (\_ _alt (_Kc e) 1)
       (\w triage _ _ (\l \_ _at w _sc_alt (self (Pair.fst l) rw false) (self (Pair.snd l) rw false)) e) w)
-    (\w _if (_eq e (_V x))
+    (\w Bool.if (equal e (_V x))
       (\_ _alt _I 2)
       (\w triage _ _ (\l \_ let (Pair.fst l) $ \m let (Pair.snd l) $ \n
-        let (_if (_and_l (_eq n (_V x)) (\_ _and_l (Bool.not (_hasv x m)) (\_ _or_l rl (\_ _hoistv m)))) (\_ [_alt m 0]) (\_ []) △) $ \eta
+        let (Bool.if (_and_l (equal n (_V x)) (\_ _and_l (Bool.not (_hasv x m)) (\_ _or_l rl (\_ _hoistv m)))) (\_ [_alt m 0]) (\_ []) △) $ \eta
         let (_sc_alt (self m rw rl) (self n rw rl)) $ \sab
         let (_spine [] e) $ \sp
-        let (_if (_and_l (Bool.not (_is_zero rw)) (\_ _and_l (_hasv x (Pair.fst sp)) (\_ Bool.not (_is_empty (Pair.snd sp)))))
-          (\w [_cost_plus 1 (self (_tri (Pair.fst sp) (Pair.snd sp)) (_at w _pred rw) rl)]) (\_ []) △) $ \tr
-        _best (_concat_list [eta; [sab]; tr])) e) w) △
+        let (Bool.if (_and_l (Bool.not (Nat.is_zero rw)) (\_ _and_l (_hasv x (Pair.fst sp)) (\_ Bool.not (List.is_empty (Pair.snd sp)))))
+          (\w [_cost_plus 1 (self (_tri (Pair.fst sp) (Pair.snd sp)) (_at w Nat.pred rw) rl)]) (\_ []) △) $ \tr
+        _best (List.concat_list [eta; [sab]; tr])) e) w) △
 # eliminate every lambda, innermost group first
 _elim = fix $ \self \e _ir (\t \_ _C t) (\i \_ _V i)
   (\m \n \s \z △ (△ (self m) (self n)) s)
@@ -344,7 +303,7 @@ _elim = fix $ \self \e _ir (\t \_ _C t) (\i \_ _V i)
     # the group: binders outermost first, with their sat flags
     let (fix (\go \acc \e _ir (\_ \_ △ acc e) (\_ \_ △ acc e) (\_ \_ \_ \_ △ acc e)
           (\i \b \sat \z _at z go (△ (△ i sat) acc) b) e △) [△ i sat] b) $ \grp
-    _foldl (\body \bs Pair.fst (_abs (Pair.fst bs) body 2 (Pair.snd bs))) (self (Pair.snd grp)) (Pair.fst grp))
+    List.foldl (\body \bs Pair.fst (_abs (Pair.fst bs) body 2 (Pair.snd bs))) (self (Pair.snd grp)) (Pair.fst grp))
   e △
 _build = fix $ \self \e _ir (\t \_ t) (\_ \_ _) (\m \n \_ \z (self m) (self n)) (\_ \_ \_ \_ _) e △
 
@@ -360,73 +319,73 @@ _cweights = [27; 9; 3; 1]
 # are closed: they read e and the fuel from the state z the stepper passes on.
 _ce = \self \pc \ws \nx △ self (△ pc (△ ws nx))
 _cez = \e \f Pair.let e $ \self \r Pair.let r $ \pc \r Pair.let r $ \ws \nx f self pc ws nx
-_cabs = \ws \p _add (_mul (_head_or 0 ws) (Pair.fst p)) (Pair.snd p)
+_cabs = \ws \p Nat.add (Nat.mul (List.head_or 0 ws) (Pair.fst p)) (Pair.snd p)
 _cg_on = \red \st2 \z Pair.let z $ \fuel \e
-  let (Pair.fst e st2 e (_pred fuel)) $ \p triage p (\_ △ (_succ (Pair.fst p)) (Pair.snd p)) _ red
-_cg_sp3 = \self \pc \ws \nx \fuel \i \st let (_tail ws) $ \ws2 let (_ce self pc ws2 (_add nx 2)) $ \e2
-  △ 0 (_add (_add (_cabs ws2 (self (_inst_state i (_lit △) st) e2 fuel))
+  let (Pair.fst e st2 e (Nat.pred fuel)) $ \p triage p (\_ △ (Nat.succ (Pair.fst p)) (Pair.snd p)) _ red
+_cg_sp3 = \self \pc \ws \nx \fuel \i \st let (List.drop 1 ws) $ \ws2 let (_ce self pc ws2 (Nat.add nx 2)) $ \e2
+  △ 0 (Nat.add (Nat.add (_cabs ws2 (self (_inst_state i (_lit △) st) e2 fuel))
     (_cabs ws2 (self (_inst_state i (_sstem (_var nx)) st) e2 fuel)))
-    (_cabs ws2 (self (_inst_state i (_sfork (_var nx) (_var (_succ nx))) st) e2 fuel)))
+    (_cabs ws2 (self (_inst_state i (_sfork (_var nx) (_var (Nat.succ nx))) st) e2 fuel)))
 _cg_sp2 = \self \pc \ws \nx \fuel \i \a \b \k
-  triage (\_ \_ \_ \_ \_ \_ \_ △ 0 0) _ (\_ \_ _cg_sp3) (_tail ws) self pc ws nx fuel i (_reduce a b k)
+  triage (\_ \_ \_ \_ \_ \_ \_ △ 0 0) _ (\_ \_ _cg_sp3) (List.drop 1 ws) self pc ws nx fuel i (_reduce a b k)
 _cg_sp = \i \a \b \k \z Pair.let z $ \fuel \e _cez e _cg_sp2 fuel i a b k
 _cg_ap2 = \self \pc \ws \nx \fuel \i \k
-  let (self (_dispatch (_var nx) k) (_ce self pc ws (_succ nx)) (_pred fuel)) $ \p
-  triage (△ (Pair.fst p) (_add (Pair.snd p) (_mul pc (_head_or 0 ws)))) (\_ p) (\_ \_ p) i
+  let (self (_dispatch (_var nx) k) (_ce self pc ws (Nat.succ nx)) (Nat.pred fuel)) $ \p
+  triage (△ (Pair.fst p) (Nat.add (Pair.snd p) (Nat.mul pc (List.head_or 0 ws)))) (\_ p) (\_ \_ p) i
 _cg_ap = \i \a \b \k \z Pair.let z $ \fuel \e _cez e _cg_ap2 fuel i k
 _cg_h = \r \z △ 0 0
 _cg_run = \_ \_ \st \e \fuel _sstep _cg_on _cg_sp _cg_ap _cg_h st (△ fuel e)
 _cg_loop = fix $ \self \st \e \fuel triage (\_ \_ \_ △ 0 270000) _ _cg_run fuel st e fuel
 _cost_go = \pc \st \ws \nx \fuel _cabs ws (_cg_loop st (_ce _cg_loop pc ws nx) fuel)
 # f applied to the arguments [ss] says: true for the recursive call, false for an argument
-_cost = \per_call \f \ss let (_map (\j △ (_succ j) (_nth_or false j ss)) (_range (_length ss))) $ \ix
-  let (_map (\p _if (Pair.snd p) (\_ _var 0) (\_ _var (Pair.fst p)) △) ix) $ \vs
-  _cost_go per_call (_reduce (_lit f) (_head_or _ vs) (_map (\v △ v) (_tail vs))) _cweights 100 20000
+_cost = \per_call \f \ss let (List.map (\j △ (Nat.succ j) (List.nth_or false j ss)) (List.range (List.length ss))) $ \ix
+  let (List.map (\p Bool.if (Pair.snd p) (\_ _var 0) (\_ _var (Pair.fst p)) △) ix) $ \vs
+  _cost_go per_call (_reduce (_lit f) (List.head_or _ vs) (List.map (\v △ v) (List.drop 1 vs))) _cweights 100 20000
 
 # ---------- candidates
-_xs_from2 = \n _tail (_map _succ (_range n))
+_xs_from2 = \n List.drop 1 (List.map Nat.succ (List.range n))
 # D = λx1 λ*s λx2 .. λxn. body, its recursive calls s b1 s b2 .. bn
-_d_of = \n \inplace \sf \p _build (_elim (_L 1 (_Ls 0 (_foldr _L (_res_ir (_g_dt n inplace sf) p) (_xs_from2 n)))))
+_d_of = \n \inplace \sf \p _build (_elim (_L 1 (_Ls 0 (List.foldr _L (_res_ir (_g_dt n inplace sf) p) (_xs_from2 n)))))
 # F' = λs λ*x1 λx2 .. λxn. body, its recursive calls plain
-_f_of = \n \inplace \p _build (_elim (_L 0 (_Ls 1 (_foldr _L (_res_ir (_g_fix n inplace) p) (_xs_from2 n)))))
+_f_of = \n \inplace \p _build (_elim (_L 0 (_Ls 1 (List.foldr _L (_res_ir (_g_fix n inplace) p) (_xs_from2 n)))))
 # M = λd λy1 .. λyn. d y1 d y2 .. yn
-_m_of = \n _build (_elim (_L 900 (_foldr _L (_Apps (_V 900) (_lmatch _ (\y \r △ y (△ (_V 900) r)) (_map _V (_ys n)))) (_ys n))))
+_m_of = \n _build (_elim (_L 900 (List.foldr _L (_Apps (_V 900) (List.match _ (\y \r △ y (△ (_V 900) r)) (List.map _V (_ys n)))) (_ys n))))
 _knot = \d △ (△ d) (△ △ d)
-_ss_d = \n △ false (△ true (_map (\_ false) (_tail (_range n))))
-_ss_f = \n △ true (_map (\_ false) (_range n))
+_ss_d = \n △ false (△ true (List.map (\_ false) (List.drop 1 (List.range n))))
+_ss_f = \n △ true (List.map (\_ false) (List.range n))
 # the residual of f at the smallest arity that keeps the recursive call out of
 # the result, or △
-_residual = \f \mx (fix $ \self \n _if (_lt 4 n) (\_ △)
-    (\w let (_drive f n mx) $ \p _if (_aborted p) (\w _if (_eq (_ab_code p) 1) (\w _at w self (_succ n)) (\_ △) w) (\_ △ n p) w) △) 1
+_residual = \f \mx (fix $ \self \n Bool.if (Nat.is_lt 4 n) (\_ △)
+    (\w let (_drive f n mx) $ \p Bool.if (_aborted p) (\w Bool.if (equal (_ab_code p) 1) (\w _at w self (Nat.succ n)) (\_ △) w) (\_ △ n p) w) △) 1
 # candidates: △ tree (△ small-tree (△ per_call (△ code ss))), the last three what
 # [_cost] estimates the tree's speed from, run only by [fast]
-_cands = \f _concat_map (\mx
+_cands = \f List.concat_map (\mx
   let (_residual f mx) $ \r triage [] (\_ []) (\n \p
-    _concat_map (\inplace
+    List.concat_map (\inplace
       let (_d_of n inplace false p) $ \d1 let (_d_of n inplace true p) $ \d2 let (_f_of n inplace p) $ \fp
       let (_m_of n) $ \m
       [△ (_knot d1) (△ (wait m d1) (△ 0 (△ d1 (_ss_d n))));
        △ (_knot d2) (△ (wait m d2) (△ 0 (△ d2 (_ss_d n))));
        △ (fix fp) (△ (fix fp) (△ 12 (△ fp (_ss_f n))))]) [false; true]) r) [1; 3]
-small = \f _foldl (\a \c let (Pair.fst (Pair.snd c)) $ \t _if (_lt (_size t) (_size a)) (\_ t) (\_ a) △)
+small = \f List.foldl (\a \c let (Pair.fst (Pair.snd c)) $ \t Bool.if (Nat.is_lt (size_shared t) (size_shared a)) (\_ t) (\_ a) △)
   (fix f) (_cands f)
 _est = \e Pair.let e $ \pc \r Pair.let r $ \code \ss _cost pc code ss
 # a candidate met again (the residuals at both depths often agree) cannot win:
 # a later one wins only by being faster
 _fast_key = \c △ (Pair.fst c) (Pair.snd (Pair.snd c))
-_nub_cands = fix $ \self _lmatch [] (\h \t △ h (_filter (\j Bool.not (_eq (_fast_key h) (_fast_key j))) (self t)))
-fast = \f Pair.fst (_foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
-    _if (_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △)
+_nub_cands = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal (_fast_key h) (_fast_key j))) (self t)))
+fast = \f Pair.fst (List.foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
+    Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △)
   (△ (fix f) (_cost 12 f (_ss_f 1))) (_nub_cands (_cands f)))
 
 _to_string = Bool.to_source
-_length_body = \self triage 0 _ (\_ \t _succ (self t))
-_lte (_size (small _length_body)) (_size (fix _length_body))
+_length_body = \self triage 0 _ (\_ \t Nat.succ (self t))
+Nat.is_lte (size_shared (small _length_body)) (size_shared (fix _length_body))
 # = true
-_eq (small _length_body [1; 2; 3]) 3
+equal (small _length_body [1; 2; 3]) 3
 # = true
-_eq (fast _length_body [1; 2; 3]) 3
+equal (fast _length_body [1; 2; 3]) 3
 # = true
 # s escapes into the result
-_eq (small (\self \x self)) (fix (\self \x self))
+equal (small (\self \x self)) (fix (\self \x self))
 # = true
