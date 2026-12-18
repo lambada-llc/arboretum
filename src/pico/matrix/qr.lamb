@@ -21,4 +21,4 @@ Pico.Matrix.svg "qr.svg" 4 qr_show
 # = qr.svg image/svg+xml 51426 bytes sha256:5984964f716b8334a6458337829f7f9cf6b7c65dccbb87cd99a2f31d476ce068
 # The image to flash:
 Pico.Matrix.flash "qr.uf2" [qr_show]
-# = qr.uf2 application/octet-stream 44544 bytes sha256:2bd15c66ee776a1edf360f7c69cd65b3c4ca68354f5caa1f0575588548efb7a7
+# = qr.uf2 application/octet-stream 44032 bytes sha256:a2318398bf1ef8ce6c86a89becd0129c7dc0c20ded0793e5ca7e23abc1ebf3de

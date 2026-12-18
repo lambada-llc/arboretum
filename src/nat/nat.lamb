@@ -163,7 +163,7 @@ _divmod = \succ \sub_check \foldr \a \b foldr
     (Pair.create 0 a)
 divmod__smallest = \a \b _divmod succ__smallest _sub_check__smallest List.foldr__smallest a b
     ((fix $ \self List.match (\small 0) (\_ \big \small Pair.create small (self big (double small)))) a b)
-_divmod_nonzero = \a \b
+divmod__fastest = \a \b
   Pair.match (\q \r Pair.create q (canonicalize r)) $
   List.foldr__fastest
     (\bit \acc Pair.match (\q \r
@@ -174,9 +174,6 @@ _divmod_nonzero = \a \b
     acc)
     (Pair.create 0 0)
     a
-# A zero dividend needs nothing of b, but the loop specialized to b costs ~170
-# steps to set up whatever a is: more than the smallest variant's whole run.
-divmod__fastest = \a List.match (\_ Pair.create 0 0) (\_ \_ _divmod_nonzero a) a
 divmod = divmod__fastest
 div__smallest = \a \b Pair.fst $ divmod__smallest a b
 div__fastest = \a \b Pair.fst $ divmod__fastest a b
