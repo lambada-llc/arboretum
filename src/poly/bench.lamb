@@ -71,3 +71,11 @@ Bench.run [equal;       '.'; 'a']
 # =  oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    41 | 102 220 290 306  7  4  6 | 322 613
 #   112 |  14  14  47  38  9  4  7 |  28 105
+
+_to_string = Bench.violations_to_string
+Bench.check_variants equal { "smallest": equal__smallest, "fastest": equal__fastest } [[△; △]; [0; 1]; ['.'; 'a']; [[1; 2; 3]; [1; 2; 4]]; [fix; fix]]
+# = ok
+Bench.check_variants size { "smallest": size__smallest, "fastest": size__fastest } [[△]; [Nat.succ]; [fix]]
+# = ok
+Bench.check_variants Reflect.quote { "smallest": Reflect.quote__smallest, "fastest": Reflect.quote__fastest } [[△]; [Nat.succ]; [[1; 2; 3]]]
+# = ok
