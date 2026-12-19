@@ -24,15 +24,15 @@ size Nat.is_lte
 size Nat.divmod__smallest
 # = 1576
 size Nat.divmod__fastest
-# = 3549
+# = 3473
 size Nat.div__smallest
 # = 1590
 size Nat.div__fastest
-# = 3563
+# = 3487
 size Nat.mod__smallest
 # = 1595
 size Nat.mod__fastest
-# = 3568
+# = 3492
 
 _to_string = id
 Bench.run [Nat.succ__smallest; 0]
@@ -171,39 +171,39 @@ Bench.run [Nat.divmod__smallest; 7; 3]
 #   82 | 421 819 1116 1138 44 35 123 | 1240 2456
 Bench.run [Nat.divmod__fastest;  7; 3]
 # =  oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#     0 |   0   3   2   2  0  0  0 |   3    4
-#   181 | 366 606 910 928 33 26 58 | 972 1955
+#     0 |   1   5   4   4  0  0  1 |   6    9
+#   184 | 341 563 854 866 33 26 58 | 904 1837
 Bench.run [Nat.divmod__smallest; 255; 10]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc   red
 #     9 |   79  133  191  193   1   0  17 |  212   402
 #   387 | 2332 4556 6307 6302 157 230 747 | 6888 13743
 Bench.run [Nat.divmod__fastest;  255; 10]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
-#     0 |    0    3    2    2   0   0   0 |    3    4
-#   473 | 1418 2432 3637 3660 106 127 272 | 3850 7802
+#     0 |    1    5    4    4   0   0   1 |    6    9
+#   481 | 1358 2319 3496 3503 106 127 272 | 3677 7504
 Bench.run [Nat.div__smallest; 255; 10]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc   red
 #     9 |   79  134  192  194   1   0  17 |  213   404
 #   387 | 2332 4557 6309 6303 157 230 748 | 6889 13747
 Bench.run [Nat.div__fastest;  255; 10]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
-#     0 |    0    4    3    3   0   0   0 |    4    6
-#   473 | 1418 2433 3639 3661 106 127 273 | 3851 7806
+#     0 |    1    6    5    5   0   0   1 |    7   11
+#   481 | 1358 2320 3498 3504 106 127 273 | 3678 7508
 Bench.run [Nat.mod__smallest; 255; 10]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc   red
 #     9 |   79  134  192  194   1   0  17 |  213   404
 #   388 | 2333 4557 6310 6304 157 230 748 | 6890 13749
 Bench.run [Nat.mod__fastest;  255; 10]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
-#     0 |    0    4    3    3   0   0   0 |    4    6
-#   474 | 1419 2433 3640 3662 106 127 273 | 3852 7808
+#     0 |    1    6    5    5   0   0   1 |    7   11
+#   482 | 1359 2320 3499 3505 106 127 273 | 3679 7510
 
 # Base conversions: rendering a nat to a digit string (one divmod per output
 # digit) and parsing it back (folding add∘mul over the input), in decimal, hex
 # and binary.
 _to_string = Nat.to_source
 size Nat.to_string
-# = 4502
+# = 4426
 size Nat.from_string
 # = 2810
 size Nat.from_string__fastest
@@ -225,10 +225,10 @@ Bench.run [Nat.to_string;    0]
 #    2 | 25 26 49 50  2  1  1 |  51 103
 Bench.run [Nat.to_string;    255]
 # =   oh |   0a   0b    1    2  3a  3b  3c |  alc   red
-#   1026 | 2609 4358 6553 6628 204 201 467 | 6967 14053
+#   1041 | 2495 4151 6289 6334 204 201 470 | 6646 13498
 Bench.run [Nat.to_string;    65535]
 # =   oh |   0a    0b     1     2  3a  3b   3c |   alc   red
-#   2824 | 9050 15451 22857 23185 750 667 1737 | 24501 49196
+#   2873 | 8692 14770 22009 22239 750 667 1742 | 23462 47407
 Bench.run [Nat.from_string;  "0"]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #   18 | 86 155 200 223 25  2 19 | 241 469
@@ -368,7 +368,7 @@ Bench.check_variants Nat.sub { "smallest": Nat.sub__smallest, "fastest": Nat.sub
 Bench.check_variants Nat.is_lte { "smallest": Nat.is_lte__smallest, "fastest": Nat.is_lte__fastest } [[0; 0]; [1; 2]; [127; 255]; [255; 127]; [65535; 65536]]
 # = ok
 Bench.check_variants Nat.divmod { "smallest": Nat.divmod__smallest, "fastest": Nat.divmod__fastest } [[0; 3]; [7; 3]; [255; 10]; [65535; 255]]
-# = input 0 steps: fastest 178 > smallest 82
+# = ok
 Bench.check_variants Nat.div { "smallest": Nat.div__smallest, "fastest": Nat.div__fastest } [[7; 3]; [255; 10]]
 # = ok
 Bench.check_variants Nat.mod { "smallest": Nat.mod__smallest, "fastest": Nat.mod__fastest } [[7; 3]; [255; 10]]

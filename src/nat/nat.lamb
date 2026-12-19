@@ -163,17 +163,20 @@ _divmod = \succ \sub_check \foldr \a \b foldr
     (Pair.create 0 a)
 divmod__smallest = \a \b _divmod succ__smallest _sub_check__smallest List.foldr__smallest a b
     ((fix $ \self List.match (\small 0) (\_ \big \small Pair.create small (self big (double small)))) a b)
-divmod__fastest = \a \b
+_divmod_bits = \a \b
   Pair.match (\q \r Pair.create q (canonicalize r)) $
   List.foldr__fastest
-    (\bit \acc Pair.match (\q \r
+    (\bit \acc Pair.match (\q \r let (△ bit r) $ \r
       Bool.match_ft
-        (\b Pair.create (double q) (△ bit r))
-        (\b Pair.create (succ__fastest (double q)) (sub__fastest (△ bit r) b))
-        (is_lte__fastest b (△ bit r)) b)
+        (\b Pair.create (double q) r)
+        (\b Pair.create (succ__fastest (double q)) (sub__fastest r b))
+        (is_lte__fastest b r) b)
     acc)
     (Pair.create 0 0)
     a
+# Setting the loop up for b costs ~170 steps, more than all of __smallest on a
+# zero dividend, so zero is answered before it. The test costs 5 steps.
+divmod__fastest = triage (\_ Pair.create 0 0) _ (\h \t _divmod_bits (△ h t))
 divmod = divmod__fastest
 div__smallest = \a \b Pair.fst $ divmod__smallest a b
 div__fastest = \a \b Pair.fst $ divmod__fastest a b
