@@ -36,4 +36,4 @@ Pico.Matrix.svg "rain.svg" 52 rain_show
 # = rain.svg image/svg+xml 81845 bytes sha256:ff91dfe5b9db252d4d90a2f7bae5bca09a55df2db49a80cc0e7be1af5ea10990
 # The image to flash:
 Pico.Matrix.flash "rain.uf2" [rain_show]
-# = rain.uf2 application/octet-stream 36352 bytes sha256:6e0ec123e5c85c51bcc8def5941e7bc6f8500c348a6e30c3aa2138b277ae37da
+# = rain.uf2 application/octet-stream 36352 bytes sha256:396f5853b1ebd8fc6e131ad7e8ec742b0396d6856b781d06c34b84bb16673c0b
