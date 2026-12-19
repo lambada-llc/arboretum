@@ -12,7 +12,7 @@ expect test whose result is written back into the source as a comment.
 git submodule update --init
 ```
 
-Node.js and a C++ compiler are the only dependencies. The LambAda compiler is itself a tree (`submodules/lambada/compiler/compile_to_dag.dag`).
+Node.js and a C++ compiler are the only dependencies. The LambAda compiler is itself a tree (`submodules/lambada/compiler/compile_to_dag.dagz`).
 
 The C++ one is there because reducing trees is what a build spends its time on,
 and [`runner`](https://github.com/lambada-llc/tree-calculus/blob/main/implementation/cpp/dag-machine/runner.md)

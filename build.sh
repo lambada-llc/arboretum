@@ -45,8 +45,11 @@ $lambada build --root src --out expect-test-out
 compiler=submodules/lambada/compiler
 main="node submodules/tree-calculus/bin/main.js"
 compilers="compile_file compile_to_dag compile_to_dag_with_spans"
+# The compilers go out compressed, as dagz: nothing reads their names, only
+# the program each one is.
 for symbol in $compilers; do
-  $dag extract --smallest --symbol "Lambada.$symbol" src/.dag-bundle-linked > "$compiler/$symbol.dag.new"
+  $dag extract --smallest --symbol "Lambada.$symbol" src/.dag-bundle-linked \
+    | $dag compress > "$compiler/$symbol.dagz.new"
 done
 
 # The prelude goes out as the DAG lines it is, not as a tree that encodes them,
@@ -58,18 +61,19 @@ $dag extract --smallest --symbol Lambada.prelude src/.dag-bundle-linked \
 # and `x` is read back out of the module the prelude and that chunk make.
 for symbol in $compilers; do
   probe=$( { cat "$compiler/prelude.dag.new"
-             $main -dag -file "$compiler/$symbol.dag.new" -string 'x = △' -string
+             $main -dagz -file "$compiler/$symbol.dagz.new" -string 'x = △' -string
            } | $dag eval --symbol x --format term 2>/dev/null || true)
   if [ "$probe" != "△" ]; then
-    rm -f "$compiler"/*.dag.new
+    rm -f "$compiler"/*.new
     >&2 echo "ERROR: the extracted $symbol and prelude do not compile 'x = △' to the leaf;"
     >&2 echo "       the shipped ones are left alone. Got: $probe"
     exit 1
   fi
 done
-for symbol in $compilers prelude; do
-  mv "$compiler/$symbol.dag.new" "$compiler/$symbol.dag"
+for symbol in $compilers; do
+  mv "$compiler/$symbol.dagz.new" "$compiler/$symbol.dagz"
 done
+mv "$compiler/prelude.dag.new" "$compiler/prelude.dag"
 # And the runtime they were built and probed with, which is what runs them for
 # anyone without a tree-calculus checkout: lambada ships the two together.
 cp submodules/tree-calculus/bin/dag.js submodules/tree-calculus/bin/main.js \
@@ -79,22 +83,24 @@ cp submodules/tree-calculus/bin/dag.js submodules/tree-calculus/bin/main.js \
 # there is nothing to probe: lambada holds its editor's splitting to it, which
 # is what keeps an editor from compiling text the build never does — see the
 # check that runs codemirror/scripts/statements-agree.mjs over src/.
-$dag extract --smallest --symbol Lambada.statements src/.dag-bundle-linked > "$compiler/statements.dag"
+$dag extract --smallest --symbol Lambada.statements src/.dag-bundle-linked \
+  | $dag compress > "$compiler/statements.dagz"
 
 # The compiler of one expression straight to its tree, prelude included: a
 # single file that, with the tree calculus CLI alone, turns source into a
-# program (`main.js -dag -file compile.dag -string '\x x' -ternary`). Nothing
+# program (`main.js -dagz -file compile.dagz -string '\x x' -ternary`). Nothing
 # here runs on it, so a broken one bricks nothing; probed anyway, since what
 # it is for is being downloaded on its own.
-$dag extract --smallest --symbol Lambada.compile src/.dag-bundle-linked > "$compiler/compile.dag.new"
-probe=$($main -dag -file "$compiler/compile.dag.new" -string '\x x' -ternary 2>/dev/null || true)
+$dag extract --smallest --symbol Lambada.compile src/.dag-bundle-linked \
+  | $dag compress > "$compiler/compile.dagz.new"
+probe=$($main -dagz -file "$compiler/compile.dagz.new" -string '\x x' -ternary 2>/dev/null || true)
 if [ "$probe" != "21100" ]; then
-  rm -f "$compiler/compile.dag.new"
+  rm -f "$compiler/compile.dagz.new"
   >&2 echo "ERROR: the extracted compile does not compile '\\x x' to the identity;"
   >&2 echo "       the shipped one is left alone. Got: $probe"
   exit 1
 fi
-mv "$compiler/compile.dag.new" "$compiler/compile.dag"
+mv "$compiler/compile.dagz.new" "$compiler/compile.dagz"
 
 # The scopes lambada's codemirror demo offers, cut the same way. A root brings
 # along what it is built from, so each file is self-contained.
