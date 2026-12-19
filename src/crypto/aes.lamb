@@ -11,11 +11,16 @@ _mul = \a \b Pair.fst $ List.foldl
   (Pair.create 0 a) b
 _xor = List.zip_with Nat.xor
 
-# The S-box: the inverse in GF(2^8) (a^254; 0 for 0), then an affine map — the
-# byte xor its four left rotations, xor 0x63.
+# The S-box: the inverse in GF(2^8) (0 for 0), then an affine map — the byte
+# xor its four left rotations, xor 0x63. 3 generates the nonzero bytes, so
+# walking its powers p_0..p_254 (one _xtime and xor each) lists every one of
+# them, and the inverse of p_i is p_(255−i): that list turned around after its
+# first element. A power per byte, a^254, costs a dozen multiplications instead.
 _rotl = \k \b Nat.canonicalize $ let (Bin.of_nat 8 b) $ \bits List.concat (List.drop (Nat.sub 8 k) bits) (List.take (Nat.sub 8 k) bits)
 _affine = \b List.foldl Nat.xor 99 $ List.map (\k _rotl k b) [0; 1; 2; 3; 4]
-_sbox = List.foldl (\m \a Map.set a (_affine $ Fn.pow_fast 254 _mul 1 a) m) Map.empty $ List.range 256
+_powers3 = List.reverse $ List.foldl (\ps \_ △ (List.match 1 (\p \_ Nat.xor p (_xtime p)) ps) ps) [] $ List.range 255
+_sbox = List.foldl (\m Pair.match $ \p \q Map.set p (_affine q) m) (Map.set 0 (_affine 0) Map.empty) $
+  List.zip _powers3 (△ 1 (List.reverse (List.drop 1 _powers3)))
 _inv_sbox = List.foldl (\m \a Map.set (Option.get_or 0 $ Map.get a _sbox) a m) Map.empty $ List.range 256
 _sub = \box List.map $ \b Option.get_or 0 $ Map.get b box
 
