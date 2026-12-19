@@ -8,13 +8,14 @@
 # This lets tree programs inspect and construct other tree programs as data.
 
 # Encode any tree as a quoted (reflective) representation.
-quote__smallest = fix $ \f triage △ (\x △ △ (f x)) (\x \y △ (△ △ (f x)) (f y))
 _quote_body = \self \x triage
     (\self △)
     (\a \self △ △ (self self a))
     (\a \b \self △ (△ △ (self self a)) (self self b))
     x self
-quote__fastest = self_apply _quote_body
+_quote = \f triage △ (\x △ △ (f x)) (\x \y △ (△ △ (f x)) (f y))
+quote__smallest = fix _quote
+quote__fastest = Fix.fast _quote
 quote = wait self_apply _quote_body
 
 # Decode a quoted representation back to the original tree.
@@ -70,7 +71,7 @@ _to_string = Nat.to_source
 size quote__smallest
 # = 130
 size quote__fastest
-# = 260
+# = 198
 size quote
 # = 156
 
@@ -79,8 +80,8 @@ Bench.run [quote__smallest; Nat.succ]
 # =  oh |  0a   0b    1    2 3a 3b  3c |  alc  red
 #   188 | 845 1471 1658 1940 32 31 125 | 2316 3786
 Bench.run [quote__fastest;  Nat.succ]
-# =  oh |  0a  0b   1    2 3a 3b 3c |  alc  red
-#   218 | 341 837 994 1086 32 31 31 | 1178 2174
+# = oh |  0a  0b   1   2 3a 3b  3c | alc  red
+#    0 | 248 558 529 621 32 31 124 | 806 1337
 Bench.run [quote;           Nat.succ]
 # =  oh |  0a  0b    1    2 3a 3b 3c |  alc  red
 #   220 | 343 843 1000 1093 32 31 31 | 1186 2187
