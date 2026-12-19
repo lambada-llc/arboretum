@@ -1,85 +1,45 @@
 _to_string = Nat.to_source
-size List.foldr__smallest
+size List.foldr
 # = 156
-size List.foldr__fastest
-# = 156
-size List.foldl__smallest
+size List.foldl
 # = 122
-size List.foldl__fastest
-# = 122
-size List.map__smallest
-# = 130
-size List.map__fastest
+size List.map
 # = 130
 
-List.foldr__smallest Nat.add 0 [1; 2; 3]
+List.foldr Nat.add 0 [1; 2; 3]
 # = 6
-List.foldr__fastest Nat.add 0 [1; 2; 3]
-# = 6
-List.foldl__smallest Nat.add 0 [1; 2; 3]
-# = 6
-List.foldl__fastest Nat.add 0 [1; 2; 3]
+List.foldl Nat.add 0 [1; 2; 3]
 # = 6
 
-size List.concat__smallest
-# = 129
-size List.concat__fastest
+size List.concat
 # = 129
 
 _to_string = id
-Bench.run [List.foldr__smallest; Nat.add; 0; [1; 2; 3]]
+Bench.run [List.foldr; Nat.add; 0; [1; 2; 3]]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    0 |   4   6   9   9  0  0  0 |  10  18
 #    0 |   7   7  13  13  0  0  0 |  14  26
 #   25 | 139 281 360 375 16 10 45 | 420 806
-Bench.run [List.foldr__fastest; Nat.add; 0; [1; 2; 3]]
-# = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |   4   6   9   9  0  0  0 |  10  18
-#    0 |   7   7  13  13  0  0  0 |  14  26
-#   25 | 139 281 360 375 16 10 45 | 420 806
-Bench.run [List.foldr__smallest; Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]
+Bench.run [List.foldr; Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]
 # =  oh |  0a   0b    1    2 3a 3b  3c |  alc  red
 #     0 |   4    6    9    9  0  0   0 |   10   18
 #     0 |   7    7   13   13  0  0   0 |   14   26
 #   103 | 574 1159 1509 1552 55 40 192 | 1733 3348
-Bench.run [List.foldr__fastest; Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]
-# =  oh |  0a   0b    1    2 3a 3b  3c |  alc  red
-#     0 |   4    6    9    9  0  0   0 |   10   18
-#     0 |   7    7   13   13  0  0   0 |   14   26
-#   103 | 574 1159 1509 1552 55 40 192 | 1733 3348
-Bench.run [List.foldl__smallest; Nat.add; 0; [1; 2; 3]]
+Bench.run [List.foldl; Nat.add; 0; [1; 2; 3]]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    0 |   3   6   8   8  0  0  0 |   9  16
 #    2 |  16  25  32  36  2  0  2 |  41  72
 #   26 | 161 308 398 416 13 10 47 | 469 884
-Bench.run [List.foldl__fastest; Nat.add; 0; [1; 2; 3]]
-# = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |   3   6   8   8  0  0  0 |   9  16
-#    2 |  16  25  32  36  2  0  2 |  41  72
-#   26 | 161 308 398 416 13 10 47 | 469 884
-Bench.run [List.foldl__smallest; Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]
+Bench.run [List.foldl; Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]
 # =  oh |  0a   0b    1    2 3a 3b  3c |  alc  red
 #     0 |   3    6    8    8  0  0   0 |    9   16
 #     2 |  16   25   32   36  2  0   2 |   41   72
 #   104 | 710 1378 1792 1859 62 43 223 | 2088 3979
-Bench.run [List.foldl__fastest; Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]
-# =  oh |  0a   0b    1    2 3a 3b  3c |  alc  red
-#     0 |   3    6    8    8  0  0   0 |    9   16
-#     2 |  16   25   32   36  2  0   2 |   41   72
-#   104 | 710 1378 1792 1859 62 43 223 | 2088 3979
-Bench.run [List.map__smallest; Nat.succ; [1; 2; 3]]
+Bench.run [List.map; Nat.succ; [1; 2; 3]]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
 #    0 |  7  8 14 14  0  0  0 |  15  28
 #   11 | 23 55 64 67  4  3 11 |  78 149
-Bench.run [List.map__fastest; Nat.succ; [1; 2; 3]]
-# = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    0 |  7  8 14 14  0  0  0 |  15  28
-#   11 | 23 55 64 67  4  3 11 |  78 149
-Bench.run [List.map__smallest; Nat.succ; [1; 2; 3; 4; 5; 6; 7; 8]]
-# = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 |  7   8  14  14  0  0  0 |  15  28
-#   28 | 56 132 159 163  9  7 29 | 188 367
-Bench.run [List.map__fastest; Nat.succ; [1; 2; 3; 4; 5; 6; 7; 8]]
+Bench.run [List.map; Nat.succ; [1; 2; 3; 4; 5; 6; 7; 8]]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #    0 |  7   8  14  14  0  0  0 |  15  28
 #   28 | 56 132 159 163  9  7 29 | 188 367
@@ -89,19 +49,11 @@ Bench.run [List.reverse; [1; 2; 3]]
 Bench.run [List.reverse; [1; 2; 3; 4; 5; 6; 7; 8]]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #    8 | 72 112 136 152  1  0 16 | 184 305
-Bench.run [List.concat__smallest; [1; 2; 3]; [4; 5; 6]]
+Bench.run [List.concat; [1; 2; 3]; [4; 5; 6]]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
 #    0 |  0  2  1  1  0  0  0 |   2   2
 #    4 | 24 40 49 53  1  0  7 |  64 110
-Bench.run [List.concat__fastest; [1; 2; 3]; [4; 5; 6]]
-# = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    0 |  0  2  1  1  0  0  0 |   2   2
-#    4 | 24 40 49 53  1  0  7 |  64 110
-Bench.run [List.concat__smallest; "hello "; "world"]
-# = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    0 |  0  2  1  1  0  0  0 |   2   2
-#    7 | 39 67 79 86  1  0 13 | 106 179
-Bench.run [List.concat__fastest; "hello "; "world"]
+Bench.run [List.concat; "hello "; "world"]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
 #    0 |  0  2  1  1  0  0  0 |   2   2
 #    7 | 39 67 79 86  1  0 13 | 106 179
@@ -171,12 +123,4 @@ _to_string = Bench.violations_to_string
 Bench.check_variants List.length { "smallest": List.length__smallest, "fastest": List.length__fastest } [[[]]; [[1]]; [[1; 2]]; [[1; 2; 3]]; [[1; 2; 3; 4]]; [[1; 2; 3; 4; 5; 6; 7; 8]]]
 # = ok
 Bench.check_variants List.range { "smallest": List.range__smallest, "fastest": List.range__fastest } [[0]; [1]; [10]]
-# = ok
-Bench.check_variants List.concat { "smallest": List.concat__smallest, "fastest": List.concat__fastest } [[[]; []]; ["hello "; "world"]; [[1; 2; 3]; [4; 5; 6]]]
-# = ok
-Bench.check_variants List.foldl { "smallest": List.foldl__smallest, "fastest": List.foldl__fastest } [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
-# = ok
-Bench.check_variants List.foldr { "smallest": List.foldr__smallest, "fastest": List.foldr__fastest } [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
-# = ok
-Bench.check_variants List.map { "smallest": List.map__smallest, "fastest": List.map__fastest } [[Nat.succ; []]; [Nat.succ; [1; 2; 3; 4; 5; 6; 7; 8]]]
 # = ok

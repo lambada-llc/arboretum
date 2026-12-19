@@ -75,20 +75,17 @@ _sub_wc = fix $ \self List.match
     (\c Pair.create c 0)
     (\hd \tl \c Pair.match (_sub_3bits_k c) hd $ \s \c2
         Pair.match (\ok \result Pair.create ok (△ s result)) (self tl c2))
-_canonicalize__common = \foldr foldr (\h \acc Bool.match 0 (△ h acc) (Bool.or (List.match false (\_ \_ true) acc) h)) 0
-canonicalize__smallest = _canonicalize__common List.foldr__smallest
-canonicalize__fastest = _canonicalize__common List.foldr__fastest
-canonicalize = canonicalize__fastest
+canonicalize = List.foldr (\h \acc Bool.match 0 (△ h acc) (Bool.or (List.match false (\_ \_ true) acc) h)) 0
 # ncsub: subtraction without the final canonicalize, so the result may carry
 # trailing zero bits (assumes a >= b, like sub). Cheaper than sub; sub is just
 # ncsub followed by canonicalize.
 ncsub__smallest = \a \b _sub__smallest (List.zip a b) true
 ncsub__fastest = \a \b _sub__fastest (List.zip a b) true
 ncsub = ncsub__fastest
-sub__smallest = \a \b canonicalize__smallest (ncsub__smallest a b)
-sub__fastest = \a \b canonicalize__fastest (ncsub__fastest a b)
+sub__smallest = \a \b canonicalize (ncsub__smallest a b)
+sub__fastest = \a \b canonicalize (ncsub__fastest a b)
 sub = sub__fastest
-_sub_check__smallest = \a \b Pair.match (\ok \raw Bool.match △ (△ $ canonicalize__smallest raw) ok) $ _sub_wc (List.zip a b) true
+_sub_check__smallest = \a \b Pair.match (\ok \raw Bool.match △ (△ $ canonicalize raw) ok) $ _sub_wc (List.zip a b) true
 mul = \a \b List.foldr (\h \s Bool.match id (add b) h (double s)) 0 a
 # mul_const_naive k specializes multiplication to a constant multiplier k. It folds
 # over the bits of k (most significant first) to *compose* a double-and-add function
@@ -115,7 +112,7 @@ mul_const = \k List.match (\x 0)
 # is_lte, two shapes:
 # __smallest zips the operands and folds the pair list — smallest reduced
 # tree because it reuses the shared zip/fold machinery.
-is_lte__smallest = \a \b List.foldl__smallest
+is_lte__smallest = \a \b List.foldl
     (\acc Pair.match (\ha \hb Bool.match acc hb (Bool.xor ha hb)))
     true
     (List.zip a b)
@@ -161,11 +158,11 @@ _divmod = \succ \sub_check \foldr \a \b foldr
             acc
     )
     (Pair.create 0 a)
-divmod__smallest = \a \b _divmod succ__smallest _sub_check__smallest List.foldr__smallest a b
+divmod__smallest = \a \b _divmod succ__smallest _sub_check__smallest List.foldr a b
     ((fix $ \self List.match (\small 0) (\_ \big \small Pair.create small (self big (double small)))) a b)
 divmod__fastest = \a \b
   Pair.match (\q \r Pair.create q (canonicalize r)) $
-  List.foldr__fastest
+  List.foldr
     (\bit \acc Pair.match (\q \r
       Bool.match_ft
         (\b Pair.create (double q) (△ bit r))

@@ -359,8 +359,6 @@ Bench.check_variants Nat.succ { "smallest": Nat.succ__smallest, "fastest": Nat.s
 # = ok
 Bench.check_variants Nat.pred { "smallest": Nat.pred__smallest, "fastest": Nat.pred__fastest } [[1]; [2]; [255]; [65536]]
 # = ok
-Bench.check_variants Nat.canonicalize { "smallest": Nat.canonicalize__smallest, "fastest": Nat.canonicalize__fastest } [[0]; [[false; false]]; [[true; false; true; false; false]]]
-# = ok
 Bench.check_variants Nat.ncsub { "smallest": Nat.ncsub__smallest, "fastest": Nat.ncsub__fastest } [[5; 3]; [255; 127]; [256; 1]]
 # = ok
 Bench.check_variants Nat.sub { "smallest": Nat.sub__smallest, "fastest": Nat.sub__fastest } [[5; 3]; [255; 127]; [256; 1]; [3; 5]]
