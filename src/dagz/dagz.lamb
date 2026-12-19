@@ -68,57 +68,148 @@ _toward = \k \r \a \wt Bool.match
   r
 
 # ── The model ────────────────────────────────────────────────────────────────
-# Context states live in a table of 2^24 slots, addressed by 24 bits of a hash
-# and checked against its other 8. A state is the check, a fast state in
-# [-256, 256] that moves 1/2, 1/4, then 1/4 of the way, and a slow probability
-# that moves 1/(n + 1.5) of the way for n up to 64, with their counts. A slot
-# never written reads as all zeros; one whose check differs is taken over.
+# Context states live in a table of 2^20 slots, addressed by 20 bits of a hash
+# and checked against 8 others. Slots come in buckets: a context's "△?" and
+# "written earlier?" share an aligned pair, and each 4 bits of a position,
+# counted from the top, share an aligned 16, which the bits of the group
+# decided so far pick a slot of. The slot replaces the low bits of the address
+# and, times 37, is xored into the check. 37 here, 1000 in the hashing of a
+# group and the tags the contexts are hashed with are the format's own: any
+# would do, but these are the runtime's.
+#
+# A state is the check, a fast state in [-256, 256] that moves 1/2, 1/4, then
+# 1/4 of the way, and a slow probability that moves 1/(n + 1.5) of the way for
+# n up to 64, with their counts. A slot never written reads as all zeros; one
+# whose check differs is taken over.
 _state = \s triage (\f f (Bin.zero 8) Int.zero 0 0 0) _ (\_ \_ s) s
 _fresh = \ck \f f ck Int.zero 0 32768 0
 _rates = List.map (\n Nat.div 131072 $ Nat.add 3 $ Nat.double n) $ List.range 65
 
-# Each decision kind has a weight set: two mixers over the contexts' fast and
-# slow states and a bias, and an adjustment interpolated between 25 points,
-# which start at the squash of their logits — every other table point.
-_weights = List.concat (List.repeat 12 $ _int 16384) [Int.zero]
+# Two mixers weigh, for each context, its fast state and its slow one's
+# stretch, then the two guesses at a reference's target (below) and a bias.
+# Weights are 16.16 fixed point and start at 1/4, a guess's at 18481/65536,
+# as fitted along with the runtime's other settings. The first mixer has a weight
+# set per decision kind, the second one per decision kind and what the last
+# two children were. A kind also has an adjustment, interpolated between 25
+# points, which start at the squash of their logits — every other table point.
+_weights = List.concat (List.repeat 16 $ _int 16384) [_int 18481; _int 18481; Int.zero]
 _evens = fix $ \self List.match [] (\a \rest △ a $ List.match [] (\_ \rest self rest) rest)
-_set0 = \f f _weights _weights (_evens _table)
+_kind0 = \f f _weights (List.repeat 16 _weights) (_evens _table)
 
-# A model is its context table, its weight sets and its last 8 outcomes, most
-# recent first: 1 for △, 2 for a new node, 3 for one written earlier.
-_model0 = \f f Map.empty (List.repeat 32 _set0) (List.repeat 8 0)
-_record = \o \m m $ \t \sets \hist \f f t sets (△ o $ List.take 7 hist)
+# ── Guessing a reference's target ────────────────────────────────────────────
+# Two guesses at which written node a reference points to, each a weight per
+# candidate position plus an escape spread over all of them. One takes the
+# last 64 distinct positions referred to, each weighted by the hits at its
+# recency rank, and the escape by the misses, in units of 1/1024 of a hit,
+# from half a hit at rank 0 and one miss; once they sum past 400 hits, they
+# halve. The other takes the up to 8
+# positions referred to at the same key, by how often (in units of 1/5, so
+# that its escape, 3/5 per position listed and one more, is whole); a ninth
+# replaces the first of the least used. As a position's bits are decided, a
+# guess keeps the candidates that agree.
+_recent = 64
+_hit = 1024
+# Targets are the recent positions, the hits by rank with the misses last,
+# and the lists by key.
+_targets0 = \f f [] (List.concat (△ (Nat.div2 _hit) $ List.repeat (Nat.pred _recent) 0) [_hit]) Map.empty
+
+_guesses = \key \tg tg $ \recent \hits \lists
+  let (Map.pmap_get key lists) $ \listed
+  [△ (List.zip_with Pair.create recent hits) (List.nth_or 0 _recent hits);
+   △ listed (Nat.mul 3 $ Nat.succ $ List.length listed)]
+
+# A guess, given the higher bits v of a position below n, as a stretched
+# probability that bit k is 1: the weights on each side, each n times over,
+# and the escape on the 2^k positions with a 0 and the ones below n with a 1.
+# Both are halved until they sum below 2^32, and the probability is their
+# quotient, as the runtime has it; no weight at all counts as no guess.
+_guess = \n \k \v Pair.match $ \cands \e
+  List.foldl (\acc Pair.match $ \t \w acc $ \w0 \w1
+      Bool.match (\f f (Nat.add w0 w) w1) (\f f w0 $ Nat.add w1 w) $ List.nth_or false k t)
+    (\f f 0 0) cands $ \w0 \w1
+  let (Nat.pow2 k) $ \half
+  let (Nat.shl k $ △ true v) $ \mid
+  (fix $ \self \m0 \m1 Bool.match
+      (\m0 let (Nat.add m0 m1) $ \s Bool.match
+        (\s _shr 1 $ _logit $ _stretch $ Nat.max 1 $ Nat.min 65535 $ Nat.div (Nat.mul 65536 m1) s)
+        (\_ Int.zero)
+        (Nat.is_zero s) s)
+      (\m0 self (Nat.div2 m0) (Nat.div2 m1))
+      (Nat.is_lte _one $ Nat.add m0 m1) m0)
+    (Nat.add (Nat.mul w0 n) $ Nat.mul e half)
+    (Nat.add (Nat.mul w1 n) $ Nat.mul e $ Nat.sub (Nat.min n $ Nat.add mid half) mid)
+_keep = \k \b Pair.match $ \cands \e △ (List.filter (\c equal b $ List.nth_or false k $ Pair.fst c) cands) e
+
+# The reference at key went to position v.
+_list_hit = \v \l triage
+    (\l Bool.match
+      (\l let (List.map Pair.snd l) $ \ws
+        triage _ (\i List.set_nth i (△ v 5) l) _ $ List.index_of (List.foldl Nat.min (List.head_or 0 ws) ws) ws)
+      (\l List.concat l [△ v 5])
+      (Nat.is_lt (List.length l) 8) l)
+    (\i \l List.set_nth i (Pair.map_snd (Nat.add 5) $ List.nth_or _ i l) l)
+    _ (List.index_of v $ List.map Pair.fst l) l
+_referred = \key \v \tg tg $ \recent \hits \lists
+  let (triage _recent id _ $ List.index_of v recent) $ \r
+  let (List.set_nth r (Nat.add _hit $ List.nth_or 0 r hits) hits) $ \hits
+  \f f (List.take _recent $ △ v $ List.filter (\t Bool.not $ equal t v) recent)
+    (Bool.match id (List.map Nat.div2) (Nat.is_lt (Nat.mul 400 _hit) $ Nat.sum hits) hits)
+    (Map.pmap_set key (_list_hit v $ Map.pmap_get key lists) lists)
+
+# ── Deciding ─────────────────────────────────────────────────────────────────
+# A model is its context table, its kinds' weight sets, its last 16 outcomes,
+# most recent first — 1 for △, 2 for a new node, 3 for one written earlier —
+# and its targets.
+_model0 = \f f Map.empty (List.repeat 32 _kind0) (List.repeat 16 0) _targets0
+_record = \o \m m $ \t \sets \hist \tg \f f t sets (△ o $ List.take 15 hist) tg
 
 # Where a child is: the side of its parent it is on, how far down a chain of
-# left children, the last few sides and how many, and the head and argument
-# count of the applications it is an argument of, hashed.
-_slot = \side \spine \path \plen \h0 \h1 \f f side spine path plen h0 h1
-_contexts = \slot \m slot $ \side \spine \path \plen \h0 \h1 m $ \_ \_ \hist
+# left children, the last 4 sides and how many of them there are, the last
+# 32, the heads of the applications it is an argument of — the token their
+# chain of left children starts at and how many arguments it applies it to,
+# hashed — innermost first, and, a right child, its left sibling, and a hash
+# of its parent's place.
+_slot = \side \spine \path \plen \sides \h0 \h1 \h2 \sibling \parent \f f side spine path plen sides h0 h1 h2 sibling parent
+_hash = \tag List.foldl _mix (_w tag)
+_indices = List.map _w $ List.range 8
+# The contexts' hashes at a child.
+_enter = \slot \hist slot $ \side \spine \path \plen \sides \h0 \h1 \h2 \_ \_
   let (_w side) $ \side
-  let (_w spine) $ \spine
-  [_mix (_w 1) side;
-   _mix (_mix (_mix (_w 2) side) spine) h0;
-   _mix (_mix (_w 3) $ _w path) (_w plen);
-   _mix (_w 4) $ List.foldl (\h \o _mix h $ _w $ Nat.succ o) (_w 0) hist;
-   _mix (_mix (_w 5) side) spine;
-   _mix (_mix (_mix (_mix (_w 6) side) spine) h0) h1]
+  let (_w spine) $ \sp
+  let (List.foldl (\h \o _mix h $ _w $ Nat.succ o) (_w 0) $ List.take 8 hist) $ \hh
+  let (List.foldl (\h \o _mix h $ _w $ Nat.succ o) hh $ List.drop 8 hist) $ \hl
+  List.zip_with (\c \i _fin $ _mix c i)
+    [_hash 2 [side; sp; h0];
+     _hash 3 [_w path; _w plen];
+     _hash 4 [hh];
+     _hash 5 [side; sp];
+     _hash 6 [side; sp; h0; h1];
+     _hash 8 [side; sp; h0; h1; h2];
+     _hash 10 [hl; side];
+     _hash 14 [_w sides; side; _w $ Nat.min 3 spine]]
+    _indices
+# The hashes of the group of 4 position bits that bit k is in, given the bits
+# v above k.
+_top = \k △ true $ △ true $ List.drop 2 k
+_group = \base \k \v let (_top k) $ \top
+  let (List.drop (Nat.sub top k) v) $ \pv
+  List.map (\b _fin $ _mix (_mix b $ _w $ Nat.add 1000 top) $ _w pv) base
 
 _dot = \w \x List.foldl Int.add Int.zero $ List.zip_with Int.mul w x
 _predict = \w \x _clamp $ _shr 16 $ _dot w x
 _error = \r \d let (_squash $ _pos d) $ \s Bool.match (_minus s) (_int $ Nat.sub 65536 s) r
 _learn = \scale \x \err \w List.zip_with (\w \x Int.add w $ _shr 12 $ Int.add (_int 2048) $ scale $ Int.mul x err) w x
 
-# Looks a context up, taking its slot over if the check differs, and adds its
-# two inputs.
-_lookup = \tc \acc \ci acc $ \t \keys \x Pair.match (\ctx \i
-    let (_fin $ _mix (_mix ctx tc) i) $ \h
-    let (List.take 24 h) $ \key
-    let (_state $ Map.pmap_get key t) $ \s
-    let (s $ \check \_ \_ \_ \_ Bool.match (_fresh $ List.drop 24 h) s $ equal check $ List.drop 24 h) $ \s
-    s $ \_ \fast \_ \slow \slow_n
-    \f f (Map.pmap_set key s t) (△ key keys)
-      (△ (Bool.match (\slow _shr 1 $ _logit $ _stretch slow) (\_ Int.zero) (Nat.is_zero slow_n) slow) $ △ fast x))
-  ci
+# Looks a context's slot up, in a bucket of 2^sw slots, taking it over if the
+# check differs, and adds its two inputs.
+_lookup = \sw \slot \acc \h acc $ \t \keys \x
+  let (List.concat (Bin.of_nat sw slot) $ List.drop sw $ List.take 20 h) $ \key
+  let (Bin.xor (List.drop 24 h) $ Bin.of_nat 8 $ Nat.mul 37 slot) $ \ck
+  let (_state $ Map.pmap_get key t) $ \s
+  let (s $ \check \_ \_ \_ \_ Bool.match (_fresh ck) s $ equal check ck) $ \s
+  s $ \_ \fast \_ \slow \slow_n
+  \f f (Map.pmap_set key s t) (△ key keys)
+    (△ (Bool.match (\slow _shr 1 $ _logit $ _stretch slow) (\_ Int.zero) (Nat.is_zero slow_n) slow) $ △ fast x)
 # A slot moved toward the bit decided; a slot two contexts share moves twice.
 _update = \r \t \key _state (Map.pmap_get key t) $ \check \fast \fast_n \slow \slow_n
   Map.pmap_set key (\f f check
@@ -128,15 +219,17 @@ _update = \r \t \key _state (Map.pmap_get key t) $ \check \fast \fast_n \slow \s
       (Nat.min 64 $ Nat.succ slow_n))
     t
 
-# [_decide code bit ti tc ctx m c k]: one decision of kind ti, with tc telling
-# it apart from the others of its kind, under contexts ctx; bit is what an
-# encoder codes, and k is given what was coded. A coder codes with
-# [code bit p c k], p/2^16 being the probability of a 1.
-_indices = List.map _w $ List.range 6
-_decide = \code \bit \ti \tc \ctx \m \c \k m $ \t \sets \hist
-  List.foldl (_lookup tc) (\f f t [] []) (List.zip ctx _indices) $ \t \keys \x
-  let (List.reverse $ △ (_int 256) x) $ \x
-  List.nth_or _set0 ti sets $ \w1 \w2 \apm
+# [_decide code bit ti sw slot hs guess m c k]: one decision of kind ti, at
+# slot of its contexts' buckets of 2^sw, whose hashes are hs, with the two
+# guesses' inputs; bit is what an encoder codes, and k is given what was
+# coded. A coder codes with [code bit p c k], p/2^16 being the probability of
+# a 1.
+_decide = \code \bit \ti \sw \slot \hs \guess \m \c \k m $ \t \sets \hist \tg
+  List.foldl (_lookup sw slot) (\f f t [] []) hs $ \t \keys \x
+  let (List.concat (List.reverse x) $ List.concat guess [_int 256]) $ \x
+  List.nth_or _kind0 ti sets $ \w1 \w2s \apm
+  let (Nat.add (Nat.double $ Nat.double $ List.nth_or 0 0 hist) $ List.nth_or 0 1 hist) $ \si
+  let (List.nth_or _weights si w2s) $ \w2
   let (_predict w1 x) $ \d1
   let (_predict w2 x) $ \d2
   let (_pos $ _shr 1 $ Int.add d1 d2) $ \pos
@@ -146,10 +239,12 @@ _decide = \code \bit \ti \tc \ctx \m \c \k m $ \t \sets \hist
   List.match _ (\a0 \rest List.match _ (\a1 \rest
     let (Nat.shr 8 $ Nat.add (Nat.mul a0 wf0) (Nat.mul a1 wf)) $ \pa
     code bit (Nat.max 1 $ Nat.shr 2 $ Nat.add pa $ Nat.mul 3 $ _squash pos) c $ \r \c
-    let (\f f (_learn (_shr_trunc 3) x (_error r d1) w1) (_learn id x (_error r d2) w2)
+    let (\f f (_learn (_shr_trunc 3) x (_error r d1) w1)
+        (List.set_nth si (_learn id x (_error r d2) w2) w2s)
         (List.concat (List.take j apm) $ △ (_toward 12 r a0 wf0) $ △ (_toward 12 r a1 wf) rest)) $ \set
-    k r (\f f (List.foldl (_update r) t keys) (List.set_nth ti set sets) hist) c
+    k r (\f f (List.foldl (_update r) t keys) (List.set_nth ti set sets) hist tg) c
   ) rest) (List.drop j apm)
+_unguessed = [Int.zero; Int.zero]
 
 # ── The walk ─────────────────────────────────────────────────────────────────
 # The DAG is written as a preorder walk. A walk state is the model, the coder,
@@ -161,17 +256,20 @@ _decide = \code \bit \ti \tc \ctx \m \c \k m $ \t \sets \hist
 # and the walk state, and gives back the child's index and the state after it.
 # Decoding, x is 0 throughout and what the walk would encode goes unused.
 _child = \code \kids fix $ \self \x \slot \w w $ \m \c \n \info \seen
-  let (_contexts slot m) $ \ctx
-  _decide code (equal x 0) 0 (_w 1) ctx m c $ \leaf \m \c Bool.match
+  let (m $ \_ \_ \hist \_ _enter slot hist) $ \base
+  _decide code (equal x 0) 0 1 0 base _unguessed m c $ \leaf \m \c Bool.match
     (\m let (Map.pmap_get x seen) $ \at
-      _decide code (Bool.not $ equal at △) 1 (_w 2) ctx m c $ \earlier \m \c Bool.match
+      _decide code (Bool.not $ equal at △) 1 1 1 base _unguessed m c $ \earlier \m \c Bool.match
       # A new node: its left child, then its right.
-      (\m slot $ \side \spine \path \plen \h0 \h1 kids x $ \xl \xr
+      (\m slot $ \side \spine \path \plen \sides \h0 \h1 \h2 \_ \_ kids x $ \xl \xr
         let (Nat.min 4 $ Nat.succ plen) $ \plen
-        self xl (_slot 0 (Bool.match 1 (Nat.succ spine) $ Nat.is_zero side) (Nat.canonicalize $ List.take 4 $ △ false path) plen h0 h1)
+        let (_hash side [_w spine; h0]) $ \parent
+        self xl (_slot 0 (Bool.match 1 (Nat.succ spine) $ Nat.is_zero side) (List.take 4 $ △ false path) plen
+            (List.take 32 $ △ false sides) h0 h1 h2 0 parent)
           (\f f (_record 2 m) c n info seen) $ \left \w
         Map.pmap_get left (w $ \_ \_ \_ \info \_ info) $ \_ \token \args
-        self xr (_slot 1 0 (Nat.canonicalize $ List.take 4 $ △ true path) plen (_mix (_w token) $ _w args) h0) w $ \right \w
+        self xr (_slot 1 0 (List.take 4 $ △ true path) plen (List.take 32 $ △ true sides)
+            (_mix (_w token) $ _w args) h0 h1 left parent) w $ \right \w
         w $ \m \c \n \info \seen
         # The right child may have written over the left one's head.
         Map.pmap_get left info $ \lt \token \args
@@ -179,16 +277,28 @@ _child = \code \kids fix $ \self \x \slot \w w $ \m \c \n \info \seen
         let (Nat.succ n) $ \n
         \f f n (\f f m c n (Map.pmap_set n (\f f (lt rt) token $ Nat.succ args) info) (Map.pmap_set x n seen)))
       # One written earlier: its position, most significant bit first, in as
-      # many bits as the last position takes. Its head starts over.
-      (\m let (Nat.pred at) $ \at (fix $ \pos \k \v \m \c Bool.match
-          (\v let (Nat.pred k) $ \k
-            _decide code (List.nth_or false k at) (Nat.add 2 $ Nat.min 29 k) (_mix (_mix (_w 3) $ _w k) $ _w v) ctx m c $ \b \m \c
-            pos k (Bool.match (Nat.double v) (△ true v) b) m c)
+      # many bits as the last position takes, of which a bit that would put
+      # it past the last is not coded. Its head starts over.
+      (\m let (Nat.pred at) $ \at
+        slot $ \side \spine \_ \_ \_ \_ \_ \_ \sibling \parent
+        let (Bool.match (_hash 22 [_w sibling]) (_hash 23 [parent; _w spine]) $ Nat.is_zero side) $ \key
+        (fix $ \pos \k \v \g \gs \m \c Bool.match
+          (\v let (Nat.pred k) $ \k Bool.match
+            (\v let (_top k) $ \top
+              let (Bool.match (\k △ top $ _group base k v) (\_ g) (equal top $ Pair.fst g) k) $ \g
+              let (Nat.sub top k) $ \j
+              _decide code (List.nth_or false k at) (Nat.add 2 $ Nat.min 29 k)
+                4 (Nat.add (Nat.pow2 j) $ Nat.canonicalize $ List.take j v) (Pair.snd g)
+                (List.map (_guess n k v) gs) m c $ \b \m \c
+              pos k (Bool.match (Nat.double v) (△ true v) b) g (List.map (_keep k b) gs) m c)
+            (\v pos k (Nat.double v) g gs m c)
+            (Nat.is_lte n $ Nat.shl k $ △ true v) v)
           (\v let (Nat.succ v) $ \i
             Map.pmap_get i info $ \tree \_ \_
-            \f f i (\f f (_record 3 m) c n (Map.pmap_set i (\f f tree i 0) info) seen))
+            m $ \t \sets \hist \tg
+            \f f i (\f f (_record 3 $ \f f t sets hist $ _referred key v tg) c n (Map.pmap_set i (\f f tree i 0) info) seen))
           (Nat.is_zero k) v)
-        (Nat.max 1 $ List.length $ Nat.pred n) 0 m c)
+        (Nat.max 1 $ List.length $ Nat.pred n) 0 (△ 0 []) (m $ \_ \_ \_ \tg _guesses key tg) m c)
       earlier m)
     (\m \f f 0 (\f f (_record 1 m) c n info seen))
     leaf m
@@ -197,7 +307,8 @@ _child = \code \kids fix $ \self \x \slot \w w $ \m \c \n \info \seen
 # version: 0, at the least probability there is, where a later version would
 # code a 1. Decoding reads it and goes on regardless.
 _walk = \code \kids \x \c code false 1 c $ \_ \c
-  _child code kids x (_slot 1 0 0 0 (_w 0) (_w 0)) (\f f _model0 c 0 (Map.pmap_set 0 (\f f △ 0 0) Map.empty) Map.empty)
+  _child code kids x (_slot 1 0 0 0 0 (_w 0) (_w 0) (_w 0) 0 (_w 0))
+    (\f f _model0 c 0 (Map.pmap_set 0 (\f f △ 0 0) Map.empty) Map.empty)
 
 # ── Decoding ─────────────────────────────────────────────────────────────────
 # A decoder is its range, its value and the bytes left, which read as zeros
@@ -291,22 +402,38 @@ equal (decode [128]) △
 # A string is data like any other, here written as 27 nodes, and encode
 # writes the same bytes:
 _to_string = id
-decode [242; 126; 62; 42; 59; 96; 35; 42; 84; 83; 198; 180; 83; 88]
+decode [243; 112; 222; 219; 234; 180; 195; 254; 18; 89; 82; 129; 30]
 # = dagz
 _to_string = List.to_source Nat.to_string
 encode "dagz"
-# = [242; 126; 62; 42; 59; 96; 35; 42; 84; 83; 198; 180; 83; 88]
+# = [243; 112; 222; 219; 234; 180; 195; 254; 18; 89; 82; 129; 30]
 # A program, as its compiled DAG of 30 nodes, most of them written once and
 # referred to after: it is a tree that negates.
 _to_string = List.to_source Bool.to_source
-List.map (decode [255; 73; 130; 169; 74; 161; 202; 255; 69; 77; 115; 24; 77; 101; 77; 189; 138; 23; 215; 25]) [true; false]
+List.map (decode [255; 191; 183; 243; 253; 133; 4; 190; 114; 192; 89; 235; 177; 247; 224; 208; 171; 9; 73]) [true; false]
 # = [false; true]
+# The same program as the tree it reduces to, 6 nodes:
+_to_string = List.to_source Nat.to_string
+encode Bool.not
+# = [243; 222; 88]
+_to_string = Bool.to_source
+equal (decode [243; 222; 88]) Bool.not
+# = true
 
 # Round trips.
-_to_string = Bool.to_source
 equal (decode $ encode △) △
 # = true
-equal (decode $ encode Bool.not) Bool.not
-# = true
 equal (decode $ encode [Bool.not; Bool.not; Bool.not]) [Bool.not; Bool.not; Bool.not]
+# = true
+
+# A larger tree, Nat.add: 227 nodes, and 95 references to nodes written
+# earlier, which is where the guesses at a reference's target come in.
+_nat_add = [242; 36; 75; 197; 158; 169; 196; 197; 195; 102; 43; 181; 110; 10; 86; 53; 50; 164; 109;
+  6; 96; 183; 242; 229; 37; 30; 21; 107; 176; 127; 160; 125; 248; 116; 70; 53; 82; 146; 95; 209;
+  221; 222; 146; 178; 100; 70; 210; 88; 64; 17; 10; 206; 54; 50; 91; 192; 138; 121; 228; 1; 242;
+  135; 254; 190; 255; 57; 30; 67; 95; 202; 238; 5; 120; 239; 47; 96; 26; 53; 6; 246; 235; 239; 62;
+  121; 255; 84; 250; 50; 93; 71; 231; 156; 103; 90; 142; 4; 104; 87; 235; 3; 162; 26; 192]
+equal (decode _nat_add) Nat.add
+# = true
+equal (encode Nat.add) _nat_add
 # = true
