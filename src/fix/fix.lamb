@@ -7,6 +7,9 @@
 # [small] is the smallest of the candidates and [fix f], [fast] the one a static
 # cost estimate prefers. Where s escapes (returned, inspected, or passed on as
 # data) at every arity up to 4, both are [fix f].
+# [small_on ts f] and [fast_on ts f] are told the type of each argument (see
+# types below) and agree with [fix f] only on arguments of those types: a case
+# no such argument reaches is not compiled, and costs a single △.
 # Why a residual built by these moves agrees with f, and a function agreeing
 # with it on every call is [fix f]: https://github.com/lambada-llc/tree-calculus/pull/89
 
@@ -78,20 +81,39 @@ _inst_state = \i \p \st triage _ _ (\h \k △
   (triage _ (\r △ (_inst i p r)) (\a \b △ (_inst i p a) (_inst i p b)) h)
   (_inst_frames i p k)) st
 
+# ---------- types
+# A type t, applied to anything, is △ for no promise, or △ leaf (△ stem fork):
+# leaf whether △ is allowed, stem the type of x in △ x, fork △ (type of x) (type
+# of y) for △ x y, either △ where that shape is not allowed. Types are functions
+# so that they can be recursive.
+any = \_ △
+bool = \_ △ true (△ (\_ △ true (△ △ △)) △)
+list = \t fix $ \self \_ △ true (△ △ (△ t self))
+nat = list bool
+_ok = triage false (\_ true) (\_ \_ true)
+_sh_leaf = triage true (\_ _) (\l \_ l)
+_sh_stem = triage any (\_ _) (\_ \r Pair.fst r)
+_sh_fork = triage (△ any any) (\_ _) (\_ \r Pair.snd r)
+_leaf_only = \sh _and_l (_ok sh) (\_ Bool.not (_or_l (_ok (_sh_stem sh)) (\_ _ok (_sh_fork sh))))
+
 # ---------- residual programs
 # ret v = △ v; let r = fn arg in body = △ (△ r fn) (△ arg body);
 # split i: △ (△ i) (△ (△ u v) (△ leaf (△ stem fork))). Giving up: △, or △ △
 # when only the result met the recursive call, and more arguments may help.
 _ab = \code △ △ code
+# a case the types rule out: it returns the variable △ △, which nothing binds
+_dcv = △ △
+_dc = △ (△ △ _dcv)
 _aborted = triage false (\_ false) (\l \_ triage true (\_ false) (\_ \_ false) l)
 _ab_code = \p Pair.snd p
 _let = \r \fn \arg \body Bool.if (_aborted body) (\_ body) (\_ △ (△ r fn) (△ arg body)) △
 _split = \i \u \v \pl \ps \pf
   Bool.if (_aborted pl) (\_ pl) (\_ Bool.if (_aborted ps) (\_ ps) (\_ Bool.if (_aborted pf) (\_ pf)
     (\_ △ (△ i) (△ (△ u v) (△ pl (△ ps pf)))) △) △) △
-# Driving context: △ fuel (△ lazy (△ arity (△ next (△ pend (△ splittable (△ depth maxsplits))))));
+# Driving context: △ fuel (△ lazy (△ arity (△ next (△ pend (△ splittable (△ depth (△ maxsplits types)))))));
 # fuel and lazy are read on every step
 # pend: [△ var remaining-arguments], the partial recursive calls
+# types: [△ var type], the shapes the caller promises a variable takes
 _cx_fuel = Pair.fst
 _cx_lazy = \c Pair.fst (Pair.snd c)
 _cx_ar = \c Pair.fst (Pair.snd (Pair.snd c))
@@ -99,14 +121,18 @@ _cx_next = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd c)))
 _cx_pend = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))
 _cx_spl = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c)))))
 _cx_depth = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
-_cx_max = \c Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
+_cx_mt = \c Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
+_cx_max = \c Pair.fst (_cx_mt c)
+_cx_ty = \c Pair.snd (_cx_mt c)
 _cx = \ar \nx \pd \sp \dp \mx \fu \lz △ fu (△ lz (△ ar (△ nx (△ pd (△ sp (△ dp mx))))))
+_shape = \c \i List.lookup_or any i (_cx_ty c) △
 _pend_of = \c \i List.lookup_or 0 i (_cx_pend c)
 _has_pend = \c _any_var (\j Bool.not (Nat.is_zero (_pend_of c j)))
 _has_self = _has_var 0
-_fresh = \c \n _cx (_cx_ar c) (Nat.add (_cx_next c) n) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
-_with_pend = \c \r \m _cx (_cx_ar c) (Nat.succ (_cx_next c)) (△ (△ r m) (_cx_pend c)) (_cx_spl c) (_cx_depth c) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
-_split_cx = \c \u \v _cx (_cx_ar c) (Nat.add (_cx_next c) 2) (_cx_pend c) (△ u (△ v (_cx_spl c))) (Nat.succ (_cx_depth c)) (_cx_max c) (_cx_fuel c) (_cx_lazy c)
+_fresh = \c \n _cx (_cx_ar c) (Nat.add (_cx_next c) n) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_mt c) (_cx_fuel c) (_cx_lazy c)
+_with_pend = \c \r \m _cx (_cx_ar c) (Nat.succ (_cx_next c)) (△ (△ r m) (_cx_pend c)) (_cx_spl c) (_cx_depth c) (_cx_mt c) (_cx_fuel c) (_cx_lazy c)
+_split_cx = \c \u \v \tu \tv _cx (_cx_ar c) (Nat.add (_cx_next c) 2) (_cx_pend c) (△ u (△ v (_cx_spl c))) (Nat.succ (_cx_depth c))
+  (△ (_cx_max c) (△ (△ u tu) (△ (△ v tv) (_cx_ty c)))) (_cx_fuel c) (_cx_lazy c)
 _tick = \c △ (Nat.pred (Pair.fst c)) (Pair.snd c)
 _escapes = \c \a \b _or_l (_has_self a) (\_ _or_l (_has_self b) (\_ _or_l (_has_pend c a) (\_ _has_pend c b)))
 
@@ -117,14 +143,21 @@ _opaque = \self \a \b \k \c Bool.if (_escapes c a b) (\_ _ab 2)
   (\z let (_cx_next c) $ \r _let r a b (_at z self (_fresh c 1) (_dispatch (_var r) k))) △
 _on_split = \self \i \a \b \k \c
   Bool.if (_or_l (Nat.is_zero i) (\_ Bool.not (Nat.is_zero (_pend_of c i)))) (\_ _ab 0) (\z
+  let (_shape c i) $ \sh
+  # a variable that can only be △ is △: no split
+  Bool.if (_leaf_only sh) (\z _at z self c (_inst_state i (_lit △) (_reduce a b k))) (\z
   Bool.if (_and_l (List.any (equal i) (_cx_spl c)) (\_ _and_l (Nat.is_lt (_cx_depth c) (_cx_max c))
         (\_ _or_l (_has_self a) (\_ _has_self b))))
-    (\z let (_reduce a b k) $ \st let (_cx_next c) $ \u let (Nat.succ u) $ \v let (_split_cx c u v) $ \c2
-      # a case that gives up decides the result: the later ones are not driven
-      let (_at z self c2 (_inst_state i (_lit △) st)) $ \pl Bool.if (_aborted pl) (\_ pl) (\z
-      let (_at z self c2 (_inst_state i (_sstem (_var u)) st)) $ \ps Bool.if (_aborted ps) (\_ ps) (\z
-      let (_at z self c2 (_inst_state i (_sfork (_var u) (_var v)) st)) $ \pf _split i u v pl ps pf) z) z)
-    (\z _at z _opaque self a b k c) z) △
+    (\z let (_reduce a b k) $ \st let (_cx_next c) $ \u let (Nat.succ u) $ \v
+      # a case that gives up decides the result: the later ones are not driven;
+      # nor is a case the type rules out
+      let (Bool.if (_sh_leaf sh) (\z _at z self (_split_cx c u v any any) (_inst_state i (_lit △) st)) (\_ _dc) △) $ \pl
+      Bool.if (_aborted pl) (\_ pl) (\z let (_sh_stem sh) $ \ts
+      let (Bool.if (_ok ts) (\z _at z self (_split_cx c u v ts any) (_inst_state i (_sstem (_var u)) st)) (\_ _dc) △) $ \ps
+      Bool.if (_aborted ps) (\_ ps) (\z let (_sh_fork sh) $ \tf
+      let (Bool.if (_ok tf) (\z _at z self (_split_cx c u v (Pair.fst tf) (Pair.snd tf)) (_inst_state i (_sfork (_var u) (_var v)) st)) (\_ _dc) △) $ \pf
+      _split i u v pl ps pf) z) z)
+    (\z _at z _opaque self a b k c) z) z) △
 _on_apply = \self \i \a \b \k \c
   Bool.if (_or_l (_has_self b) (\_ _has_pend c b)) (\_ _ab 2) (\z
     let (_cx_next c) $ \r
@@ -166,8 +199,10 @@ _go_lazy = \self \c \st triage _ _ (\h \k triage _ _ (\a \b _lazy self c a b k s
 _go_step = \self \c \st _sstep (_on_next self) (_on_split self) (_on_apply self) _on_halt st c
 _go = fix $ \self \c \st Bool.if (_lazy_ok c st) (\_ _go_lazy) (\_ _go_step) △ self c st
 _args = \n List.map (\i △ (_var (Nat.succ i))) (List.range n)
-# [_drive f n depth]: the residual of f applied to var 0 and then var 1 .. var n
-_drive = \f \n \mx _go (_cx n (Nat.succ n) [] (List.map Nat.succ (List.range n)) 0 mx 200000 true)
+# [_drive ts f n depth]: the residual of f applied to var 0 and then var 1 .. var n,
+# var j of type ts at j - 1
+_drive = \ts \f \n \mx _go (_cx n (Nat.succ n) [] (List.map Nat.succ (List.range n)) 0
+    (△ mx (List.map (\j △ (Nat.succ j) (List.nth_or any j ts)) (List.range n))) 200000 true)
   (_reduce (_lit f) (_var 0) (_args n))
 
 # ---------- lambda terms over trees (the code generator's intermediate form)
@@ -235,16 +270,18 @@ _chain = \ar fix $ \self \acc \cur \rv \mids \n
 _nub = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal h j)) (self t)))
 _wrap = \first \ys \b List.foldr (\y \acc \first Bool.if first (\_ _L y (acc false)) (\_ _Ls y (acc false)) △) (\_ b) ys first
 _key = \g \j Bool.if (Nat.is_zero j) (\_ Bool.if (_g_sfirst g) (\_ 0) (\_ 100000) △) (\_ Nat.succ j) △
+# a ruled-out case's handler is △ itself, whatever it is given
+_or_dc = \b \h Bool.if (equal b (_V _dcv)) (\_ _CL) (\_ h) △
 _res_ir = \g fix $ \self triage _ (\v _svir v) (\l \r triage _
   (\i let (Pair.fst (Pair.fst r)) $ \u let (Pair.snd (Pair.fst r)) $ \v
     let (self (Pair.fst (Pair.snd r))) $ \b0
     let (self (Pair.fst (Pair.snd (Pair.snd r)))) $ \b1
     let (self (Pair.snd (Pair.snd (Pair.snd r)))) $ \b2
     Bool.if (_and_l (_g_inplace g) (\_ _isv b0))
-      (\_ _A (_A (_A _CL (_A (_A _CL b0) (_L u b1))) (_L u (_Ls v b2))) (_V i))
-      (\z let (List.filter (\j Bool.not (equal i j)) (_nub (List.concat_list [_fvs b0; _fvs (_L u b1); _fvs (_L u (_L v b2))]))) $ \gm
+      (\_ _A (_A (_A _CL (_A (_A _CL (_or_dc b0 b0)) (_or_dc b1 (_L u b1)))) (_or_dc b2 (_L u (_Ls v b2)))) (_V i))
+      (\z let (List.filter (\j Bool.not (equal i j)) (_nub (List.concat_list [_fvs (_or_dc b0 b0); _fvs (_or_dc b1 (_L u b1)); _fvs (_or_dc b2 (_L u (_L v b2)))]))) $ \gm
         let (List.sort (\a \b Nat.is_lte (_key g a) (_key g b)) gm) $ \gm
-        let (_A (_A _CL (_A (_A _CL (_wrap true gm b0)) (_L u (_wrap false gm b1)))) (_L u (_Ls v (_wrap false gm b2)))) $ \d
+        let (_A (_A _CL (_A (_A _CL (_or_dc b0 (_wrap true gm b0))) (_or_dc b1 (_L u (_wrap false gm b1))))) (_or_dc b2 (_L u (_Ls v (_wrap false gm b2))))) $ \d
         _Apps (triage (_A d (_V i)) (\_ _As d (_V i)) (\_ \_ _As d (_V i)) gm) (List.map _V gm)) △)
   (\rv \fn let (Pair.fst r) $ \arg let (Pair.snd r) $ \body
     Bool.if (equal fn (_var 0))
@@ -358,29 +395,36 @@ _ss_d = \n △ false (△ true (List.map (\_ false) (List.drop 1 (List.range n))
 _ss_f = \n △ true (List.map (\_ false) (List.range n))
 # the residual of f at the smallest arity that keeps the recursive call out of
 # the result, or △
-_residual = \f \mx (fix $ \self \n Bool.if (Nat.is_lt 4 n) (\_ △)
-    (\w let (_drive f n mx) $ \p Bool.if (_aborted p) (\w Bool.if (equal (_ab_code p) 1) (\w _at w self (Nat.succ n)) (\_ △) w) (\_ △ n p) w) △) 1
+_residual = \ts \f \mx (fix $ \self \n Bool.if (Nat.is_lt 4 n) (\_ △)
+    (\w let (_drive ts f n mx) $ \p Bool.if (_aborted p) (\w Bool.if (equal (_ab_code p) 1) (\w _at w self (Nat.succ n)) (\_ △) w) (\_ △ n p) w) △) 1
 # candidates: △ tree (△ small-tree (△ per_call (△ code ss))), the last three what
 # [_cost] estimates the tree's speed from, run only by [fast]
-_cands = \f List.concat_map (\mx
-  let (_residual f mx) $ \r triage [] (\_ []) (\n \p
+_cands = \ts \f List.concat_map (\mx
+  let (_residual ts f mx) $ \r triage [] (\_ []) (\n \p
     List.concat_map (\inplace
       let (_d_of n inplace false p) $ \d1 let (_d_of n inplace true p) $ \d2 let (_f_of n inplace p) $ \fp
       [△ (_knot d1) (△ (_qknot d1) (△ 0 (△ d1 (_ss_d n))));
        △ (_knot d2) (△ (_qknot d2) (△ 0 (△ d2 (_ss_d n))));
        △ (fix fp) (△ (fix fp) (△ 12 (△ fp (_ss_f n))))]) [false; true]) r) [1; 3]
-small = \f List.foldl (\a \c let (Pair.fst (Pair.snd c)) $ \t Bool.if (Nat.is_lt (size_shared t) (size_shared a)) (\_ t) (\_ a) △)
-  (fix f) (_cands f)
+small_on = \ts \f List.foldl (\a \c let (Pair.fst (Pair.snd c)) $ \t Bool.if (Nat.is_lt (size_shared t) (size_shared a)) (\_ t) (\_ a) △)
+  (fix f) (_cands ts f)
+small = small_on []
 _est = \e Pair.let e $ \pc \r Pair.let r $ \code \ss _cost pc code ss
 # a candidate met again (the residuals at both depths often agree) cannot win:
 # a later one wins only by being faster
 _fast_key = \c △ (Pair.fst c) (Pair.snd (Pair.snd c))
 _nub_cands = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal (_fast_key h) (_fast_key j))) (self t)))
-fast = \f Pair.fst (List.foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
+fast_on = \ts \f Pair.fst (List.foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
     Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △)
-  (△ (fix f) (_cost 12 f (_ss_f 1))) (_nub_cands (_cands f)))
+  (△ (fix f) (_cost 12 f (_ss_f 1))) (_nub_cands (_cands ts f)))
+fast = fast_on []
 
 _to_string = Bool.to_source
+_succ_body = \self \n List.match 1 (\hd \tl Bool.match (\tl △ true tl) (\tl △ false (self tl)) hd tl) n
+Nat.is_lt (size (small_on [nat] _succ_body)) (size Nat.succ__smallest)
+# = true
+equal (small_on [nat] _succ_body 255) 256
+# = true
 _length_body = \self triage 0 _ (\_ \t Nat.succ (self t))
 Nat.is_lte (size_shared (small _length_body)) (size_shared (fix _length_body))
 # = true
