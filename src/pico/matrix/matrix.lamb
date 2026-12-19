@@ -37,13 +37,19 @@ _gpio_out = List.concat_list
 # not: a channel at 154 shows as about 60% where a screen would show 30%, so
 # minor channels come out far too strong and colours drift toward white. Each
 # channel goes out through [_gamma], 255·(v/255)^2.5, the curve commonly used
-# for these strips: ⌊√(v^5·2^16/255^3)⌉ / 256, rounded.
-_gamma = List.map (\v
-    let (Nat.div (Nat.mul (Nat.pow v 5) 65536) 16581375) $ \n
-    let (List.foldl (\r \b let (Nat.add r b) $ \c Bool.match r c (Nat.is_lte (Nat.mul c c) n)) 0
-      (List.map Nat.pow2 (List.reverse (List.range 16)))) $ \r
-    Nat.div (Nat.add r 128) 256)
-  (List.range 256)
+# for these strips: ⌊√(v^5·2^16/255^3)⌉ / 256, rounded. That is at least k
+# exactly when (2k−1)²·255³ ≤ 4·v^5, so no square root is taken: the entry for
+# v counts the thresholds (2k−1)²·255³, k = 1..255, that 4·v^5 has reached.
+# Both rise with v, so one walk over v moves along the thresholds and passes
+# each of them once. Consecutive thresholds differ by 8k·255³, so the list is
+# built by additions alone.
+_gamma_thresholds = (fix $ \self List.match (\_ \_ []) (\_ \rest \t \d △ t (self rest (Nat.add t d) (Nat.add d 132651000))))
+  (List.range 255) 16581375 132651000
+_gamma_reach = \x fix $ \self \k \ts List.match (\k △ k ts) (\t \rest \k
+    Bool.match (\k △ k ts) (\k self (Nat.succ k) rest) (Nat.is_lte t x) k) ts k
+_gamma_walk = fix $ \self \k \ts List.match [] (\v \rest
+    Pair.match (\k \ts △ k (self k ts rest)) (_gamma_reach (Nat.mul 4 (Nat.pow v 5)) k ts))
+_gamma = _gamma_walk 0 _gamma_thresholds (List.range 256)
 _corrected = List.map (\c List.nth_or 0 c _gamma)
 List.join " " $ List.map (compose (List.join ",") (List.map Nat.to_string)) $ List.map _corrected [[255; 154; 60]; [10; 95; 25]; [64; 32; 0]; [255; 255; 255]; [0; 0; 0]]
 # = 255,72,7 0,22,1 8,1,0 255,255,255 0,0,0
