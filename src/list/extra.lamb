@@ -2,7 +2,7 @@ head_or = \default List.match default (\hd \_ hd)
 is_empty = List.match true (\_ \_ false)
 is_not_empty = List.match false (\_ \_ true)
 length_step = \succ \self List.match 0 (\_ \tl succ (self tl))
-length = fix (length_step Nat.succ__fastest)
+length = fix (length_step Nat.succ)
 any = \f List.foldr (\e \a Bool.or (f e) a) false
 all = \f List.foldr (\e \a Bool.and (f e) a) true
 head = List.match Option.none (\h \_ Option.some h)
@@ -16,7 +16,7 @@ intersperse = \sep List.match [] (\h \t △ h (List.foldr (\e \a △ sep (△ e 
 join = \sep \l List.concat_list (intersperse sep l)
 _range_body = \self \n \acc List.match
     (\_ \acc acc)
-    (\hd \tl \self \acc let (Nat.pred__fastest (△ hd tl)) $ \n1 self self n1 (△ n1 acc))
+    (\hd \tl \self \acc let (Nat.pred (△ hd tl)) $ \n1 self self n1 (△ n1 acc))
     n self acc
 range__fastest = \n (self_apply _range_body) n []
 range = \n (wait self_apply _range_body) n []
