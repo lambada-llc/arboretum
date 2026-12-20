@@ -1,1 +1,4 @@
-succ__smallest = wait self_apply Nat.succ_body
+# Told that the argument is a number, Fix spends no code on shapes a number
+# never has.
+_succ = \self \n List.match 1 (\hd \tl Bool.match (\tl △ true tl) (\tl △ false (self tl)) hd tl) n
+succ__smallest = Fix.small_on [Fix.nat] _succ

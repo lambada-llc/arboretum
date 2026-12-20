@@ -1,4 +1,4 @@
-equal__common = fix $ \self triage
+equal_step = \self triage
     (triage true (\_ false) (\_ \_ false))
     (\ax triage false (self ax) (\_ \_ false))
     (\ax \ay triage false (\_ false) (\bx \by Bool.and (self ax bx) (self ay by)))
@@ -8,12 +8,13 @@ equal__common = fix $ \self triage
 # path ~5x more expensive (equal "x" "x": 149 -> 811 reductions), which no
 # mismatch saving pays back. For a short-circuiting comparison against a value
 # in hand, build a recognizer with [equal_const] instead. Don't retry.
-equal_body = \self \a triage
+equal__common = fix equal_step
+_equal_body = \self \a triage
     (\self triage true (\_ false) (\_ \_ false))
     (\ax \self triage false (self self ax) (\_ \_ false))
     (\ax \ay \self triage false (\_ false) (\bx \by Bool.and (self self ax bx) (self self ay by)))
     a self
-equal = wait self_apply equal_body
+equal = wait self_apply _equal_body
 # A variant of `equal` tuned for parallel reduction.
 # `equal__common`'s fork case is `Bool.and (self ax bx) (self ay by)`: `and`
 # forces its left operand to a value before it even looks at the right, so the

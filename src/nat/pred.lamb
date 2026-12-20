@@ -1,4 +1,5 @@
-pred__smallest = wait self_apply Nat.pred_body
+_pred = \self \n List.match 0 (\hd \tl Bool.match (\tl △ true (self tl)) (\tl List.match △ (\h \t △ false (△ h t)) tl) hd tl) n
+pred__smallest = Fix.small_on [Fix.nat] _pred
 
 _to_string = Nat.to_source
 pred__smallest 1
