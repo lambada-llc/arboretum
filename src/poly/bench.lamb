@@ -7,7 +7,7 @@ size equal__smallest
 size equal__fastest
 # = 1437
 size equal
-# = 297
+# = 229
 
 _to_string = id
 Bench.run [equal__smallest; △; △]
@@ -20,7 +20,7 @@ Bench.run [equal__fastest;  △; △]
 #    0 |  0  0 0 0  1  0  0 |   0   1
 Bench.run [equal;           △; △]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
-#    3 |  2  6 8 8  1  0  0 |   8  17
+#    0 |  1  3 3 3  1  0  1 |   4   8
 #    0 |  0  0 0 0  1  0  0 |   0   1
 Bench.run [equal__smallest; fix; fix]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
@@ -31,9 +31,9 @@ Bench.run [equal__fastest;  fix; fix]
 #    0 | 222 537 601 653 21 16 74 | 759 1365
 #   20 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [equal;           fix; fix]
-# =  oh |  0a  0b   1    2 3a 3b 3c |  alc  red
-#   135 | 354 754 996 1052 21 16 20 | 1108 2105
-#    20 |  60  60 160  140 21 36 20 |  120  377
+# = oh |  0a  0b   1   2 3a 3b 3c | alc  red
+#    0 | 225 551 607 663 21 16 77 | 776 1384
+#   20 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [size__smallest; Nat.succ]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
 #   220 | 1091 2373 2541 2823 126 120 484 | 3464 6094
@@ -64,17 +64,17 @@ Bench.run [equal_const; '.'; 'a']
 #   34 | 260 368 509 560  7  4 23 | 628 1103
 #    0 |   0   0   3   1  1  1  1 |   0    7
 Bench.run [equal;       '.'; '.']
-# = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#   41 | 102 220 290 306  7  4  6 | 322 613
-#    6 |  18  18  48  42  7 10  6 |  36 113
+# = oh | 0a  0b   1   2 3a 3b 3c | alc red
+#    0 | 65 161 177 193  7  4 23 | 226 404
+#    6 | 18  18  48  42  7 10  6 |  36 113
 Bench.run [equal;       '.'; 'a']
-# =  oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    41 | 102 220 290 306  7  4  6 | 322 613
-#   112 |  14  14  47  38  9  4  7 |  28 105
+# =  oh | 0a  0b   1   2 3a 3b 3c | alc red
+#     0 | 65 161 177 193  7  4 23 | 226 404
+#   112 | 14  14  47  38  9  4  7 |  28 105
 
 _to_string = Bench.violations_to_string
 Bench.check_variants equal { "smallest": equal__smallest, "fastest": equal__fastest } [[△; △]; [0; 1]; ['.'; 'a']; [[1; 2; 3]; [1; 2; 4]]; [fix; fix]]
-# = plain: smallest is as small and as fast, and better in one
+# = ok
 Bench.check_variants size { "smallest": size__smallest, "fastest": size__fastest } [[△]; [Nat.succ]; [fix]]
 # = ok
 Bench.check_variants Reflect.quote { "smallest": Reflect.quote__smallest, "fastest": Reflect.quote__fastest } [[△]; [Nat.succ]; [[1; 2; 3]]]

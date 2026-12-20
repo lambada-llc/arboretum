@@ -61,7 +61,7 @@ parse_nat = Parser.map Nat.from_string__fastest $ Parser.seq_pair Parser.one _sc
 _to_string = id
 Bench.run [Nat.is_lte 64; 'x']
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#   22 | 109 168 287 282 14 13 13 | 277 609
+#   22 | 109 174 293 288 14 13 13 | 283 621
 Bench.run [is_alpha_char; 'x']
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 0 0  8  4  7 |   0  19
@@ -1447,44 +1447,44 @@ compile_to_dag_bench = \s
 _to_string = id
 compile_to_dag_bench "x"
 # = Tokenize: 220
-#   Parse:    239
-#   Lower:    167
+#   Parse:    245
+#   Lower:    169
 #   Emit:     81
 
 compile_to_dag_bench "42"
 # = Tokenize: 383
-#   Parse:    138
-#   Lower:    136
-#   Emit:     665
+#   Parse:    142
+#   Lower:    138
+#   Emit:     667
 
 compile_to_dag_bench "1337"
 # = Tokenize: 862
-#   Parse:    138
-#   Lower:    136
-#   Emit:     926
+#   Parse:    142
+#   Lower:    138
+#   Emit:     928
 
 compile_to_dag_bench "[42]"
 # = Tokenize: 794
-#   Parse:    509
-#   Lower:    504
-#   Emit:     1311
+#   Parse:    517
+#   Lower:    508
+#   Emit:     1313
 
 compile_to_dag_bench "\\x x"
 # = Tokenize: 726
-#   Parse:    345
-#   Lower:    538
+#   Parse:    351
+#   Lower:    540
 #   Emit:     83
 
 compile_to_dag_bench "x = 42"
 # = Tokenize: 939
-#   Parse:    299
-#   Lower:    205
-#   Emit:     741
+#   Parse:    305
+#   Lower:    207
+#   Emit:     743
 
 compile_to_dag_bench "△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))"
 # = Tokenize: 14366
-#   Parse:    11603
-#   Lower:    6338
+#   Parse:    11691
+#   Lower:    6340
 #   Emit:     10579
 
 # An ADT declaration: two variants, each emitting a constructor and a
@@ -1501,15 +1501,15 @@ compile_to_dag_bench "△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))
 # self-hosting the tax is gone.
 compile_to_dag_bench "Foo \\= Foo x x4 x1 | Bar x0 x1 x2 x4"
 # = Tokenize: 5308
-#   Parse:    838
-#   Lower:    10546
+#   Parse:    866
+#   Lower:    10473
 #   Emit:     20572
 # The tree-shaped declaration spells its definitions as syntax and lowers them
 # through the pass, so it pays the general machinery the closed forms avoid.
 compile_to_dag_bench "Foo = Foo x x4 x1 | Bar x0 x1 x2 x4"
 # = Tokenize: 5258
-#   Parse:    835
-#   Lower:    103989
+#   Parse:    863
+#   Lower:    104289
 #   Emit:     37126
 
 # Abstraction over an application spine, which used to be exponential in how
@@ -1522,8 +1522,8 @@ compile_to_dag_bench "Foo = Foo x x4 x1 | Bar x0 x1 x2 x4"
 # flat 4088 apiece.
 compile_to_dag_bench "\\d \\a \\i i d (\\x \\x a) a a a a"
 # = Tokenize: 4995
-#   Parse:    3293
-#   Lower:    15515
+#   Parse:    3321
+#   Lower:    15583
 #   Emit:     17664
 
 # Literal size. A string literal is linear in both directions: a fixed ~75
@@ -1534,9 +1534,9 @@ compile_to_dag_bench "\\d \\a \\i i d (\\x \\x a) a a a a"
 # this and the old one-nat-per-character cost (~1205 per character).
 compile_to_dag_bench $ List.concat_list [ ['"']; List.repeat 100 '1'; ['"'] ]
 # = Tokenize: 7473
-#   Parse:    142
-#   Lower:    131
-#   Emit:     18688
+#   Parse:    146
+#   Lower:    133
+#   Emit:     18692
 
 # A nat literal is quadratic to tokenize, and stays that way: Horner's rule has
 # to walk an accumulator that grows by ~3.3 bits per digit, so 5, 10, 20 and 40
@@ -1548,9 +1548,9 @@ compile_to_dag_bench $ List.concat_list [ ['"']; List.repeat 100 '1'; ['"'] ]
 # and a multiply per digit.
 compile_to_dag_bench $ List.repeat 100 '1'
 # = Tokenize: 104691
-#   Parse:    138
-#   Lower:    136
-#   Emit:     17330
+#   Parse:    142
+#   Lower:    138
+#   Emit:     17332
 
 # What a compiled chunk can refer to that the chunk does not define. The
 # combinator labels are not here: the prelude defines them, and `compile` puts it
