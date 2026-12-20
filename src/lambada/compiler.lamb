@@ -61,7 +61,7 @@ parse_nat = Parser.map Nat.from_string__fastest $ Parser.seq_pair Parser.one _sc
 _to_string = id
 Bench.run [Nat.is_lte 64; 'x']
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#   22 | 121 192 323 318 14 13 13 | 313 681
+#   22 | 109 174 293 288 14 13 13 | 283 621
 Bench.run [is_alpha_char; 'x']
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 0 0  8  4  7 |   0  19
