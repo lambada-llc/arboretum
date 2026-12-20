@@ -124,13 +124,17 @@ _check_input = \i \runs
       runs)
     (_exceeds (List.concat input " steps") "fastest" (List.map (Pair.map_snd Pair.snd) runs))
 
+# [a] is no worse than [b] in every measure and better in one.
+_dominates = \a \b Bool.and (List.all id (List.zip_with Nat.is_lte a b)) (Bool.not (equal a b))
+
 # Holds a function's variants to their names, against its plain definition:
 # [variants] is a record that may give any of "smallest" and "fastest". The
 # smallest is no larger a tree than plain or any other variant, the fastest
 # takes no more reduction steps than any of them on any of [inputs] (each a
 # list of arguments, applied in turn), and every variant returns what plain
-# does. Plain must be a trade-off: a variant at least as good in size and on
-# every input, and better in one of them, should be plain instead. Best
+# does. Plain and each variant must be a trade-off: a variant at least as good
+# in size and on every input, and better in one of them, should be plain
+# instead, and one that plain beats that way has no reason to exist. Best
 # effort, so only as good as the inputs. Steps are those of
 # Reflect.eval_with_cost: plain eager reduction, rules 1 to 3c counted,
 # nothing cached or shared between runs. Returns the violated constraints, one
@@ -150,9 +154,9 @@ check_variants = \plain \variants \inputs
        given;
      _exceeds "size" "smallest" sizes;
      List.concat_list $ List.zip_with _check_input (List.range (List.length inputs)) runs;
-     List.concat_map (Pair.match $ \name \m
-         Bool.match [] [List.concat_list ["plain: "; name; " is as small and as fast, and better in one"]]
-           (Bool.and (List.all id (List.zip_with Nat.is_lte m plain_measures)) (Bool.not (equal m plain_measures))))
+     List.concat_map (Pair.match $ \name \m List.concat
+         (Bool.match [] [List.concat_list ["plain: "; name; " is as small and as fast, and better in one"]] (_dominates m plain_measures))
+         (Bool.match [] [List.concat_list [name; ": plain is as small and as fast, and better in one"]] (_dominates plain_measures m)))
        (List.drop 1 measures)]
 
 violations_to_string = \violations List.match "ok" (\_ \_ List.join "\n" violations) violations
@@ -166,5 +170,8 @@ check_variants Nat.pred { "smallest": Nat.succ__smallest } [[1]]
 # = input 0: smallest disagrees with plain
 check_variants Nat.succ { "fastst": Nat.succ__fastest } [[0]]
 # = unknown variant fastst
+#   fastst: plain is as small and as fast, and better in one
 check_variants (Nat.add 1) { "smallest": Nat.succ__smallest } [[0]; [255]]
 # = plain: smallest is as small and as fast, and better in one
+check_variants Nat.succ { "fastest": Nat.succ__fastest } [[0]]
+# = fastest: plain is as small and as fast, and better in one
