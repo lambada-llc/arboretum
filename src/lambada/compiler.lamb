@@ -61,7 +61,7 @@ parse_nat = Parser.map Nat.from_string__fastest $ Parser.seq_pair Parser.one _sc
 _to_string = id
 Bench.run [Nat.is_lte 64; 'x']
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#   22 | 109 174 293 288 14 13 13 | 283 621
+#    5 | 109 174 293 288 14 13 13 | 283 621
 Bench.run [is_alpha_char; 'x']
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 0 0  8  4  7 |   0  19
@@ -148,7 +148,7 @@ _parse_identifier_token = List.match Parser.fail_result $ \c \rest
 _to_string = id
 Bench.run [_parse_identifier_token; "compiler_tokenize"]
 # = oh |  0a  0b   1   2  3a  3b  3c | alc  red
-#   85 | 409 512 859 874 251 134 282 | 921 2400
+#    3 | 409 512 859 874 251 134 282 | 921 2400
 
 parse_char_map = \map List.match Parser.fail_result $ \head \tail Option.match Parser.fail_result (\v Parser.return v tail) $ Map.to_func map head
 
