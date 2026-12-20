@@ -10,4 +10,4 @@ size__smallest (△ △ △)
 size__smallest (△ (△ △) (△ △))
 # = 5
 size__smallest size__smallest
-# = 217
+# = 201
