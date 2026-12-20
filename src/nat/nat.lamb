@@ -1,10 +1,8 @@
 zero = △
 _succ_body = \self \n List.match 1 (\hd \tl Bool.match (\_ △ true) (\self \tl △ false $ self self tl) hd self tl) n
-succ__fastest = self_apply _succ_body
-succ = succ__fastest
+succ = self_apply _succ_body
 _pred_body = \self \n List.match 0 (\hd \tl Bool.match (\self \tl △ true $ self self tl) (\_ List.match △ (\hd \tl △ false $ △ hd tl)) hd self tl) n
-pred__fastest = self_apply _pred_body
-pred = pred__fastest
+pred = self_apply _pred_body
 match = \zero_case \succ_case List.match
     zero_case
     (\hd \tl succ_case $ pred $ △ hd tl)
@@ -172,7 +170,7 @@ _divmod_bits = \a \b
     (\bit \acc Pair.match (\q \r
       Bool.match_ft
         (\r Pair.create (double q) r)
-        (\r Pair.create (succ__fastest (double q)) (sub__fastest r b))
+        (\r Pair.create (succ (double q)) (sub__fastest r b))
         (is_lte__fastest b (△ bit r)) (△ bit r))
     acc)
     (Pair.create 0 0)
@@ -354,17 +352,6 @@ factorial 5
 # = 120
 factorial 10
 # = 3628800
-
-pred__fastest 1
-# = 0
-pred__fastest 2
-# = 1
-pred__fastest 3
-# = 2
-pred__fastest 127
-# = 126
-pred__fastest 255
-# = 254
 
 sub__smallest 5 3
 # = 2
