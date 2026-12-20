@@ -353,6 +353,8 @@ parse_identifier = _one_then
         (Token_identifier_Dispatch Parser.return Parser.fail)
 parse_identifier_adt = _one_then
         (Token_identifier_adt_Dispatch Parser.return Parser.fail)
+_any_identifier = \fail Token_match (\_ fail) Parser.return Parser.return (\_ \_ fail) (\_ fail)
+parse_identifier_any = _one_then (_any_identifier Parser.fail)
 
 parse_paren_close = parse_schar Schar_paren_close_Dispatch
 parse_sqbracket_close = parse_schar Schar_sqbracket_close_Dispatch
@@ -405,7 +407,7 @@ parse_assign_tail = \literal \e Parser.map
                         (Parser.seq_snd parse_equals e)
 
 parse_adt_variant = Parser.seq_pair
-                            parse_identifier_adt
+                            parse_identifier_any
                             (Parser.many parse_identifier)
 _adt_variants = Parser.seq_pair parse_adt_variant (Parser.many (Parser.seq_snd parse_pipe parse_adt_variant))
 # `Name = variants` or `Name \= variants`: the token after the name picks the
@@ -521,6 +523,7 @@ _pdollar = _pschar Schar_dollar_Dispatch
 _pscott_equals = _pschar Schar_scott_equals_Dispatch
 _pidentifier = Parser.compose_dep _pone (Token_identifier_Dispatch Parser.return Parser.fail)
 _pidentifier_adt = Parser.compose_dep _pone (Token_identifier_adt_Dispatch Parser.return Parser.fail)
+_pidentifier_any = Parser.compose_dep _pone (_any_identifier Parser.fail)
 
 _pabs_tail = \e Parser.compose_dep _pone
     (Token_identifier_Dispatch (\literal Parser.map (\rese [Syntax_abs literal rese]) e) Parser.fail)
@@ -534,7 +537,7 @@ _pmap_tail = \e Parser.seq_fst
         (Parser.either (Parser.seq_pair (_pmap_elem e) (Parser.many $ Parser.seq_snd _pseparator (_pmap_elem e))) (Parser.return [])))
     (Parser.either _pcurly_close (Parser.seq_fst _pseparator _pcurly_close))
 _passign_tail = \literal \e Parser.map (\body [Syntax_assignment literal body]) (Parser.seq_snd _pequals e)
-_padt_variant = Parser.seq_pair _pidentifier_adt (Parser.many _pidentifier)
+_padt_variant = Parser.seq_pair _pidentifier_any (Parser.many _pidentifier)
 _padt_variants = Parser.seq_pair _padt_variant (Parser.many (Parser.seq_snd _ppipe _padt_variant))
 _padt_tail = \literal \e Parser.either
     (Parser.map (\list [Syntax_adt literal list false]) (Parser.seq_snd _pequals _padt_variants))
@@ -1725,6 +1728,11 @@ _adt_show "Json = Null | True | False | Num n | Str s | Arr l | Obj o"
 #   Arr := △ (△ △ △) l
 #   Obj := △ (△ △ (△ △)) o
 #   Json_match := △ (△ Null (△ △ True)) (△ (△ (△ △ False) (△ (△ Num (△ △ Str)) △)) (△ △ (△ (△ Arr (△ △ Obj)) △)))
+# Only the type's name has to be uppercase; its variants may be lowercase.
+_adt_show "Maybe = nothing | just x"
+# = nothing := △
+#   just := △ x
+#   Maybe_match := △ (△ nothing just) △
 # [\=] declares the same type with the lambda-shaped encoding — a value is a
 # function of one continuation per variant — and gets the same T_match over it.
 _to_string = Nat.to_source
