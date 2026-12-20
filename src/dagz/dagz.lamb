@@ -426,14 +426,14 @@ equal (decode $ encode △) △
 equal (decode $ encode [Bool.not; Bool.not; Bool.not]) [Bool.not; Bool.not; Bool.not]
 # = true
 
-# A larger tree, Nat.add: 227 nodes, and 95 references to nodes written
+# A larger tree, Nat.add: 226 nodes, and 96 references to nodes written
 # earlier, which is where the guesses at a reference's target come in.
 _nat_add = [242; 36; 75; 197; 158; 169; 196; 197; 195; 102; 43; 181; 110; 10; 86; 53; 50; 164; 109;
   6; 96; 183; 242; 229; 37; 30; 21; 107; 176; 127; 160; 125; 248; 116; 70; 53; 82; 146; 95; 209;
   221; 222; 146; 178; 100; 70; 210; 88; 64; 17; 10; 206; 54; 50; 91; 192; 138; 121; 228; 1; 242;
   135; 254; 190; 255; 57; 30; 67; 95; 202; 238; 5; 120; 239; 47; 96; 26; 53; 6; 246; 235; 239; 62;
-  121; 255; 84; 250; 50; 93; 71; 231; 156; 103; 90; 142; 4; 104; 87; 235; 3; 162; 26; 192]
+  121; 255; 84; 250; 50; 93; 71; 231; 156; 103; 90; 142; 4; 104; 83; 103; 103; 45; 136; 122; 192]
 equal (decode _nat_add) Nat.add
-# = false
+# = true
 equal (encode Nat.add) _nat_add
-# = false
+# = true
