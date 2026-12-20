@@ -1,0 +1,26 @@
+# What LambAda ships, as one tree: applied to a name, the piece by that name,
+# and △ for a name it does not have. The pieces share most of what they are
+# built from, so one tree is about a third of them apart.
+#
+# - compile: one expression straight to the tree it denotes, prelude included
+# - compile_file: a whole source to its module, which is what builds run
+# - compile_to_dag: one statement to its DAG, which is what an editor runs
+# - compile_to_dag_with_spans: the same, with where each node was written
+# - statements: a source's statements, each with the code line it ends on
+# - prelude: the DAG lines that define what compiled code refers to, as text
+lambada = \name Option.get_or △ $ Map.to_func
+  { "compile": Lambada.compile
+  ; "compile_file": Lambada.compile_file
+  ; "compile_to_dag": Lambada.compile_to_dag
+  ; "compile_to_dag_with_spans": Lambada.compile_to_dag_with_spans
+  ; "statements": Lambada.statements
+  ; "prelude": Lambada.prelude
+  } name
+
+_to_string = Bool.to_source
+equal (lambada "compile" "\\a \\b a" 1 2) 1
+# = true
+equal (lambada "prelude") Lambada.prelude
+# = true
+equal (lambada "nothing") △
+# = true
