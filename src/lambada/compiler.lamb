@@ -1502,14 +1502,14 @@ compile_to_dag_bench "△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))
 compile_to_dag_bench "Foo \\= Foo x x4 x1 | Bar x0 x1 x2 x4"
 # = Tokenize: 5308
 #   Parse:    866
-#   Lower:    10616
+#   Lower:    10473
 #   Emit:     20572
 # The tree-shaped declaration spells its definitions as syntax and lowers them
 # through the pass, so it pays the general machinery the closed forms avoid.
 compile_to_dag_bench "Foo = Foo x x4 x1 | Bar x0 x1 x2 x4"
 # = Tokenize: 5258
 #   Parse:    863
-#   Lower:    104603
+#   Lower:    104289
 #   Emit:     37126
 
 # Abstraction over an application spine, which used to be exponential in how

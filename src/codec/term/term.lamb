@@ -476,4 +476,4 @@ _to_string = \l List.join " " $ List.map Nat.to_string l
 # = 130 132 130 1658 340
 # A larger program, this codec's own encoder:
 [size encode; size (encode encode); size (Codec.shrink codec encode)]
-# = 781648 538070 538148
+# = 781580 538135 538213
