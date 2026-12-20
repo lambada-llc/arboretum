@@ -1,5 +1,6 @@
 _pred = \self \n List.match 0 (\hd \tl Bool.match (\tl △ true (self tl)) (\tl List.match △ (\h \t △ false (△ h t)) tl) hd tl) n
 pred__smallest = Fix.small_on [Fix.nat] _pred
+pred__fastest = Nat.pred
 
 _to_string = Nat.to_source
 pred__smallest 1
@@ -11,4 +12,14 @@ pred__smallest 3
 pred__smallest 127
 # = 126
 pred__smallest 255
+# = 254
+pred__fastest 1
+# = 0
+pred__fastest 2
+# = 1
+pred__fastest 3
+# = 2
+pred__fastest 127
+# = 126
+pred__fastest 255
 # = 254
