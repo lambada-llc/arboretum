@@ -125,14 +125,15 @@ is_lte__smallest = \a \b List.foldl__smallest
 # far, _lte_f: a > b so far); each bit pair either keeps or switches the
 # walk. Once one operand is exhausted, any set bit remaining in the other
 # side is more significant than everything seen and forces the outcome
-# (_any). The walks tie the knot through _lte_body, which dispatches on the
-# verdict and passes itself along (self_apply style). Per-step closures
+# (_any, asked only when the bit in hand has not already decided it). The
+# walks tie the knot through _lte_body, which dispatches on the verdict and
+# passes itself along (self_apply style). Per-step closures
 # capture only self and single bits, so the reducer memoizes them.
 _any = fix $ \self List.match false (\h \t Bool.match self (\t true) h t)
 _lte_t = \self \a \b List.match
     (\b true)
     (\ha \ta \b List.match
-        (\ta Bool.not (Bool.or ha (_any ta)))
+        (\ta Bool.match (\ta Bool.not (_any ta)) (\_ false) ha ta)
         (\hb \tb \ta self self (Bool.or hb (Bool.not ha)) ta tb)
         b ta)
     a b

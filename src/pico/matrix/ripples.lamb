@@ -52,4 +52,4 @@ Pico.Matrix.svg "ripples.svg" 48 ripples_show
 # = ripples.svg image/svg+xml 206296 bytes sha256:d47a297d20900598c3e0b9614594e37d9611fc6e1a4485f3aa034ff063997273
 # The image to flash:
 Pico.Matrix.flash "ripples.uf2" [ripples_show]
-# = ripples.uf2 application/octet-stream 37376 bytes sha256:9e63d0559b2f4e641eecdd66df93c3a6b4d5d761a72f14b45e0f1034402a35b1
+# = ripples.uf2 application/octet-stream 37376 bytes sha256:4cfb5023ef6a48306ef2dea9e806e833bdf9bb9611cdf2dca4d5ede8537b17d7
