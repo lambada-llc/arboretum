@@ -21,10 +21,10 @@ dag="node submodules/tree-calculus/bin/dag.js"
 # top-level expressions, recording results in the sources.
 $lambada build --root src --out expect-test-out
 
-# Take the compilers back out of the library they are part of, so that the
-# lambada submodule ships what this repository just built from its source: the
-# compiler of a whole file, which is what builds run; the compiler of one
-# statement, and the one that also reports each expression's span, which is
+# Take the compilers back out of the library they are part of, as one tree, so
+# that the lambada submodule ships what this repository just built from its
+# source: the compiler of a whole file, which is what builds run; the compiler
+# of one statement, and the one that also reports each expression's span, which is
 # what an editor runs as it goes; and the prelude — compiled code refers to the
 # combinator labels and leaves defining them to the module, which puts the
 # prelude at the top of one, once. Everything above
@@ -35,60 +35,49 @@ $lambada build --root src --out expect-test-out
 # and so depends only on what it is built from: an edit to a module it does
 # not use leaves its bytes alone. Cut from the bundle, it would carry the
 # spelling of whichever module happened to build a shared node first.
+#
+# Each definition goes out as written or evaluated, whichever leaves the file
+# smaller (--smallest). Most are far smaller as written: a value unfolds the
+# sharing its source keeps, and a whole compiler's comes to ten times its
+# source. But one computed while it is built is, evaluated, only what was
+# computed, without the program that computed it.
 >&2 echo "Exporting compiler"
 compiler=submodules/lambada/compiler
 main="node submodules/tree-calculus/bin/main.js"
-compilers="compile_file compile_to_dag compile_to_dag_with_spans"
-for symbol in $compilers; do
-  $dag extract --symbol "Lambada.$symbol" src/.dag-bundle-linked > "$compiler/$symbol.dag.new"
-done
+# Everything goes out as one tree, Lambada.lambada, which applied to a name
+# gives the piece by that name. Compressed, as dagz: nothing reads its names,
+# only the program it is.
+shipped="$compiler/lambada.dagz"
+$dag extract --smallest --symbol Lambada.lambada src/.dag-bundle-linked \
+  | $dag compress > "$shipped.new"
+piece() { $main -dagz -file "$shipped.new" -string "$@"; }
 
-# The prelude goes out as the DAG lines it is, not as a tree that encodes them,
-# so putting it in front of a chunk is concatenating a file.
-$dag extract --symbol Lambada.prelude src/.dag-bundle-linked \
-  | $main -dag -file /dev/stdin -string > "$compiler/prelude.dag.new"
-
-# Probed together, the way a caller uses them: each compiler compiles `x = △`,
-# and `x` is read back out of the module the prelude and that chunk make.
-for symbol in $compilers; do
-  probe=$( { cat "$compiler/prelude.dag.new"
-             $main -dag -file "$compiler/$symbol.dag.new" -string 'x = △' -string
+# Probed the way a caller uses it: each compiler of a source compiles `x = △`,
+# and `x` is read back out of the module the prelude and that chunk make; the
+# compiler of one expression compiles `\x x` to the identity.
+for symbol in compile_file compile_to_dag compile_to_dag_with_spans; do
+  probe=$( { piece prelude -string
+             piece "$symbol" -string 'x = △' -string
            } | $dag eval --symbol x --format term 2>/dev/null || true)
   if [ "$probe" != "△" ]; then
-    rm -f "$compiler"/*.dag.new
-    >&2 echo "ERROR: the extracted $symbol and prelude do not compile 'x = △' to the leaf;"
-    >&2 echo "       the shipped ones are left alone. Got: $probe"
+    rm -f "$shipped.new"
+    >&2 echo "ERROR: lambada.dagz's $symbol and prelude do not compile 'x = △' to the leaf;"
+    >&2 echo "       the shipped one is left alone. Got: $probe"
     exit 1
   fi
 done
-for symbol in $compilers prelude; do
-  mv "$compiler/$symbol.dag.new" "$compiler/$symbol.dag"
-done
-# And the runtime they were built and probed with, which is what runs them for
-# anyone without a tree-calculus checkout: lambada ships the two together.
-cp submodules/tree-calculus/bin/dag.js submodules/tree-calculus/bin/main.js \
-  submodules/lambada/bin/tree-calculus/
-
-# The compiler's statement splitting on its own. Nothing compiles with it, so
-# there is nothing to probe: lambada holds its editor's splitting to it, which
-# is what keeps an editor from compiling text the build never does — see the
-# check that runs codemirror/scripts/statements-agree.mjs over src/.
-$dag extract --symbol Lambada.statements src/.dag-bundle-linked > "$compiler/statements.dag"
-
-# The compiler of one expression straight to its tree, prelude included: a
-# single file that, with the tree calculus CLI alone, turns source into a
-# program (`main.js -dag -file compile.dag -string '\x x' -ternary`). Nothing
-# here runs on it, so a broken one bricks nothing; probed anyway, since what
-# it is for is being downloaded on its own.
-$dag extract --symbol Lambada.compile src/.dag-bundle-linked > "$compiler/compile.dag.new"
-probe=$($main -dag -file "$compiler/compile.dag.new" -string '\x x' -ternary 2>/dev/null || true)
+probe=$(piece compile -string '\x x' -ternary 2>/dev/null || true)
 if [ "$probe" != "21100" ]; then
-  rm -f "$compiler/compile.dag.new"
-  >&2 echo "ERROR: the extracted compile does not compile '\\x x' to the identity;"
+  rm -f "$shipped.new"
+  >&2 echo "ERROR: lambada.dagz's compile does not compile '\\x x' to the identity;"
   >&2 echo "       the shipped one is left alone. Got: $probe"
   exit 1
 fi
-mv "$compiler/compile.dag.new" "$compiler/compile.dag"
+mv "$shipped.new" "$shipped"
+# And the runtime it was built and probed with, which is what runs it for
+# anyone without a tree-calculus checkout: lambada ships the two together.
+cp submodules/tree-calculus/bin/dag.js submodules/tree-calculus/bin/main.js \
+  submodules/lambada/bin/tree-calculus/
 
 # The scopes lambada's codemirror demo offers, cut the same way. A root brings
 # along what it is built from, so each file is self-contained.
@@ -100,9 +89,9 @@ mkdir -p "$env_dags"
 # private ones with them, since qualifying gives each a `:n` of its own: a
 # public name brings along those it is built from, and on their own they are
 # not even one thing each — files of one namespace number theirs alike.
-$dag extract --matching '^([a-z]|(Bool|Pair|List|Fn|Nat|Snat|Option|String|Serialize|Map|Set)\.)[^:]*$' \
+$dag extract --smallest --matching '^([a-z]|(Bool|Pair|List|Fn|Nat|Snat|Option|String|Serialize|Map|Set)\.)[^:]*$' \
   src/.dag-bundle-linked > "$env_dags/basics.dag"
 
 # What the demo's sample calls, and nothing else of Qr.
-$dag extract --symbol Qr.create --symbol Qr.to_svg \
+$dag extract --smallest --symbol Qr.create --symbol Qr.to_svg \
   src/.dag-bundle-linked > "$env_dags/qr.dag"

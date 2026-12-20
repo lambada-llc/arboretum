@@ -1,0 +1,13 @@
+pred__smallest = wait self_apply Nat.pred_body
+
+_to_string = Nat.to_source
+pred__smallest 1
+# = 0
+pred__smallest 2
+# = 1
+pred__smallest 3
+# = 2
+pred__smallest 127
+# = 126
+pred__smallest 255
+# = 254

@@ -1,0 +1,41 @@
+# The compose-chain bodies are the measured optimum. An accumulator rewrite
+# (thread \acc through the triage cases, succ it before dispatch, no compose)
+# measures bigger AND slower — size size 262→306, its Bench.run red 4799→6867 —
+# because the \acc plumbing eliminated through every case outweighs the one
+# compose closure per node it saves. Don't retry.
+_size_body = \self \x compose Nat.succ__fastest $ triage (\self id) (\l \self self self l) (\l \r \self compose (self self l) (self self r)) x self
+size__fastest = \x (self_apply _size_body) x 0
+size = \x (wait self_apply _size_body) x 0
+# Each subtree's size on its own: an evaluator that memoizes applications sizes
+# a shared subtree once, so this is linear in the distinct subtrees where size
+# is linear in the whole tree, at the cost of an add per node.
+size_shared = fix $ \self triage 1 (\a Nat.succ (self a)) (\a \b Nat.succ (Nat.add (self a) (self b)))
+
+_to_string = Nat.to_source
+size fix
+# = 57
+size_shared fix
+# = 57
+
+
+size__fastest △
+# = 1
+size__fastest (△ △)
+# = 2
+size__fastest (△ △ △)
+# = 3
+size__fastest (△ (△ △) (△ △))
+# = 5
+size__fastest size__fastest
+# = 463
+
+size △
+# = 1
+size (△ △)
+# = 2
+size (△ △ △)
+# = 3
+size (△ (△ △) (△ △))
+# = 5
+size size
+# = 262

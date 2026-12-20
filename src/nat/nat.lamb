@@ -1,11 +1,9 @@
 zero = △
-_succ_body = \self \n List.match 1 (\hd \tl Bool.match (\_ △ true) (\self \tl △ false $ self self tl) hd self tl) n
-succ__smallest = wait self_apply _succ_body
-succ__fastest = self_apply _succ_body
+succ_body = \self \n List.match 1 (\hd \tl Bool.match (\_ △ true) (\self \tl △ false $ self self tl) hd self tl) n
+succ__fastest = self_apply succ_body
 succ = succ__fastest
-_pred_body = \self \n List.match 0 (\hd \tl Bool.match (\self \tl △ true $ self self tl) (\_ List.match △ (\hd \tl △ false $ △ hd tl)) hd self tl) n
-pred__smallest = wait self_apply _pred_body
-pred__fastest = self_apply _pred_body
+pred_body = \self \n List.match 0 (\hd \tl Bool.match (\self \tl △ true $ self self tl) (\_ List.match △ (\hd \tl △ false $ △ hd tl)) hd self tl) n
+pred__fastest = self_apply pred_body
 pred = pred__fastest
 match = \zero_case \succ_case List.match
     zero_case
@@ -161,24 +159,25 @@ _divmod = \succ \sub_check \foldr \a \b foldr
             acc
     )
     (Pair.create 0 a)
-divmod__smallest = \a \b _divmod succ__smallest _sub_check__smallest List.foldr__smallest a b
+divmod_with_succ = \succ \a \b _divmod succ _sub_check__smallest List.foldr__smallest a b
     ((fix $ \self List.match (\small 0) (\_ \big \small Pair.create small (self big (double small)))) a b)
-divmod__fastest = \a \b
+_divmod_bits = \a \b
   Pair.match (\q \r Pair.create q (canonicalize r)) $
   List.foldr__fastest
     (\bit \acc Pair.match (\q \r
       Bool.match_ft
-        (\b Pair.create (double q) (△ bit r))
-        (\b Pair.create (succ__fastest (double q)) (sub__fastest (△ bit r) b))
-        (is_lte__fastest b (△ bit r)) b)
+        (\r Pair.create (double q) r)
+        (\r Pair.create (succ__fastest (double q)) (sub__fastest r b))
+        (is_lte__fastest b (△ bit r)) (△ bit r))
     acc)
     (Pair.create 0 0)
     a
+# Setting the loop up for b costs ~190 steps, more than twice all of __smallest
+# on a zero dividend, so zero is answered before it. The test costs 5 steps.
+divmod__fastest = triage (\_ Pair.create 0 0) _ (\h \t _divmod_bits (△ h t))
 divmod = divmod__fastest
-div__smallest = \a \b Pair.fst $ divmod__smallest a b
 div__fastest = \a \b Pair.fst $ divmod__fastest a b
 div = div__fastest
-mod__smallest = \a \b Pair.snd $ divmod__smallest a b
 mod__fastest = \a \b Pair.snd $ divmod__fastest a b
 mod = mod__fastest
 _to_digits = \base \digit fix $ \self List.match
@@ -351,16 +350,6 @@ factorial 5
 factorial 10
 # = 3628800
 
-pred__smallest 1
-# = 0
-pred__smallest 2
-# = 1
-pred__smallest 3
-# = 2
-pred__smallest 127
-# = 126
-pred__smallest 255
-# = 254
 pred__fastest 1
 # = 0
 pred__fastest 2
@@ -431,19 +420,11 @@ sub_const_block 200 201
 sub_const_block 200 255
 # = 55
 
-div__smallest 7   3
-# = 2
-div__smallest 255 10
-# = 25
 div__fastest  7   3
 # = 2
 div__fastest  255 10
 # = 25
 
-mod__smallest 7   3
-# = 1
-mod__smallest 255 10
-# = 5
 mod__fastest  7   3
 # = 1
 mod__fastest  255 10
