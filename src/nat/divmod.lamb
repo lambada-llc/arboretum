@@ -1,0 +1,13 @@
+divmod__smallest = Nat.divmod_with_succ Nat.succ__smallest
+div__smallest = \a \b Pair.fst $ divmod__smallest a b
+mod__smallest = \a \b Pair.snd $ divmod__smallest a b
+
+_to_string = Nat.to_source
+div__smallest 7   3
+# = 2
+div__smallest 255 10
+# = 25
+mod__smallest 7   3
+# = 1
+mod__smallest 255 10
+# = 5

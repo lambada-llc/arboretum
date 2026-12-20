@@ -2,20 +2,18 @@ equal__common = fix $ \self triage
     (triage true (\_ false) (\_ \_ false))
     (\ax triage false (self ax) (\_ \_ false))
     (\ax \ay triage false (\_ false) (\bx \by Bool.and (self ax bx) (self ay by)))
-equal__smallest = equal__common
 # A short-circuiting fork case (compare the right subtrees only when the left
 # ones matched, via Bool.match-deferred branches) was measured and loses: the
 # extra [self ay by] threading through the branch closures makes the matching
 # path ~5x more expensive (equal "x" "x": 149 -> 811 reductions), which no
 # mismatch saving pays back. For a short-circuiting comparison against a value
 # in hand, build a recognizer with [equal_const] instead. Don't retry.
-_equal_body = \self \a triage
+equal_body = \self \a triage
     (\self triage true (\_ false) (\_ \_ false))
     (\ax \self triage false (self self ax) (\_ \_ false))
     (\ax \ay \self triage false (\_ false) (\bx \by Bool.and (self self ax bx) (self self ay by)))
     a self
-equal__fastest = self_apply _equal_body
-equal = wait self_apply _equal_body
+equal = wait self_apply equal_body
 # A variant of `equal` tuned for parallel reduction.
 # `equal__common`'s fork case is `Bool.and (self ax bx) (self ay by)`: `and`
 # forces its left operand to a value before it even looks at the right, so the
@@ -50,26 +48,6 @@ equal_const = fix $ \self \c triage
     c
 
 _to_string = Bool.to_source
-equal__smallest △ △
-# = true
-equal__smallest (△ △) (△ △)
-# = true
-equal__smallest △ (△ △)
-# = false
-equal__smallest (△ △ △) (△ △ △)
-# = true
-equal__smallest (△ △ △) (△ △)
-# = false
-equal__fastest △ △
-# = true
-equal__fastest (△ △) (△ △)
-# = true
-equal__fastest △ (△ △)
-# = false
-equal__fastest (△ △ △) (△ △ △)
-# = true
-equal__fastest (△ △ △) (△ △)
-# = false
 equal △ △
 # = true
 equal (△ △) (△ △)

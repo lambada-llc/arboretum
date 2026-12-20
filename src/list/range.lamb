@@ -1,0 +1,1 @@
+range__smallest = \n (fix $ \self \n \acc List.match acc (\hd \tl let (Nat.pred__smallest (△ hd tl)) $ \n1 self n1 (△ n1 acc)) n) n []

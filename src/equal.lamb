@@ -1,0 +1,24 @@
+equal__smallest = equal__common
+equal__fastest = self_apply equal_body
+
+_to_string = Bool.to_source
+equal__smallest △ △
+# = true
+equal__smallest (△ △) (△ △)
+# = true
+equal__smallest △ (△ △)
+# = false
+equal__smallest (△ △ △) (△ △ △)
+# = true
+equal__smallest (△ △ △) (△ △)
+# = false
+equal__fastest △ △
+# = true
+equal__fastest (△ △) (△ △)
+# = true
+equal__fastest △ (△ △)
+# = false
+equal__fastest (△ △ △) (△ △ △)
+# = true
+equal__fastest (△ △ △) (△ △)
+# = false

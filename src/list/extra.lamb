@@ -1,11 +1,7 @@
 head_or = \default List.match default (\hd \_ hd)
 is_empty = List.match true (\_ \_ false)
 is_not_empty = List.match false (\_ \_ true)
-length__smallest = fix $ \self List.match 0 (\_ \tl Nat.succ__smallest (self tl))
 length = fix $ \self List.match 0 (\_ \tl Nat.succ__fastest (self tl))
-# The first cell taken ahead of the fixpoint: 12 steps fewer than plain at every
-# length, which is what entering the knot from outside costs over a step of it.
-length__fastest = \l List.match 0 (\_ \tl Nat.succ__fastest (length tl)) l
 any = \f List.foldr (\e \a Bool.or (f e) a) false
 all = \f List.foldr (\e \a Bool.and (f e) a) true
 head = List.match Option.none (\h \_ Option.some h)
@@ -21,7 +17,6 @@ _range_body = \self \n \acc List.match
     (\_ \acc acc)
     (\hd \tl \self \acc let (Nat.pred__fastest (△ hd tl)) $ \n1 self self n1 (△ n1 acc))
     n self acc
-range__smallest = \n (fix $ \self \n \acc List.match acc (\hd \tl let (Nat.pred__smallest (△ hd tl)) $ \n1 self n1 (△ n1 acc)) n) n []
 range__fastest = \n (self_apply _range_body) n []
 range = \n (wait self_apply _range_body) n []
 
@@ -118,18 +113,6 @@ unzip = List.foldr (\e Pair.match $ \a \b Pair.match (\ea \eb △ (△ ea a) (�
 is_prefix = fix $ \self List.match (\_ true) (\ph \pt List.match false (\sh \st Bool.match false (self pt st) (equal ph sh)))
 
 _to_string = Nat.to_source
-length__smallest []
-# = 0
-length__smallest [1; 2; 3]
-# = 3
-length__smallest [1; 2; 3; 4; 5; 6; 7; 8]
-# = 8
-length__fastest []
-# = 0
-length__fastest [1; 2; 3]
-# = 3
-length__fastest [1; 2; 3; 4; 5; 6; 7; 8]
-# = 8
 length (range 4)
 # = 4
 
