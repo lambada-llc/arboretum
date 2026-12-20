@@ -3,9 +3,10 @@
 # A parser operates on lists (characters, tokens, or any elements).
 # Parse result: △ = failure, △ item remaining = success.
 
-fail_result = △
-return = \item \remaining △ item remaining
-match_result = \on_fail \on_succ triage on_fail _ on_succ
+Result = fail_result | return item remaining
+# = fail_result := △
+#   return := △ item remaining
+match_result = Result_match
 map_result = \conv match_result fail_result (\item \remaining return (conv item) remaining)
 
 fail = \_ fail_result

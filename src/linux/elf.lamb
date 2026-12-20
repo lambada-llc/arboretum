@@ -324,6 +324,6 @@ to_elf = \program Pair.match (\image \root elf (List.concat_list
 # whatever it is handed on stdin.
 _to_string = Nat.to_source
 List.length (to_elf List.reverse)
-# = 893
+# = 853
 file "reverse.elf" "application/x-executable" (to_elf List.reverse)
-# = reverse.elf application/x-executable 893 bytes sha256:822a491fbff2653cae60ce269f910b44eea5aa5ba137095a3ddace7929d7c75f
+# = reverse.elf application/x-executable 853 bytes sha256:d3157c9516f7a08a8f83fe5c5a8fb13a572bb12710dd3b4296f2a16c4a90e994

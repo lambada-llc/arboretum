@@ -43,4 +43,4 @@ file "cat.html" "text/html" $ of_func "String" ["String"] "<code>id</code>, echo
 # = cat.html text/html 2437 bytes sha256:3293f95aef5ced38fade1cc1b8f489d12f2515e308ba49d2f4004fc914bd8d73
 # And a function doing actual work on each keystroke.
 file "reverse.html" "text/html" $ of_func "String" ["String"] "<code>List.reverse</code>, reversing its input" List.reverse
-# = reverse.html text/html 2704 bytes sha256:4e0004a14ca4ecb2be78f6efefa5509d7315b007e517e695d51807309c61d44d
+# = reverse.html text/html 2695 bytes sha256:8036c1f2317d9401f5130af383437481f3e7443c131ddd9702be02f3f04c80e9

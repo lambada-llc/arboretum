@@ -1,5 +1,7 @@
-cons = △
-match = \oe \oc triage oe _ oc
+List = nil | cons h t
+# = nil := △
+#   cons := △ h t
+match = List_match
 # fold has no distinct __fastest: the fix-based form is already optimal. Two
 # rewrites were measured and lose (see git history): (1) self_apply open
 # recursion duplicates the captured combining fn each step (bigger + slower);

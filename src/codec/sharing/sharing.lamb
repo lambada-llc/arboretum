@@ -102,7 +102,7 @@ _sizes Bool.not
 _sizes fix
 # = 57 → 71
 _sizes Lambada.parse_expr
-# = 338263 → 4209
+# = 334035 → 4187
 
 # Deferred, the same encoding gives a tree that runs: it is the function at
 # every argument, having decoded itself when the first one arrived.
@@ -118,9 +118,9 @@ equal (Codec.shrink codec Bool.not) Bool.not
 # = true
 _to_string = \t List.join " → " $ List.map Nat.to_string t
 [size decode]
-# = 4492
+# = 4488
 _sizes_deferred = \t [size t; size (Codec.shrink codec t)]
 _sizes_deferred Bool.not
 # = 8 → 8
 _sizes_deferred Lambada.parse_expr
-# = 338263 → 8713
+# = 334035 → 8687
