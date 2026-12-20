@@ -565,7 +565,7 @@ newline = △ 10
 # deforestation of a compiler's lower-to-emit intermediate).
 Native_stmt \= Native_assignment literal o  # str * emitter
             | Native_expr o                # emitter
-            | Native_shown o               # emitter: text, shown as itself
+            | Native_shown o               # emitter: text about a declaration, a test in a file
 
 _dT = Dlist.cons ':' (Dlist.single 't')
 _dListEmpty = _dT
@@ -1333,20 +1333,18 @@ statements = \s triage [] _ (\c \t _statementsE (skip_line t) _statementsE [△ 
 # still compile.
 #
 # What a declaration shows (see [_tencoding]) is a test of its own line too,
-# written `:line.<n> :i x`: a test that names what it is shown through, which
-# for text the compiler wrote is the identity, whatever [_to_string] the source
-# has defined by then.
+# shown through [_to_string] like any other: text, so it reads as written where
+# that is the identity.
 #
 # Each statement is written in front of what the ones after it wrote, the way a
 # statement's own definitions are, so nothing is copied to join them.
-_dShown = Dlist.snoc _dI ' '
 compile_file = \s List.foldr
     (\statement \rest Pair.let statement $ \n \text
       let (\prefix \tl Dlist.from_list prefix $ Dlist.from_list (Nat.to_string n) $ tl) $ \label
-      let (\shown \l \tl label ":line." $ space $ shown $ l $ newline $ label ":line." $ newline $ tl) $ \line
+      let (\l \tl label ":line." $ space $ l $ newline $ label ":line." $ newline $ tl) $ \line
       Option.match
         (label ":fail." $ Dlist.from_list " △" $ newline rest)
-        (List.foldr (_native_to_ddag (line id) (_native_value (line _dShown))) rest)
+        (List.foldr (_native_to_ddag line (_native_value line)) rest)
         (Option.bind _compiler_lower $ Option.bind compiler_parse $ compiler_tokenize text))
     ""
     (statements s)
