@@ -114,20 +114,20 @@ Bench.run [List.filter; Nat.is_zero; [0; 1; 0; 2; 0]]
 #    0 | 11 14 24 24  0  0  0 |  25  48
 #    8 | 34 66 84 88  6  3 13 | 100 194
 Bench.run [List.range__smallest; 10]
-# = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    6 | 149 276 388 396 13 10 33 | 425 840
-Bench.run [List.range__fastest; 10]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#   58 | 193 335 492 499 13 10 34 | 528 1048
+#   22 | 181 357 449 468 13 10 63 | 538 1003
+Bench.run [List.range__fastest; 10]
+# = oh |  0a  0b   1   2 3a 3b 3c | alc red
+#    5 | 121 236 329 335 13 10 28 | 357 715
 Bench.run [List.range; 10]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #   60 | 195 341 498 506 13 10 34 | 536 1061
 
 _to_string = Nat.to_source
 size List.range__smallest
-# = 256
+# = 252
 size List.range__fastest
-# = 579
+# = 775
 size List.range
 # = 318
 
@@ -171,7 +171,7 @@ _to_string = Bench.violations_to_string
 Bench.check_variants List.length { "smallest": List.length__smallest, "fastest": List.length__fastest } [[[]]; [[1]]; [[1; 2]]; [[1; 2; 3]]; [[1; 2; 3; 4]]; [[1; 2; 3; 4; 5; 6; 7; 8]]]
 # = plain: smallest is as small and as fast, and better in one
 Bench.check_variants List.range { "smallest": List.range__smallest, "fastest": List.range__fastest } [[0]; [1]; [10]]
-# = input 2 steps: fastest 1048 > smallest 840
+# = ok
 Bench.check_variants List.concat { "smallest": List.concat__smallest, "fastest": List.concat__fastest } [[[]; []]; ["hello "; "world"]; [[1; 2; 3]; [4; 5; 6]]]
 # = ok
 Bench.check_variants List.foldl { "smallest": List.foldl__smallest, "fastest": List.foldl__fastest } [[Nat.add; 0; []]; [Nat.add; 0; [1; 2; 3; 4; 5; 6; 7; 8]]]
