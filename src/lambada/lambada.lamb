@@ -8,7 +8,7 @@
 # - compile_to_dag_with_spans: the same, with where each node was written
 # - statements: a source's statements, each with the code line it ends on
 # - prelude: the DAG lines that define what compiled code refers to, as text
-toolchain = \name Option.get_or △ $ Map.to_func
+lambada = \name Option.get_or △ $ Map.to_func
   { "compile": Lambada.compile
   ; "compile_file": Lambada.compile_file
   ; "compile_to_dag": Lambada.compile_to_dag
@@ -18,9 +18,9 @@ toolchain = \name Option.get_or △ $ Map.to_func
   } name
 
 _to_string = Bool.to_source
-equal (toolchain "compile" "\\a \\b a" 1 2) 1
+equal (lambada "compile" "\\a \\b a" 1 2) 1
 # = true
-equal (toolchain "prelude") Lambada.prelude
+equal (lambada "prelude") Lambada.prelude
 # = true
-equal (toolchain "nothing") △
+equal (lambada "nothing") △
 # = true

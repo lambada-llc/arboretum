@@ -12,7 +12,7 @@ expect test whose result is written back into the source as a comment.
 git submodule update --init
 ```
 
-Node.js and a C++ compiler are the only dependencies. The LambAda compiler is itself a tree (`submodules/lambada/compiler/toolchain.dagz`).
+Node.js and a C++ compiler are the only dependencies. The LambAda compiler is itself a tree (`submodules/lambada/compiler/lambada.dagz`).
 
 The C++ one is there because reducing trees is what a build spends its time on,
 and [`runner`](https://github.com/lambada-llc/tree-calculus/blob/main/implementation/cpp/dag-machine/runner.md)
@@ -84,7 +84,7 @@ Steps 1–3 are one `lambada build`:
    the result back into the source file it came from. A test symbol is named
    after that source line (`:test.Bool.Bool.12`), so no separate bookkeeping is
    needed to find it again.
-4. **Export the compiler** — `dag extract` takes `Lambada.toolchain`, one tree
+4. **Export the compiler** — `dag extract` takes `Lambada.lambada`, one tree
    that applied to a name is the piece by that name (the compilers
    `Lambada.compile_file`, `Lambada.compile_to_dag`,
    `Lambada.compile_to_dag_with_spans`, `Lambada.compile`, `Lambada.statements`

@@ -44,13 +44,13 @@ $lambada build --root src --out expect-test-out
 >&2 echo "Exporting compiler"
 compiler=submodules/lambada/compiler
 main="node submodules/tree-calculus/bin/main.js"
-# Everything goes out as one tree, Lambada.toolchain, which applied to a name
+# Everything goes out as one tree, Lambada.lambada, which applied to a name
 # gives the piece by that name. Compressed, as dagz: nothing reads its names,
 # only the program it is.
-toolchain="$compiler/toolchain.dagz"
-$dag extract --smallest --symbol Lambada.toolchain src/.dag-bundle-linked \
-  | $dag compress > "$toolchain.new"
-piece() { $main -dagz -file "$toolchain.new" -string "$@"; }
+shipped="$compiler/lambada.dagz"
+$dag extract --smallest --symbol Lambada.lambada src/.dag-bundle-linked \
+  | $dag compress > "$shipped.new"
+piece() { $main -dagz -file "$shipped.new" -string "$@"; }
 
 # Probed the way a caller uses it: each compiler of a source compiles `x = △`,
 # and `x` is read back out of the module the prelude and that chunk make; the
@@ -60,20 +60,20 @@ for symbol in compile_file compile_to_dag compile_to_dag_with_spans; do
              piece "$symbol" -string 'x = △' -string
            } | $dag eval --symbol x --format term 2>/dev/null || true)
   if [ "$probe" != "△" ]; then
-    rm -f "$toolchain.new"
-    >&2 echo "ERROR: the toolchain's $symbol and prelude do not compile 'x = △' to the leaf;"
+    rm -f "$shipped.new"
+    >&2 echo "ERROR: lambada.dagz's $symbol and prelude do not compile 'x = △' to the leaf;"
     >&2 echo "       the shipped one is left alone. Got: $probe"
     exit 1
   fi
 done
 probe=$(piece compile -string '\x x' -ternary 2>/dev/null || true)
 if [ "$probe" != "21100" ]; then
-  rm -f "$toolchain.new"
-  >&2 echo "ERROR: the toolchain's compile does not compile '\\x x' to the identity;"
+  rm -f "$shipped.new"
+  >&2 echo "ERROR: lambada.dagz's compile does not compile '\\x x' to the identity;"
   >&2 echo "       the shipped one is left alone. Got: $probe"
   exit 1
 fi
-mv "$toolchain.new" "$toolchain"
+mv "$shipped.new" "$shipped"
 # And the runtime it was built and probed with, which is what runs it for
 # anyone without a tree-calculus checkout: lambada ships the two together.
 cp submodules/tree-calculus/bin/dag.js submodules/tree-calculus/bin/main.js \
