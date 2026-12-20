@@ -1,7 +1,5 @@
-length__smallest = fix $ \self List.match 0 (\_ \tl Nat.succ__smallest (self tl))
-# The first cell taken ahead of the fixpoint: 12 steps fewer than plain at every
-# length, which is what entering the knot from outside costs over a step of it.
-length__fastest = \l List.match 0 (\_ \tl Nat.succ__fastest (List.length tl)) l
+length__smallest = Fix.small_on [Fix.list Fix.any] (List.length_step Nat.succ__smallest)
+length__fastest = Fix.fast_on [Fix.list Fix.any] (List.length_step Nat.succ__fastest)
 
 _to_string = Nat.to_source
 length__smallest []

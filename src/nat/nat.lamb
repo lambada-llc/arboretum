@@ -1,9 +1,9 @@
 zero = △
-succ_body = \self \n List.match 1 (\hd \tl Bool.match (\_ △ true) (\self \tl △ false $ self self tl) hd self tl) n
-succ__fastest = self_apply succ_body
+_succ_body = \self \n List.match 1 (\hd \tl Bool.match (\_ △ true) (\self \tl △ false $ self self tl) hd self tl) n
+succ__fastest = self_apply _succ_body
 succ = succ__fastest
-pred_body = \self \n List.match 0 (\hd \tl Bool.match (\self \tl △ true $ self self tl) (\_ List.match △ (\hd \tl △ false $ △ hd tl)) hd self tl) n
-pred__fastest = self_apply pred_body
+_pred_body = \self \n List.match 0 (\hd \tl Bool.match (\self \tl △ true $ self self tl) (\_ List.match △ (\hd \tl △ false $ △ hd tl)) hd self tl) n
+pred__fastest = self_apply _pred_body
 pred = pred__fastest
 match = \zero_case \succ_case List.match
     zero_case

@@ -1,7 +1,8 @@
 head_or = \default List.match default (\hd \_ hd)
 is_empty = List.match true (\_ \_ false)
 is_not_empty = List.match false (\_ \_ true)
-length = fix $ \self List.match 0 (\_ \tl Nat.succ__fastest (self tl))
+length_step = \succ \self List.match 0 (\_ \tl succ (self tl))
+length = fix (length_step Nat.succ__fastest)
 any = \f List.foldr (\e \a Bool.or (f e) a) false
 all = \f List.foldr (\e \a Bool.and (f e) a) true
 head = List.match Option.none (\h \_ Option.some h)

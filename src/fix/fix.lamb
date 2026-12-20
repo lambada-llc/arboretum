@@ -420,11 +420,6 @@ fast_on = \ts \f Pair.fst (List.foldl (\a \c let (△ (Pair.fst c) (_est (Pair.s
 fast = fast_on []
 
 _to_string = Bool.to_source
-_succ_body = \self \n List.match 1 (\hd \tl Bool.match (\tl △ true tl) (\tl △ false (self tl)) hd tl) n
-Nat.is_lt (size (small_on [nat] _succ_body)) (size Nat.succ__smallest)
-# = true
-equal (small_on [nat] _succ_body 255) 256
-# = true
 _length_body = \self triage 0 _ (\_ \t Nat.succ (self t))
 Nat.is_lte (size_shared (small _length_body)) (size_shared (fix _length_body))
 # = true

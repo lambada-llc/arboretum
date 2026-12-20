@@ -1,5 +1,5 @@
-equal__smallest = equal__common
-equal__fastest = self_apply equal_body
+equal__smallest = Fix.small equal_step
+equal__fastest = Fix.fast equal_step
 
 _to_string = Bool.to_source
 equal__smallest △ △
