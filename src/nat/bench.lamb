@@ -12,27 +12,27 @@ size Nat.pred__fastest
 size Nat.pred
 # = 114
 size Nat.sub__smallest
-# = 904
+# = 900
 size Nat.sub__fastest
-# = 976
+# = 972
 size Nat.is_lte__smallest
-# = 742
+# = 734
 size Nat.is_lte__fastest
-# = 1474
+# = 1462
 size Nat.is_lte
-# = 937
+# = 929
 size Nat.divmod__smallest
-# = 1560
+# = 1552
 size Nat.divmod__fastest
-# = 3260
+# = 3240
 size Nat.div__smallest
-# = 1574
+# = 1566
 size Nat.div__fastest
-# = 3274
+# = 3254
 size Nat.mod__smallest
-# = 1579
+# = 1571
 size Nat.mod__fastest
-# = 3279
+# = 3259
 
 _to_string = id
 Bench.run [Nat.succ__smallest; 0]
@@ -91,133 +91,133 @@ Bench.run [Nat.is_zero; 255]
 #    0 |  0  0 2 0  0  0  1 |   0   3
 Bench.run [Nat.add; 1; 1]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    0 | 18 34 41 45  2  0  4 |  52  92
+#    0 | 18 33 40 44  2  0  4 |  51  90
 #    0 | 17 35 51 49  2  4  6 |  52 112
 Bench.run [Nat.add; 10; 20]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 48  94 110 120  2  0 13 | 142 245
+#    0 | 48  90 106 116  2  0 13 | 138 237
 #    0 | 57 114 164 161 10  4 22 | 171 361
 Bench.run [Nat.add; 127; 127]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 78 154 179 195  2  0 22 | 232 398
+#    0 | 78 147 172 188  2  0 22 | 225 384
 #    0 | 95 185 285 265  2 22 36 | 280 610
 Bench.run [Nat.mul; 2; 3]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #    0 |  0   2   1   1  0  0  0 |   2   2
-#    0 | 64 118 156 165  8  2 15 | 182 346
+#    0 | 64 115 153 162  8  2 15 | 179 340
 Bench.run [Nat.mul; 10; 10]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    0 |   0   2   1   1  0  0  0 |   2   2
-#    1 | 155 296 400 410 19  8 49 | 451 886
+#    1 | 155 291 395 405 19  8 49 | 446 876
 Bench.run [Nat.mul; 15; 15]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #    0 |   0   2   1   1  0  0  0 |   2    2
-#    2 | 271 536 761 747 22 38 95 | 807 1663
+#    2 | 271 531 756 742 22 38 95 | 802 1653
 Bench.run [Nat.sub__smallest; 5; 3]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 38  75  88  96  2  0 10 | 113 196
+#    0 | 38  72  85  93  2  0 10 | 110 190
 #    2 | 85 157 228 228 13  9 26 | 242 504
 Bench.run [Nat.sub__fastest;  5; 3]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 38  75  88  96  2  0 10 | 113 196
+#    0 | 38  72  85  93  2  0 10 | 110 190
 #    2 | 76 147 212 212 13  9 23 | 223 469
 Bench.run [Nat.sub__smallest; 255; 127]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    0 |  88 175 203 221  2  0 25 | 263  451
+#    0 |  88 167 195 213  2  0 25 | 255  435
 #    8 | 194 371 564 532  8 38 72 | 565 1214
 Bench.run [Nat.sub__fastest;  255; 127]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    0 |  88 175 203 221  2  0 25 | 263  451
+#    0 |  88 167 195 213  2  0 25 | 255  435
 #    8 | 180 351 538 506  8 38 64 | 531 1154
 Bench.run [Nat.is_lte__smallest; 1; 2]
 # = oh | 0a 0b   1   2 3a 3b 3c | alc red
-#    0 | 14 30  33  37  2  0  4 |  44  76
-#    1 | 50 67 107 109  4  3  9 | 117 232
+#    0 | 14 29  32  36  2  0  4 |  43  74
+#    1 | 50 65 105 107  4  3  9 | 115 228
 Bench.run [Nat.is_lte__fastest;  1; 2]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    0 |  6 11 17 16  0  2  1 |  17  36
+#    0 |  6 10 16 15  0  2  1 |  16  34
 #    1 | 11 16 31 29  3  1  2 |  27  66
 Bench.run [Nat.is_lte;           1; 2]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    0 | 12 24 34 34  0  2  1 |  36  71
+#    0 | 12 23 33 33  0  2  1 |  35  69
 #    1 | 11 16 31 29  3  1  2 |  27  66
 Bench.run [Nat.is_lte__smallest; 127; 255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |  74 150 171 187  2  0 22 | 224 382
-#    1 | 176 235 377 379 10 15 39 | 411 820
+#    0 |  74 143 164 180  2  0 22 | 217 368
+#    1 | 176 227 369 371 10 15 39 | 403 804
 Bench.run [Nat.is_lte__fastest;  127; 255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |   6  11  17  16  0  2  1 |  17  36
-#    8 | 106 171 306 285  1 26 13 | 277 631
+#    0 |   6  10  16  15  0  2  1 |  16  34
+#    8 | 106 165 300 279  1 26 13 | 271 619
 Bench.run [Nat.is_lte;           127; 255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |  12  24  34  34  0  2  1 |  36  71
-#    8 | 106 171 306 285  1 26 13 | 277 631
+#    0 |  12  23  33  33  0  2  1 |  35  69
+#    8 | 106 165 300 279  1 26 13 | 271 619
 Bench.run [Nat.is_lte__smallest; 255; 127]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |  84 170 194 212  2  0 25 | 254 433
-#    1 | 175 233 376 378 12 16 39 | 408 821
+#    0 |  84 162 186 204  2  0 25 | 246 417
+#    1 | 175 225 368 370 12 16 39 | 400 805
 Bench.run [Nat.is_lte__fastest;  255; 127]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |   6  11  17  16  0  2  1 |  17  36
-#    8 | 112 182 324 302  1 28 14 | 294 669
+#    0 |   6  10  16  15  0  2  1 |  16  34
+#    8 | 112 175 317 295  1 28 14 | 287 655
 Bench.run [Nat.is_lte;           255; 127]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 |  12  24  34  34  0  2  1 |  36  71
-#    8 | 112 182 324 302  1 28 14 | 294 669
+#    0 |  12  23  33  33  0  2  1 |  35  69
+#    8 | 112 175 317 295  1 28 14 | 287 655
 Bench.run [Nat.divmod__smallest; 7; 3]
 # = oh |  0a  0b    1    2 3a 3b  3c |  alc  red
-#    0 |  39  63   91   93  1  0   7 |  102  192
-#   12 | 418 808 1103 1123 44 35 126 | 1226 2431
+#    0 |  39  62   90   92  1  0   7 |  101  190
+#   12 | 418 801 1096 1116 44 35 126 | 1219 2417
 Bench.run [Nat.divmod__fastest;  7; 3]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #    0 |   1   5   4   4  0  0  1 |   6    9
-#    9 | 260 431 657 663 27 24 48 | 691 1419
+#    9 | 260 424 650 656 27 24 48 | 684 1405
 Bench.run [Nat.divmod__smallest; 255; 10]
 # = oh |   0a   0b    1    2  3a  3b  3c |  alc   red
-#    0 |   79  133  191  193   1   0  17 |  212   402
-#   59 | 2324 4528 6271 6262 157 230 755 | 6852 13675
+#    0 |   79  132  190  192   1   0  17 |  211   400
+#   59 | 2324 4477 6220 6211 157 230 755 | 6801 13573
 Bench.run [Nat.divmod__fastest;  255; 10]
 # = oh |   0a   0b    1    2 3a  3b  3c |  alc  red
 #    0 |    1    5    4    4  0   0   1 |    6    9
-#   43 | 1047 1806 2765 2742 93 123 226 | 2853 5949
+#   43 | 1047 1772 2731 2708 93 123 226 | 2819 5881
 Bench.run [Nat.div__smallest; 255; 10]
 # = oh |   0a   0b    1    2  3a  3b  3c |  alc   red
-#    0 |   79  134  192  194   1   0  17 |  213   404
-#   59 | 2324 4529 6273 6263 157 230 756 | 6853 13679
+#    0 |   79  133  191  193   1   0  17 |  212   402
+#   59 | 2324 4478 6222 6212 157 230 756 | 6802 13577
 Bench.run [Nat.div__fastest;  255; 10]
 # = oh |   0a   0b    1    2 3a  3b  3c |  alc  red
 #    0 |    1    6    5    5  0   0   1 |    7   11
-#   43 | 1047 1807 2767 2743 93 123 227 | 2854 5953
+#   43 | 1047 1773 2733 2709 93 123 227 | 2820 5885
 Bench.run [Nat.mod__smallest; 255; 10]
 # = oh |   0a   0b    1    2  3a  3b  3c |  alc   red
-#    0 |   79  134  192  194   1   0  17 |  213   404
-#   59 | 2325 4529 6274 6264 157 230 756 | 6854 13681
+#    0 |   79  133  191  193   1   0  17 |  212   402
+#   59 | 2325 4478 6223 6213 157 230 756 | 6803 13579
 Bench.run [Nat.mod__fastest;  255; 10]
 # = oh |   0a   0b    1    2 3a  3b  3c |  alc  red
 #    0 |    1    6    5    5  0   0   1 |    7   11
-#   43 | 1048 1807 2768 2744 93 123 227 | 2855 5955
+#   43 | 1048 1773 2734 2710 93 123 227 | 2821 5887
 
 # Base conversions: rendering a nat to a digit string (one divmod per output
 # digit) and parsing it back (folding add∘mul over the input), in decimal, hex
 # and binary.
 _to_string = Nat.to_source
 size Nat.to_string
-# = 4213
+# = 4193
 size Nat.from_string
-# = 2810
+# = 2798
 size Nat.from_string__fastest
 # = 1839519
 size Nat.to_hex
 # = 4197
 size Nat.from_hex
-# = 5235
+# = 5227
 size Nat.byte_to_hex
 # = 7630
 size Nat.to_bin
 # = 912
 size Nat.from_bin
-# = 177
+# = 173
 
 _to_string = id
 Bench.run [Nat.to_string;    0]
@@ -225,25 +225,25 @@ Bench.run [Nat.to_string;    0]
 #    0 | 25 26 49 50  2  1  1 |  51 103
 Bench.run [Nat.to_string;    255]
 # = oh |   0a   0b    1    2  3a  3b  3c |  alc   red
-#   65 | 1862 3097 4797 4780 175 191 370 | 4959 10313
+#   65 | 1862 3042 4742 4725 175 191 370 | 4904 10203
 Bench.run [Nat.to_string;    65535]
 # =  oh |   0a    0b     1     2  3a  3b   3c |   alc   red
-#   222 | 6652 11371 17247 17259 669 644 1420 | 18023 37239
+#   222 | 6652 11181 17057 17069 669 644 1420 | 17833 36859
 Bench.run [Nat.from_string;  "0"]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 86 155 200 223 25  2 19 | 241 469
+#    0 | 86 154 199 222 25  2 19 | 240 467
 Bench.run [Nat.from_string__fastest;  "0"]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
 #    1 |  3 14 19 18  9  3  8 |  17  57
 Bench.run [Nat.from_string;  "255"]
 # = oh |  0a   0b    1    2 3a 3b  3c |  alc  red
-#    6 | 935 1817 2365 2445 77 53 303 | 2752 5243
+#    6 | 935 1774 2322 2402 77 53 303 | 2709 5157
 Bench.run [Nat.from_string__fastest;  "255"]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #    4 | 69 104 177 175 40 22 39 | 173 453
 Bench.run [Nat.from_string;  "65535"]
 # = oh |   0a   0b    1    2  3a  3b  3c |  alc   red
-#   11 | 2360 4615 5988 6176 165 130 775 | 6975 13234
+#   11 | 2360 4496 5869 6057 165 130 775 | 6856 12996
 Bench.run [Nat.from_string__fastest;  "65535"]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    2 | 123 197 330 323 79 49 82 | 320 863
@@ -255,10 +255,10 @@ Bench.run [Nat.to_hex;       65535]
 #    0 | 421 633 1041 1013 30 36 98 | 1054 2218
 Bench.run [Nat.from_hex;     "FF"]
 # = oh |  0a  0b    1    2 3a 3b  3c |  alc  red
-#    4 | 497 905 1218 1253 41 20 154 | 1402 2686
+#    4 | 497 883 1196 1231 41 20 154 | 1380 2642
 Bench.run [Nat.from_hex;     "FFFF"]
 # = oh |   0a   0b    1    2 3a 3b  3c |  alc  red
-#    8 | 1205 2229 2950 3049 91 44 376 | 3434 6510
+#    8 | 1205 2169 2890 2989 91 44 376 | 3374 6390
 Bench.run [Nat.byte_to_hex;  171]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    0 | 150 240 392 381 17 15 36 | 390 841
@@ -267,7 +267,7 @@ Bench.run [Nat.to_bin;       255]
 #    0 | 209 269 429 437 10  0 42 | 478 918
 Bench.run [Nat.from_bin;     "11111111"]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 64 120 160 160  1  8 24 | 184 353
+#    0 | 64 112 152 152  1  8 24 | 176 337
 
 # How close is `mul 10` to a function hand-specialized to x10 using only double
 # and add? 10*b = double (b + double (double b)) = double (b + 4b) = double (5b).
@@ -285,31 +285,31 @@ _mul10_const 7
 _mul10_spec  7
 # = 70
 size _mul10
-# = 1047
+# = 1039
 size _mul10_const
-# = 825
+# = 821
 size _mul10_spec
-# = 825
+# = 821
 
 _to_string = id
 Bench.run [_mul10;       7]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 136 264 356 364 15 11 42 | 400 788
+#    0 | 136 260 352 360 15 11 42 | 396 780
 Bench.run [_mul10_const; 7]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 88 182 236 241  8  8 31 | 270 524
+#    0 | 88 179 233 238  8  8 31 | 267 518
 Bench.run [_mul10_spec;  7]
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
-#    0 | 88 182 236 241  8  8 31 | 270 524
+#    0 | 88 179 233 238  8  8 31 | 267 518
 Bench.run [_mul10;       200]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    0 | 248 479 639 657 30  8 81 | 727 1415
+#    0 | 248 470 630 648 30  8 81 | 718 1397
 Bench.run [_mul10_const; 200]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    0 | 200 397 519 534 23  5 70 | 597 1151
+#    0 | 200 389 511 526 23  5 70 | 589 1135
 Bench.run [_mul10_spec;  200]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    0 | 200 397 519 534 23  5 70 | 597 1151
+#    0 | 200 389 511 526 23  5 70 | 589 1135
 
 # The same comparison for the constant-operand adder/subtractor chains
 # (mul_const above answers it for multiplication): a partial application of the
@@ -330,7 +330,7 @@ size _add48
 size _add48_const
 # = 576
 size _sub100
-# = 998
+# = 994
 size _sub100_const
 # = 2111
 
@@ -349,7 +349,7 @@ Bench.run [_add48_const; 255]
 #    0 | 40 72 102 102  2  6 11 | 112 223
 Bench.run [_sub100;       255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    8 | 268 526 738 728 14 34 89 | 794 1603
+#    8 | 268 518 730 720 14 34 89 | 786 1587
 Bench.run [_sub100_const; 255]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #   14 | 172 294 475 450 10 31 50 | 466 1016

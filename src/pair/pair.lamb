@@ -1,5 +1,6 @@
-create = △
-match = \op triage _ _ op
+Pair = create a b
+# = create := △ a b
+match = Pair_match
 let = \p \op match op p
 fst = match (\a \_ a)
 snd = match (\_ \b b)

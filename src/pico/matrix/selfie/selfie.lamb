@@ -23,19 +23,19 @@ portrait = \tree
   Pico.Matrix.Selfie.church
 _to_string = Nat.to_string
 size portrait
-# = 50835
+# = 50827
 
 small_portrait = Codec.shrink Codec.Term.codec portrait
 size small_portrait
-# = 9414
+# = 9396
 
 selfie = fix small_portrait
 size selfie
-# = 9451
+# = 9433
 
 Pico.Matrix.Selfie.to_preview_svg selfie
 # = selfie.svg image/svg+xml 180179 bytes sha256:f4ccafe49eeaba3113b8a26e6e2645da546855e40060471597a7c81a0588b83c
 Pico.Matrix.Selfie.to_uf2 selfie
-# = selfie.uf2 application/octet-stream 40448 bytes sha256:5354478dc20bc5542fd2382b11ec612e2018347e74d61930a879ae68d4f039c6
+# = selfie.uf2 application/octet-stream 40448 bytes sha256:d3085aa62a4ef94f69b69501ccd7ef38508d20dc8a907443c2d34a2fa19c9ade
 Pico.Matrix.Selfie.to_preview_html selfie
-# = selfie.html text/html 48079 bytes sha256:4e9b2bedab1f9105ef8e8dd8bd22be84f83594893d0a31c771bc680876918d1a
+# = selfie.html text/html 48074 bytes sha256:92209ef3acd1c24b3e4d7dbf17292382ae66e1a05473dc58423f1fad778be94d

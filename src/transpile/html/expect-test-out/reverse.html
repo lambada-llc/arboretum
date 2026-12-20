@@ -4,7 +4,7 @@
     input,output{display:block;padding:.5rem;border:1px solid #bbb;border-radius:4px;font-family:monospace;font-size:1em;line-height:1.4;white-space:pre-wrap}
     output{min-height:1.4em;background:#f6f6f6}</style><p><code>List.reverse</code>, reversing its input</p><input autocapitalize="off" autocorrect="off" spellcheck="false"/><output></output><script>
     const f = arg => {
-  const program = [[[[[],[]],[[]]],[[[[[[[[[[[],[[[],[[[]]]]]],[[],[]]],[]]]],[[[[[[[[]],[[[[[]]],[]]]],[]],[[[[[]],[[[[],[[[],[]]]],[]]]],[[[[[]],[[[[],[[[],[]]]],[]]]],[]]]]]],[[[[[[[],[]],[[[],[[[[[[],[]]]],[]]]]]]]],[]]]],[]]]]],[[[[[],[[[],[[[]]]]]],[[],[]]],[]]]],[]]]],[[],[]]];
+  const program = [[[[[],[]],[[]]],[[[[[[[[[[[],[[[],[[[]]]]]],[[],[]]],[]]]],[[[[[[[[]],[[[[[]]],[]]]],[]],[[[[[]],[[[[],[[[],[]]]],[]]]],[[[[[]],[[[[],[[[],[]]]],[]]]],[]]]]]],[[[[[[[[],[]],[[]]],[[[],[]]]]]],[]]]],[]]]]],[[[[[],[[[],[[[]]]]]],[[],[]]],[]]]],[]]]],[[],[]]];
   // Read input string and turn it into a tree
   const ofB = b => b ? [[]] : [];
   const ofL = l => { let f = []; for (let i = l.length; i; i--) f = [f, l[i - 1]]; return f };

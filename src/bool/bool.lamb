@@ -1,7 +1,8 @@
-false = △
-true = △ △
+Bool = false | true
+# = false := △
+#   true := △ △
 match_tf = \ot \of triage of (\_ ot) _
-match_ft = \of \ot triage of (\_ ot) _
+match_ft = Bool_match
 match = match_ft
 if = \condition \then \else △ (△ else (△ △ then)) △ condition
 to_string = match_tf "true" "false"
