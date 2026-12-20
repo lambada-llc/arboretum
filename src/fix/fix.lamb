@@ -416,9 +416,12 @@ _est = \e Pair.let e $ \pc \r Pair.let r $ \code \ss _cost pc code ss
 # a later one wins only by being faster
 _fast_key = \c △ (Pair.fst c) (Pair.snd (Pair.snd c))
 _nub_cands = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal (_fast_key h) (_fast_key j))) (self t)))
-fast_on = \ts \f f $ Pair.fst (List.foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
-    Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △)
-  (△ (fix f) (_cost 12 f (_ss_f 1))) (_nub_cands (_cands ts f)))
+# [fix f] is a candidate only when there is no other: [fix fp] among them is fix
+# of the same program after driving, costed at its true arity
+_with_est = \c △ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))
+fast_on = \ts \f f $ List.match (fix f) (\h \t Pair.fst (List.foldl (\a \c let (_with_est c) $ \b
+    Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △) (_with_est h) t))
+  (_nub_cands (_cands ts f))
 fast = fast_on []
 
 _to_string = Bool.to_source
