@@ -46,4 +46,4 @@ Pico.Matrix.svg "fire.svg" 90 fire_show
 # = fire.svg image/svg+xml 358078 bytes sha256:2c64cb573552704ed8df0a507f9484b8e3099fd34eba5add09c15626749bb5be
 # The image to flash:
 Pico.Matrix.flash "fire.uf2" [fire_show]
-# = fire.uf2 application/octet-stream 55296 bytes sha256:a8a339cbe9b5915e80b42729ee100efdbb27a8bdb16cb07847e583020af423ff
+# = fire.uf2 application/octet-stream 55296 bytes sha256:8b844cd1319b08d71329ba0b205004c713b98fb3bf37abab0f41d963340f1eda
