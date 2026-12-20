@@ -1,7 +1,7 @@
 # A cost record is a list of eight counters in column order
 # [0a; 0b; 1; 2; 3a; 3b; 3c; oh]: the two allocation rules (0a stem, 0b fork),
 # the five reduction rules (1 K, 2 S, 3a/3b/3c triage), and last the overhead —
-# work that went into results a K-like function then discarded.
+# reductions that went into results a K-like function then discarded.
 #
 # The reduction itself is Reflect.evaluator, the annotated eager reducer every
 # other measurement in this repository is also an instance of; a table is that
@@ -32,14 +32,19 @@ _extract = \cost_data Pair.let cost_data $ \cost \_l
 
 # The annotation of a rule that fires once and recurses into nothing.
 _rule = \delta △ (_add delta) 1
+# An allocation is charged nothing, so overhead counts reductions alone: a
+# discarded node is one any evaluator may skip building, since building it
+# always terminates — as peeking evaluators do for the △ x that id = S K △
+# hands K to drop.
+_alloc = \delta △ (_add delta) 0
 # Is this result a K — △ △ y, which drops the argument it is about to be
 # handed, along with everything that went into computing it?
 _is_k = triage false (\_ false) (\x \_ triage true (\_ false) (\_ \_ false) x)
 
 # One application, measured: its result paired with the table row for it.
 _run_one = Reflect.evaluator (\result \cost_data △ result (_extract cost_data))
-    (_rule [1])
-    (_rule [0; 1])
+    (_alloc [1])
+    (_alloc [0; 1])
     (_rule [0; 0; 1])
     (\r1 \a1 \a2 \a
         Pair.let a1 $ \c1 \l1
@@ -87,16 +92,16 @@ run [_exercise_all_rules; △ △]
 #    0 | 10  8 9 13  1  1  1 |  18  25
 run [_exercise_all_rules_n; 0]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    1 |  6  8 11 12  1  0  1 |  14  25
+#    0 |  6  8 11 12  1  0  1 |  14  25
 run [_exercise_all_rules_n; 1]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
-#    3 | 23 27 39 43  3  2  5 |  50  92
+#    1 | 23 27 39 43  3  2  5 |  50  92
 run [_exercise_all_rules_n; 10]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
-#   37 | 198 272 359 398 23 20 55 | 470 855
+#   10 | 198 272 359 398 23 20 55 | 470 855
 run [_exercise_all_rules_n; 100]
 # =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
-#   395 | 1993 2866 3676 4074 205 200 591 | 4859 8746
+#   100 | 1993 2866 3676 4074 205 200 591 | 4859 8746
 
 _claims = ["smallest"; "fastest"]
 

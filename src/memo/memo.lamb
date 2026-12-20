@@ -111,7 +111,7 @@ _to_string = id
 Bench.run [Bool.and; true; true]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 1 0  0  1  0 |   0   2
-#    1 |  1  1 1 1  0  0  0 |   2   2
+#    0 |  1  1 1 1  0  0  0 |   2   2
 Bench.run [_and; true; true]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 0 0  1  1  0 |   0   2
@@ -119,7 +119,7 @@ Bench.run [_and; true; true]
 Bench.run [Bool.and; true; false]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 1 0  0  1  0 |   0   2
-#    1 |  1  1 1 1  0  0  0 |   2   2
+#    0 |  1  1 1 1  0  0  0 |   2   2
 Bench.run [_and; true; false]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 0 0  1  1  0 |   0   2

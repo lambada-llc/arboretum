@@ -25,24 +25,24 @@ Bench.run [equal;           △; △]
 Bench.run [equal__smallest; fix; fix]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #    0 | 225 551 607 663 21 16 77 | 776 1384
-#   20 |  60  60 160 140 21 36 20 | 120  377
+#    0 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [equal__fastest;  fix; fix]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #    0 | 222 537 601 653 21 16 74 | 759 1365
-#   20 |  60  60 160 140 21 36 20 | 120  377
+#    0 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [equal;           fix; fix]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
 #    0 | 225 551 607 663 21 16 77 | 776 1384
-#   20 |  60  60 160 140 21 36 20 | 120  377
+#    0 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [size__smallest; Nat.succ]
-# =  oh |   0a   0b    1    2  3a  3b  3c |  alc  red
-#   220 | 1091 2373 2541 2823 126 120 484 | 3464 6094
+# = oh |   0a   0b    1    2  3a  3b  3c |  alc  red
+#    0 | 1091 2373 2541 2823 126 120 484 | 3464 6094
 Bench.run [size__fastest;  Nat.succ]
 # =  oh |  0a   0b    1    2  3a  3b  3c |  alc  red
-#   515 | 582 1673 2163 2168 126 120 207 | 2255 4784
+#   119 | 582 1673 2163 2168 126 120 207 | 2255 4784
 Bench.run [size;           Nat.succ]
 # =  oh |  0a   0b    1    2  3a  3b  3c |  alc  red
-#   517 | 584 1680 2170 2176 126 120 207 | 2264 4799
+#   119 | 584 1680 2170 2176 126 120 207 | 2264 4799
 
 # equal_const specialized to a constant: a short-circuiting recognizer. The
 # second row of each bench (recognizer applied to the arg) is the runtime cost;
@@ -57,20 +57,20 @@ size (equal '.')
 _to_string = id
 Bench.run [equal_const; '.'; '.']
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#   34 | 260 368 509 560  7  4 23 | 628 1103
+#    0 | 260 368 509 560  7  4 23 | 628 1103
 #    0 |   0   0  12   6  7 10  6 |   0   41
 Bench.run [equal_const; '.'; 'a']
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#   34 | 260 368 509 560  7  4 23 | 628 1103
+#    0 | 260 368 509 560  7  4 23 | 628 1103
 #    0 |   0   0   3   1  1  1  1 |   0    7
 Bench.run [equal;       '.'; '.']
 # = oh | 0a  0b   1   2 3a 3b 3c | alc red
 #    0 | 65 161 177 193  7  4 23 | 226 404
-#    6 | 18  18  48  42  7 10  6 |  36 113
+#    0 | 18  18  48  42  7 10  6 |  36 113
 Bench.run [equal;       '.'; 'a']
-# =  oh | 0a  0b   1   2 3a 3b 3c | alc red
-#     0 | 65 161 177 193  7  4 23 | 226 404
-#   112 | 14  14  47  38  9  4  7 |  28 105
+# = oh | 0a  0b   1   2 3a 3b 3c | alc red
+#    0 | 65 161 177 193  7  4 23 | 226 404
+#   88 | 14  14  47  38  9  4  7 |  28 105
 
 _to_string = Bench.violations_to_string
 Bench.check_variants equal { "smallest": equal__smallest, "fastest": equal__fastest } [[△; △]; [0; 1]; ['.'; 'a']; [[1; 2; 3]; [1; 2; 4]]; [fix; fix]]

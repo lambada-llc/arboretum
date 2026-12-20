@@ -77,11 +77,11 @@ size quote
 
 _to_string = id
 Bench.run [quote__smallest; Nat.succ]
-# =  oh |  0a   0b    1    2 3a 3b  3c |  alc  red
-#   188 | 845 1471 1658 1940 32 31 125 | 2316 3786
+# = oh |  0a   0b    1    2 3a 3b  3c |  alc  red
+#    0 | 845 1471 1658 1940 32 31 125 | 2316 3786
 Bench.run [quote__fastest;  Nat.succ]
 # = oh |  0a  0b   1   2 3a 3b  3c | alc  red
 #    0 | 244 549 524 613 32 31 122 | 793 1322
 Bench.run [quote;           Nat.succ]
-# =  oh |  0a  0b    1    2 3a 3b 3c |  alc  red
-#   220 | 343 843 1000 1093 32 31 31 | 1186 2187
+# = oh |  0a  0b    1    2 3a 3b 3c |  alc  red
+#   32 | 343 843 1000 1093 32 31 31 | 1186 2187
