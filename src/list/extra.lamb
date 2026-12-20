@@ -14,12 +14,11 @@ nth_or = \default fix $ \self \i List.match default (\h \t Nat.match h (\pred se
 set_nth = \i \v \l List.concat (take i l) (△ v (drop (Nat.succ i) l))
 intersperse = \sep List.match [] (\h \t △ h (List.foldr (\e \a △ sep (△ e a)) [] t))
 join = \sep \l List.concat_list (intersperse sep l)
-_range_body = \self \n \acc List.match
+range_body = \self \n \acc List.match
     (\_ \acc acc)
     (\hd \tl \self \acc let (Nat.pred (△ hd tl)) $ \n1 self self n1 (△ n1 acc))
     n self acc
-range__fastest = \n (self_apply _range_body) n []
-range = \n (wait self_apply _range_body) n []
+range = \n (wait self_apply range_body) n []
 
 enclose = \open \sep \close \f \l List.concat_list [open; join sep (List.map f l); close]
 to_source = enclose "[" "; " "]"
