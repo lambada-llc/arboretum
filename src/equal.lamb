@@ -2,6 +2,8 @@ equal__smallest = Fix.small equal_step
 equal__fastest = Fix.fast equal_step
 
 _to_string = Bool.to_source
+equal equal equal__smallest
+# = true
 equal__smallest △ △
 # = true
 equal__smallest (△ △) (△ △)
