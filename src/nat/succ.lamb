@@ -1,0 +1,1 @@
+succ__smallest = wait self_apply Nat.succ_body
