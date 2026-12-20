@@ -129,7 +129,11 @@ is_lte__smallest = \a \b List.foldl__smallest
 # walks tie the knot through _lte_body, which dispatches on the verdict and
 # passes itself along (self_apply style). Per-step closures
 # capture only self and single bits, so the reducer memoizes them.
-_any = fix $ \self List.match false (\h \t Bool.match self (\t true) h t)
+# Tied by hand as △ (△ d) (△ △ d), which applied to x is d x d — Fix's
+# fast knot, which this file sits below; fix's own knot costs 69 reductions
+# on the empty list, this one 4.
+_any_step = \l \d List.match (\_ false) (\h \t Bool.match (\t \d d t d) (\_ \_ true) h t) l d
+_any = △ (△ _any_step) (△ △ _any_step)
 _lte_t = \self \a \b List.match
     (\b true)
     (\ha \ta \b List.match
