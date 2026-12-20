@@ -1,6 +1,7 @@
-none = △
-some = \x △ x
-match = \on \os triage on os _
+Option = none | some x
+# = none := △
+#   some := △ x
+match = Option_match
 
 # Combine two option results: if both are [some], return [some] of the pair; otherwise [none].
 both = \a \b match none (\bv match none (\av △ $ △ av bv) a) b
