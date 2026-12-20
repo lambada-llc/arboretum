@@ -5,7 +5,9 @@
 # compiled with its calls written [s x s] and tied as △ (△ D) (△ △ D), which
 # reduces R x to D x D in two rules: no knot to unwrap on each call.
 # [small] is the smallest of the candidates and [fix f], [fast] the one a static
-# cost estimate prefers. Where s escapes (returned, inspected, or passed on as
+# cost estimate prefers, entered through f itself: [f fast] spends none of the
+# knot's rules on the first call, a few steps saved on every input for a larger
+# tree. Where s escapes (returned, inspected, or passed on as
 # data) at every arity up to 4, both are [fix f].
 # [small_on ts f] and [fast_on ts f] are told the type of each argument (see
 # types below) and agree with [fix f] only on arguments of those types: a case
@@ -414,9 +416,12 @@ _est = \e Pair.let e $ \pc \r Pair.let r $ \code \ss _cost pc code ss
 # a later one wins only by being faster
 _fast_key = \c △ (Pair.fst c) (Pair.snd (Pair.snd c))
 _nub_cands = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal (_fast_key h) (_fast_key j))) (self t)))
-fast_on = \ts \f Pair.fst (List.foldl (\a \c let (△ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))) $ \b
-    Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △)
-  (△ (fix f) (_cost 12 f (_ss_f 1))) (_nub_cands (_cands ts f)))
+# [fix f] is a candidate only when there is no other: [fix fp] among them is fix
+# of the same program after driving, costed at its true arity
+_with_est = \c △ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))
+fast_on = \ts \f f $ List.match (fix f) (\h \t Pair.fst (List.foldl (\a \c let (_with_est c) $ \b
+    Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △) (_with_est h) t))
+  (_nub_cands (_cands ts f))
 fast = fast_on []
 
 _to_string = Bool.to_source

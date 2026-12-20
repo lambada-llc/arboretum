@@ -5,7 +5,7 @@ _to_string = Nat.to_source
 size equal__smallest
 # = 229
 size equal__fastest
-# = 432
+# = 1437
 size equal
 # = 297
 
@@ -16,7 +16,7 @@ Bench.run [equal__smallest; △; △]
 #    0 |  0  0 0 0  1  0  0 |   0   1
 Bench.run [equal__fastest;  △; △]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
-#    1 |  0  0 2 1  1  0  0 |   0   4
+#    0 |  0  0 0 0  1  0  0 |   0   1
 #    0 |  0  0 0 0  1  0  0 |   0   1
 Bench.run [equal;           △; △]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
@@ -28,7 +28,7 @@ Bench.run [equal__smallest; fix; fix]
 #    0 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [equal__fastest;  fix; fix]
 # = oh |  0a  0b   1   2 3a 3b 3c | alc  red
-#    0 | 224 548 606 661 21 16 76 | 772 1380
+#    0 | 222 537 601 653 21 16 74 | 759 1365
 #    0 |  60  60 160 140 21 36 20 | 120  377
 Bench.run [equal;           fix; fix]
 # = oh |  0a  0b   1    2 3a 3b 3c |  alc  red

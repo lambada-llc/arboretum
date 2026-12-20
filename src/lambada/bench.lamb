@@ -1,61 +1,61 @@
 Lambada.compile_to_dag_bench "foo bar"
-# = Tokenize: 1136
-#   Parse:    716
-#   Lower:    741
-#   Emit:     371
+# = Tokenize: 1116
+#   Parse:    484
+#   Lower:    580
+#   Emit:     357
 Lambada.compile_to_dag_bench "Nat.add"
-# = Tokenize: 1114
-#   Parse:    323
-#   Lower:    406
-#   Emit:     107
+# = Tokenize: 1104
+#   Parse:    245
+#   Lower:    343
+#   Emit:     93
 
 Lambada.compile_to_dag_bench "42"
-# = Tokenize: 393
-#   Parse:    180
-#   Lower:    196
-#   Emit:     681
+# = Tokenize: 383
+#   Parse:    142
+#   Lower:    138
+#   Emit:     667
 Lambada.compile_to_dag_bench "'a'"
-# = Tokenize: 251
-#   Parse:    180
-#   Lower:    196
-#   Emit:     729
+# = Tokenize: 241
+#   Parse:    142
+#   Lower:    138
+#   Emit:     715
 Lambada.compile_to_dag_bench ['"'; 'h'; 'i'; '"']
-# = Tokenize: 646
-#   Parse:    187
-#   Lower:    188
-#   Emit:     2469
+# = Tokenize: 618
+#   Parse:    146
+#   Lower:    133
+#   Emit:     2455
 
 Lambada.compile_to_dag_bench "\\x x"
-# = Tokenize: 746
-#   Parse:    646
-#   Lower:    645
-#   Emit:     97
+# = Tokenize: 726
+#   Parse:    351
+#   Lower:    540
+#   Emit:     83
 Lambada.compile_to_dag_bench "(x)"
-# = Tokenize: 630
-#   Parse:    939
-#   Lower:    232
-#   Emit:     95
+# = Tokenize: 600
+#   Parse:    433
+#   Lower:    169
+#   Emit:     81
 Lambada.compile_to_dag_bench "[1, 2]"
-# = Tokenize: 1189
-#   Parse:    1389
-#   Lower:    914
-#   Emit:     2221
+# = Tokenize: 1139
+#   Parse:    727
+#   Lower:    758
+#   Emit:     2207
 Lambada.compile_to_dag_bench "{a: b}"
-# = Tokenize: 1176
-#   Parse:    1873
-#   Lower:    944
-#   Emit:     913
+# = Tokenize: 1126
+#   Parse:    1044
+#   Lower:    781
+#   Emit:     899
 
 Lambada.compile_to_dag_bench "x = y"
-# = Tokenize: 809
-#   Parse:    663
-#   Lower:    355
-#   Emit:     175
+# = Tokenize: 779
+#   Parse:    408
+#   Lower:    240
+#   Emit:     157
 Lambada.compile_to_dag_bench "f $ x"
-# = Tokenize: 797
-#   Parse:    936
-#   Lower:    625
-#   Emit:     363
+# = Tokenize: 767
+#   Parse:    512
+#   Lower:    464
+#   Emit:     349
 Lambada.compile_to_dag_bench "# note"
 # = Tokenize: 301
 #   Parse:    45
