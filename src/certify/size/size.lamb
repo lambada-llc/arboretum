@@ -113,8 +113,10 @@
 
 # Symbolic terms. Reflect's quoted encoding doubles as the term language:
 #   △ = a leaf, [△ n] = an opaque variable named n, [△ f x] = the application f x
-_var = \n △ n
-_app = \f \x △ f x
+Term = _leaf | _var n | _app f x
+# = _leaf := △
+#   _var := △ n
+#   _app := △ f x
 
 # Names are lists: splitting a variable prefixes a step to its name, so
 # [_extends v w] — "w names a part the splitting of v produced" — is exactly
@@ -124,11 +126,9 @@ _part = \i \v △ i v
 _fresh = \g [g]
 _input = _fresh Snat.zero
 
-# The abstract Snat: a multiset of atoms.
-_one = △              # a literal successor
-_sz = \v △ v          # the size of tree variable v
-_val = \v △ △ v       # the value of Snat variable v
-
+# The abstract Snat: a multiset of atoms — [_one] a literal successor, [_sz v]
+# the size of tree variable v, [_val v] the value of Snat variable v.
+#
 # A fourth atom, for the size-measure induction: [△ (△ △) r] is ⟨r⟩, "then
 # the tree r" — a state owing E ⊎ [⟨r⟩] must evaluate to the value of r under
 # sum(E) successors rather than to a bare Snat. At most one per spec, and the
@@ -136,8 +136,12 @@ _val = \v △ △ v       # the value of Snat variable v
 # being exactly an Snat. The lazy certifier further down spells its ⟨★k⟩ tail
 # the same way but reads it as continuation obligations; the two provers never
 # exchange specs, so the encoding is shared and the semantics are not.
-_res = \r △ (△ △) r
-_atom4 = \o1 \osz \oval \ores triage o1 osz (\c \v triage (oval v) (\_ ores v) (\_ \_ oval v) c)
+Atom = _one | _sz v | _val v | _res r
+# = _one := △
+#   _sz := △ v
+#   _val := △ △ v
+#   _res := △ (△ △) r
+_atom4 = Atom_match
 _res_var = _atom4 Option.none (\_ Option.none) (\_ Option.none) Option.some
 _has_res = \e List.any (\a Option.match false (\_ true) (_res_var a)) e
 
@@ -902,9 +906,13 @@ computes_size_eagerly = _certify _eagerly
 # sum(E) successors. Also at most one per spec, and never beside a ⟨★⟩:
 # RGEN refuses starred goals and CUT refuses residualed ones, so the two
 # tails never meet and each keeps its one semantics.
-_starx = \k △ (△ △) k
-_resx = \r △ (△ △ △) r
-_atomx = \o1 \osz \oval \ostar \ores triage o1 osz (\c \v triage (oval v) (\_ ostar v) (\_ \_ ores v) c)
+Atomx = _one | _sz v | _val v | _starx k | _resx r
+# = _one := △
+#   _sz := △ v
+#   _val := △ △ v
+#   _starx := △ (△ △) k
+#   _resx := △ (△ △ △) r
+_atomx = Atomx_match
 _is_star = _atomx false (\_ false) (\_ false) (\_ true) (\_ false)
 _is_res = _atomx false (\_ false) (\_ false) (\_ false) (\_ true)
 _star_name = _atomx Option.none (\_ Option.none) (\_ Option.none) (\k Option.some k) (\_ Option.none)
