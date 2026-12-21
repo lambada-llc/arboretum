@@ -1,0 +1,399 @@
+# Typing rules become programs in tree calculus: the core of Barry Jay's
+# development of that name (https://github.com/barry-jay-personal/typing-rules-as-programs,
+# release v4.0), its tree.v and typing.v, transcribed so that every program is
+# the same tree as there.
+#
+# Types are trees, typing rules are programs, and the judgement `t : T` is the
+# evaluation `infer o t = △ T` at an ontology o: a stem marks success, a leaf
+# failure.
+#
+# The paper writes Lf, Sm x and Fk x y for △, △ x and △ x y. Uppercase names
+# are reserved in LambAda, so the paper's K, I, S2, Z, … are k, i, s2, z, ….
+#
+# Most programs of the development are lambda terms compiled by its bracket
+# abstraction `star` and its pattern compiler `tcase`. Both are here, over a
+# small term language, so a definition reads as it does in Rocq.
+
+# The library's node count, kept before the development's `size` query can
+# hide it. It is the development's tree_size.
+count_nodes = size
+# The library's equality of trees, true or false, kept before the
+# development's `equal` (which answers k or ki) can hide it.
+same = equal
+
+# ## Trees (tree.v)
+
+k = △ △
+k1 = \u △ △ u
+s2 = \g \f △ (△ g) f
+i = s2 k k
+ki = k1 i
+# g 'C f
+comp = \g \f s2 (k1 g) f
+swap = \p s2 i (k1 p)
+# u '* v; applied to f it is f u v.
+pair = \u \v s2 (swap u) (k1 v)
+fst = swap k
+snd = swap ki
+is_leaf = triage k (k1 ki) (k1 (k1 ki))
+on_stem1 = \f triage △ f (k1 (k1 △))
+on_fork1 = \f △ (k1 (k1 △)) f
+wait = \m \n s2 (s2 (k1 m) (k1 n)) i
+wait2 = \m \n \x s2 (s2 (s2 (k1 m) (k1 n)) (k1 x)) i
+wait3 = \m \n \x \y s2 (s2 (s2 (s2 (k1 m) (k1 n)) (k1 x)) (k1 y)) i
+decorate = \f \u wait (k1 f) u
+label = \n s2 k (k1 n)
+tagged = \f \n comp f (label n)
+make_label = s2 (k1 (△ (△ k))) k
+tag_head = s2 (k1 △) (s2 (k1 △) k)
+tagger = \n s2 tag_head (s2 (k1 make_label) (k1 n))
+retag = tagger △
+star_fork = \f \g s2 (s2 (k1 △) f) g
+star_triage = \f0 \f1 \f2 star_fork (star_fork f0 f1) f2
+# K1 applied n times to △ (Rocq's none in tree.v).
+none_n = fix $ \self \n Nat.match △ (\p k1 (self p)) n
+
+# ## Terms, star and tcase (tree.v)
+#
+# A term is a variable, a value, or an application; App builds trees, as
+# to_tree reads it, while star turns a variable into a function's argument.
+# As trees: ref x is △ △ x, val c is △ c, and ap a b is △ (△ a) b.
+ref = \x △ △ x
+val = \c △ c
+ap = \a \b △ (△ a) b
+aps = \f \xs List.foldl ap f xs
+# Reads a term: to `on_ref` its name, `on_val` its value, `on_ap` its parts.
+term_case = \on_ref \on_val \on_ap \t triage (\t △) (\c \t on_val c)
+  (\l \x \t triage (\x on_ref x) (\a \x on_ap a x) (\_ \_ \x △) l x) t t
+t_k = val k
+t_k1 = \x ap t_k x
+t_sm = \x ap (val △) x
+t_fk = \x \y aps (val △) [x; y]
+t_s2 = \u \v ap (t_sm (t_sm u)) v
+# ''I is an application, not a value: star recognises it.
+t_i = t_s2 t_k t_k
+t_c = \g \f t_s2 (t_k1 g) f
+t_triage = \a \b \c ap (t_sm (t_fk a b)) c
+t_wait = \m \n t_s2 (t_s2 (t_k1 m) (t_k1 n)) t_i
+t_wait2 = \m \n \x t_s2 (t_s2 (t_s2 (t_k1 m) (t_k1 n)) (t_k1 x)) t_i
+t_pair = \u \v t_s2 (t_s2 t_i (t_k1 u)) (t_k1 v)
+t_label = \n t_s2 t_k (t_k1 n)
+t_tagged = \f \n t_s2 (t_k1 f) (t_label n)
+t_decorate = \f \u t_wait (t_k1 f) u
+t_on_stem1 = \f ap (t_sm (t_k1 f)) (t_k1 (t_k1 (val △)))
+t_on_fork1 = \f ap (val (△ (k1 (k1 △)))) f
+t_on_fork21 = \f t_triage (val ki) (t_k1 (val ki)) f
+
+# The value of a term: App of a leaf is a stem, of a stem a fork.
+to_tree = fix $ \self term_case (\_ △) (\c c)
+  (\t1 \t2 let (self t2) $ \c2 triage (△ c2) (\c1 △ c1 c2) (\_ \_ △) (self t1))
+
+# t is ''K1 s: hand s to yes, otherwise t to no.
+_on_t_k1 = \yes \no term_case (\x no (ref x)) (\c no (val c))
+  (\a \s Bool.match (\s no (ap a s)) yes (same a t_k) s)
+# Bracket abstraction of the variable x from m. The term comes first in the
+# recursion, so that a recursive call is never a partial application to the
+# same arguments, which eager evaluation would unfold for ever.
+_star = fix $ \self \m \x term_case
+  (\y Bool.match (t_k1 (ref y)) t_i (same x y))
+  (\c t_k1 (val c))
+  (\t1 \t2 let (self t2 x) $ \s2 _on_t_k1
+    (\t3 _on_t_k1 (\t4 t_k1 (ap t3 t4)) (\s2 Bool.match (t_s2 (t_k1 t3) s2) t3 (same s2 t_i)) s2)
+    (\s1 t_s2 s1 s2)
+    (self t1 x))
+  m
+star = \x \m _star m x
+stars = \xs \m List.foldr star m xs
+# The tree of a term abstracted over the names xs: Rocq's to_tree (\ x … m).
+abstract = \xs \m to_tree (stars xs m)
+
+# ## Programs of tree.v
+
+self_apply = s2 i i
+# \n wait m n
+wait1 = \m abstract ["w"] (t_wait (val m) (ref "w"))
+bz = wait1 self_apply
+# The fixfunction: z f x evaluates as f (z f) x, yet z f is a value.
+z = \f wait self_apply (comp f bz)
+z2 = \f t_wait (val self_apply) (t_s2 (t_k1 f) (val bz))
+conjunction = abstract ["b1"; "b2"] (aps (ref "b1") [ref "b2"; val ki])
+equal_leaf = k1 is_leaf
+equal_stem = △ (△ (k1 (s2 (s2 (k1 △) (△ ki)) (k1 (k1 (k1 ki))))))
+equal_fork = abstract ["e"; "x1"; "y1"]
+  (t_on_fork21 (t_s2 (t_s2 (ap (ref "e") (ref "x1")) (t_k1 (ap (ref "e") (ref "y1")))) (t_k1 (t_k1 (val ki)))))
+equal_body = star_triage equal_leaf equal_stem equal_fork
+# equal t u is k exactly when t and u are the same tree, and ki otherwise.
+equal = z equal_body
+# By recursion on the first tree: applied to it alone, it is the tester of
+# that tree, so it reads each tree once.
+equal__lambada = fix $ \self triage
+  is_leaf
+  (\a (\ta triage ki ta (k1 (k1 ki))) (self a))
+  (\a \b (\ta \tb triage ki (k1 ki) (\x \y ta x tb (k ki) y)) (self a) (self b))
+# The tester of p: what equal p evaluates to.
+equal1 = fix $ \self triage is_leaf
+  (\p1 triage ki (self p1) (k1 (k1 ki)))
+  (\p1 \p2 triage ki (k1 ki) (s2 (s2 (self p1) (k1 (self p2))) (k1 (k1 ki))))
+
+# Pattern matching (tree.v): a clause maps its argument to △ r on a match and
+# to △ otherwise; extend tries one clause and then a fallback.
+extend = \partial \fallback s2 (comp (triage fallback k (none_n 3)) partial) i
+extend_program = abstract ["partial"; "fallback"]
+  (t_s2 (t_c (t_triage (ref "fallback") t_k (val (none_n 3))) (ref "partial")) t_i)
+extend_w = \partial \fallback wait2 extend_program partial fallback
+extend2 = \ps \r t_s2 (t_c (t_triage r t_k (val (none_n 3))) ps) t_i
+extend_w2 = \ps \r t_wait2 (val extend_program) ps r
+# A comparison with a closed value: its tester when small, else waiting.
+closed_test = \c Bool.match (wait equal c) (equal1 c) (Nat.is_lte (count_nodes c) 16)
+
+# Pattern matching in plain LambAda, for the __lambada alternatives and the
+# printer: Match's combinators, the same trees. A result is △ x for success
+# with x, or △ for failure; `bind` is the paper's `let Sm x = e in e'`.
+bind = \r \f triage △ f (\_ \_ △) r
+case = Match.case
+m_var = Match.var
+m_any = Match.any
+m_leaf = Match.leaf
+m_stem = Match.stem
+m_fork = Match.fork
+# A closed value, compared by closed_test, as pattern matching compiles it.
+m_is = \c (\tc \acc \t tc t (△ acc) △) (closed_test c)
+m_k1 = \m m_fork m_leaf m
+m_s2 = \mg \mf m_fork (m_stem mg) mf
+m_triage = \m0 \m1 \m2 m_fork (m_fork m0 m1) m2
+m_label = \mn m_s2 (m_is k) (m_k1 mn)
+m_tagged = \mf \mn m_s2 (m_k1 mf) (m_label mn)
+m_wait = \mm \mn m_s2 (m_s2 (m_k1 mm) (m_k1 mn)) (m_is i)
+m_swap = \mp m_s2 (m_is i) (m_k1 mp)
+m_pair = \mu \mv m_s2 (m_swap mu) (m_k1 mv)
+m_comp = \mg \mf m_s2 (m_k1 mg) mf
+m_decorate = \mf \mu m_wait (m_k1 mf) mu
+m_z = \mf m_wait (m_is self_apply) (m_comp mf (m_is bz))
+# A type tagged with name n and eliminator e.
+m_type = \e \n m_tagged (m_is e) (m_is n)
+# tcase p s: the clause matching the pattern p, a term whose variables s
+# uses; k counts the arguments still to be discarded on a mismatch.
+_tcase = fix $ \self \p \k \s term_case
+  (\x star x s)
+  (\c t_s2 (t_s2 (val (closed_test c)) (t_k1 s)) (val (k1 (none_n k))))
+  (\a \p2 term_case
+    (\_ \p2 val (k1 (none_n k)))
+    (triage
+      (\p2 t_triage (val (none_n k)) (self p2 k s) (val (k1 (k1 (none_n k)))))
+      (\c \p2 t_triage (val (none_n k)) (val (k1 (none_n k)))
+        (t_s2 (t_s2 (val (closed_test c)) (t_k1 (self p2 k s))) (val (k1 (none_n (Nat.succ k))))))
+      (\_ \_ \p2 val (k1 (none_n k))))
+    (\a2 \p1 Bool.match (\p2 val (k1 (none_n k)))
+      (\p2 t_triage (val (none_n k)) (val (k1 (none_n k))) (self p1 (Nat.succ k) (self p2 k s)))
+      (same a2 (val △)))
+    a p2)
+  p
+tcase_k = \k \p \s _tcase p k s
+tcase = \p \s tcase_k 0 p (t_sm s)
+
+pair_comb = abstract ["x"; "y"; "f"] (aps (ref "f") [ref "x"; ref "y"])
+read_Z = comp (triage △ (k1 △) (k1 i)) (comp (triage △ i (k1 (k1 △)))
+  (comp (triage △ (k1 △) k)
+  (comp (triage △ (k1 △) (k1 i)) (comp (triage △ (k1 △) (k1 i))
+    (comp (triage △ i (k1 (k1 △))) (triage △ (k1 △) k))))))
+get_Z = abstract ["u"] (ap (star "f" (aps (val equal) [ref "u"; z2 (ref "f"); t_sm (ref "f"); val △])) (ap (val read_Z) (ref "u")))
+get_composition = to_tree (tcase (t_c (ref "D") (ref "R")) (t_fk (ref "D") (ref "R")))
+get_tagged = to_tree (tcase (t_tagged (ref "C") (ref "N")) (t_fk (ref "C") (ref "N")))
+get_tagged__lambada = case (m_tagged m_var m_var) (\f \n △ (△ f n)) (\_ △)
+get_tagname = to_tree (tcase (t_tagged (ref "C") (ref "N")) (ref "N"))
+# An abstract type: a wait whose last part is label[△], not i, so that
+# wait_ty e n x evaluates as e n x. Its first part is the stem of an s2, where a
+# tag's is the stem of a k1, so no abstract type is a tag.
+t_wait_ty = \e \n t_s2 (t_s2 (t_k1 e) (t_k1 n)) (t_s2 t_k (t_k1 (val △)))
+get_wait_ty = to_tree (tcase (t_wait_ty (ref "E") (ref "N")) (t_fk (ref "E") (ref "N")))
+# Tags and abstract types are the reserved shapes: △ (△ c n) at tagged c n,
+# △ (△ e n) at wait_ty e n, △ elsewhere.
+get_tagged_s = to_tree (tcase (t_tagged (ref "C") (ref "N")) (t_sm (t_fk (ref "C") (ref "N"))))
+get_reserved = extend get_tagged_s get_wait_ty
+get_tagname__lambada = case (m_tagged m_any m_var) (\n △ n) (\_ △)
+m_name_test = \mn m_comp (m_wait (m_is equal) (m_stem mn)) (m_is get_tagname)
+m_tagged_by = \mn m_k1 (m_comp (m_is △) (m_name_test mn))
+name_test = \nm comp (wait equal (△ nm)) get_tagname
+# Applied to a tagged value: k when its name is n, ki otherwise.
+tag_matches = \n comp (equal1 (△ n)) get_tagname
+get_retag_check = abstract ["D"; "R"] (aps (val equal) [ref "R"; val retag; t_sm (ref "D"); val △])
+get_retag = △ (k1 (k1 △)) get_retag_check
+get_retag_composition = comp (on_stem1 get_retag) get_composition
+get_wait = to_tree (tcase (t_wait (ref "M") (ref "N")) (t_fk (ref "M") (ref "N")))
+get_decorate_body = to_tree (tcase (t_fk (t_k1 (ref "F")) (ref "E")) (t_fk (ref "F") (ref "E")))
+get_decorate = comp (on_stem1 get_decorate_body) get_wait
+wrap = \nm \f tagged (s2 i (k1 f)) nm
+
+# Concrete: no subtree is a label, so no construction from concrete parts can
+# form a tag. Tag-free, the weaker condition: no subtree is tagged.
+label_test_r = triage ki (k1 ki) (triage (k1 k) (k1 (k1 ki)) (k1 (k1 (k1 ki))))
+label_test = triage (k1 ki)
+  (triage (k1 ki) (triage label_test_r (k1 (k1 ki)) (k1 (k1 (k1 ki)))) (k1 (k1 (k1 ki))))
+  (k1 (k1 (k1 ki)))
+is_concrete = z (abstract ["rec"] (t_triage t_k (ref "rec") (stars ["l"; "r"]
+  (aps (val label_test) [ref "l"; ref "r"; val ki; aps (ref "rec") [ref "l"; ap (ref "rec") (ref "r"); val ki]]))))
+# No subtree is a label.
+is_concrete__lambada = z $ \self case (m_label m_any) ki (triage k self (\x \y self x self (k ki) y))
+
+
+# ## The clause language (typing.v)
+#
+# The development writes its programs in a small language of clauses,
+# compiled by star and tcase. These build the same terms.
+t_let = \x \e1 \e2 ap (t_on_stem1 (star x e2)) e1
+t_if = \c \a \b aps c [a; b]
+# shape | Lf => a | Sm x => b | Fk y z => c end
+t_shape = \a \x \b \y \z \c t_triage a (star x b) (star y (star z c))
+# fun Sm x , Sm y => e
+t_fun_sm2 = \x \y \e t_triage (val (k1 △)) (star x (t_triage (val △) (star y e) (val (k1 (k1 △))))) (val (k1 (k1 (k1 △))))
+# match u with | tagged[c, n] => b | _ => a end
+t_match_tagged = \u \c \n \b \a ap (t_triage a (t_on_fork1 (star c (star n b))) (val (k1 (k1 △)))) (ap (val get_tagged) u)
+# match u with | tagged => Lf | _ => f @ a @ b end
+t_match_tagged_lf = \u \f \a \b aps (t_triage f (val (k1 (k1 (k1 △)))) (val (k1 (k1 (k1 (k1 △)))))) [ap (val get_tagged) u; a; b]
+# tag_case | tagged => b | _ => a end
+t_tag_case = \b \a t_c (t_triage a (t_k1 b) (val (k1 (k1 (k1 △))))) (val get_tagged)
+t_name_test = \n t_c (t_wait (val equal) (t_sm n)) (val get_tagname)
+t_tagged_by = \n t_k1 (t_c (val △) (t_name_test n))
+# first_match | c1 | … | otherwise => r end
+first_match = \cs \r List.foldr extend2 r cs
+
+# ## Type application and inference (typing.v)
+
+# Release v4.0's helpers. get_label t is △ n at label n and △ elsewhere; resv
+# is △ exactly at what is neither a tag nor a label.
+get_label = triage △ (k1 △)
+  (triage (k1 △)
+    (triage (k1 △)
+      (triage (triage △ (k1 △) (triage △ (k1 (k1 △)) (k1 (k1 (k1 △))))) (k1 (k1 △)) (k1 (k1 (k1 △))))
+      (k1 (k1 (k1 △))))
+    (k1 (k1 (k1 △))))
+resv = extend get_tagged get_label
+label_tst = label_test
+# k at k, ki at anything else.
+is_k = triage ki (triage k (k1 ki) (k1 (k1 ki))) (k1 (k1 ki))
+# A declaration is a pair: its guard, and its eliminator.
+guard_of = fst
+elim_of = snd
+
+# The index △^k △; names of types are indices.
+index = fix $ \self \n Nat.match △ (\p △ (self p)) n
+ignores = \e comp k e
+query_nm_v1 = index 1
+query_elim0 = s2 (k1 k) △
+query_elim_v1 = ignores query_elim0
+query_eliminator = \b wait query_elim_v1 b
+query_t = \b tagged (query_eliminator b) query_nm_v1
+t_query = \b t_tagged (t_wait (val query_elim_v1) b) (val query_nm_v1)
+query_one_level = \b triage b (query_t b) (query_t (query_t b))
+t_query_one_level = \b t_triage b (t_query b) (t_query (t_query b))
+query_handler = abstract ["F0"; "F1"; "F2"] (t_k1
+  (aps (t_wait (val i) (val equal))
+    [ap (val (tagger query_nm_v1)) (t_wait (val query_elim_v1) (ref "F0"));
+     ref "F1";
+     aps (t_wait (val i) (val equal))
+       [ap (val (tagger query_nm_v1)) (t_wait (val query_elim_v1) (ref "F1"));
+        ref "F2";
+        t_sm (t_triage (ref "F0") (ref "F1") (ref "F2"));
+        val △];
+     val △]))
+update_nm_v1 = index 2
+update_elim0 = k1 △
+update_elim = ignores update_elim0
+update_eliminator = wait update_elim △
+update_t = tagged update_eliminator update_nm_v1
+is_named_nm = index 13
+tagged_by = \n k1 (comp △ (name_test n))
+is_named_t = \n tagged (tagged_by n) is_named_nm
+is_named = \n tagged (name_test n) is_named_nm
+update_fork = \r abstract ["x"; "y"] (t_fk (ap (val r) (ref "x")) (ap (val r) (ref "y")))
+update_one_level = \r triage △ (comp △ r) (update_fork r)
+# Paths into a tree: left, right, or into a stem; path_prog ds reads along ds.
+dir_l = triage △ (k1 △) k
+dir_r = triage △ (k1 △) (k1 i)
+dir_s = triage △ i (k1 (k1 △))
+path_prog = \ds List.foldr (\d \acc comp acc d) i ds
+path_arg = [dir_l; dir_s; dir_r; dir_r]
+path_pB = [dir_r; dir_r]
+acc_arg = path_prog path_arg
+acc_pB = path_prog path_pB
+op = \c val (comp i c)
+t_op = \c \t ap (op c) t
+
+# Release v4.0's type application tp o, for an ontology o, clause by clause.
+# A clause gets rec, tp itself, to recur through.
+# △ # U = △ U
+leaf_cl = abstract ["U"] (t_sm (t_sm (ref "U")))
+# △ G # U = △ (△ G U), unless △ G U is a label
+stem_cl = abstract ["G"; "U"] (aps (op label_tst) [ref "G"; ref "U"; val △; t_sm (t_fk (ref "G") (ref "U"))])
+# s2 G H # U = V # W, where G # U = △ V and H # U = △ W
+s_cl = abstract ["rec"; "G"; "H"; "U"]
+  (ap (t_on_stem1 (star "V" (ap (t_on_stem1 (star "W" (aps (ref "rec") [ref "V"; ref "W"])))
+                               (aps (ref "rec") [ref "H"; ref "U"]))))
+      (aps (ref "rec") [ref "G"; ref "U"]))
+# triage F0 F1 F2 # U, by the shape of U; refused at a label
+tri_shape = star "U2" (ap (t_triage (t_sm (ref "F0"))
+    (star "X" (aps (ref "rec") [ref "F1"; ref "X"]))
+    (star "X" (star "Y" (ap (t_on_stem1 (star "G" (aps (ref "rec") [ref "G"; ref "Y"])))
+                            (aps (ref "rec") [ref "F2"; ref "X"])))))
+  (ref "U2"))
+tri_cl = abstract ["rec"; "F0"; "F1"; "F2"; "U"]
+  (aps (t_triage tri_shape (val (k1 (k1 △))) (val (k1 (k1 (k1 △))))) [t_op get_label (ref "U"); ref "U"])
+# △ X Y # U, by X, after refusing an X that is a tag or a label
+fk_cl = abstract ["rec"; "X"; "Y"]
+  (ap (t_triage
+        (ap (t_triage (t_k1 (t_sm (ref "Y")))
+              (star "G" (aps (op s_cl) [ref "rec"; ref "G"; ref "Y"]))
+              (star "F0" (star "F1" (aps (op tri_cl) [ref "rec"; ref "F0"; ref "F1"; ref "Y"]))))
+            (ref "X"))
+        (val (k1 (k1 △))) (val (k1 (k1 (k1 △)))))
+      (t_op resv (ref "X")))
+ord_cl = abstract ["rec"; "F"] (ap (t_triage (val leaf_cl) (val stem_cl)
+  (star "X" (star "Y" (aps (op fk_cl) [ref "rec"; ref "X"; ref "Y"])))) (ref "F"))
+# label n # U = elim_of D n tp U, where o n tp = △ D
+abs_cl = \o abstract ["rec"; "n"; "U"]
+  (ap (t_on_stem1 (star "D" (aps (op elim_of) [ref "D"; ref "n"; ref "rec"; ref "U"])))
+      (aps (op o) [ref "n"; ref "rec"]))
+tp_body = \o abstract ["rec"; "F"]
+  (aps (t_triage (t_op ord_cl (ref "rec"))
+                 (star "n" (star "F2" (aps (op (abs_cl o)) [ref "rec"; ref "n"])))
+                 (val (k1 (k1 (k1 △)))))
+       [t_op get_label (ref "F"); ref "F"])
+tp = \o z (tp_body o)
+# The clauses of release v4.0's inference, given r, inference itself.
+# tagged f n: label n, if o n tp = △ D and the guard of D admits f's type
+tag_cl = \o abstract ["f"; "n"; "r"]
+  (ap (t_on_stem1 (star "F" (ap (t_on_stem1 (star "D"
+           (aps (op is_k) [aps (op guard_of) [ref "D"; ref "F"];
+                           t_sm (t_fk (t_sm (val k)) (ap (val k) (ref "n")));
+                           val △])))
+         (aps (op o) [ref "n"; val (tp o)]))))
+      (ap (ref "r") (ref "f")))
+# △ u1 u2, not a tag: U1' # U2, where U1' is the stem of u1's type U1
+plain_cl = \o abstract ["u1"; "u2"; "r"]
+  (ap (t_on_stem1 (star "U1" (ap (t_on_stem1 (star "U2" (aps (op (tp o)) [t_sm (ref "U1"); ref "U2"])))
+                                 (ap (ref "r") (ref "u2")))))
+      (ap (ref "r") (ref "u1")))
+# Release v4.0's inference infer o: a leaf has type △ △, a stem the stem of a
+# stem of its body's type, a tag what tag_cl says, and any other fork what
+# plain_cl says.
+infer_body = \o abstract ["rec"; "t"]
+  (ap (t_triage (val (△ △))
+        (star "u" (ap (t_on_stem1 (star "U" (t_sm (t_sm (ref "U"))))) (ap (ref "rec") (ref "u"))))
+        (star "u1" (star "u2"
+          (aps (t_triage (aps (op (plain_cl o)) [ref "u1"; ref "u2"])
+                         (star "p" (ap (t_triage (val △) (val △) (op (tag_cl o))) (ref "p")))
+                         (val (k1 (k1 △))))
+               [t_op get_tagged (t_fk (ref "u1") (ref "u2")); ref "rec"]))))
+      (ref "t"))
+infer = \o z (infer_body o)
+# An expression is typed as its value would be: infer at a stem's body, and
+# tp o at a fork's two types.
+ie_body = \o abstract ["rec"; "e"]
+  (ap (t_triage (val △)
+        (star "u" (t_op (infer o) (ref "u")))
+        (star "e1" (star "e2"
+          (ap (t_on_stem1 (star "T1" (ap (t_on_stem1 (star "T2" (aps (op (tp o)) [ref "T1"; ref "T2"])))
+                                        (ap (ref "rec") (ref "e2")))))
+              (ap (ref "rec") (ref "e1"))))))
+      (ref "e"))
+infer_expression = \o z (ie_body o)
