@@ -1,0 +1,34 @@
+# Checked signatures. A signature is a list of Fix's shape types: the
+# arguments' in order, then the result's. Checking one applies the function to
+# every argument value up to a size bound and tests the result's shape, so for
+# a finite type like Fix.bool it is a proof, and otherwise a test.
+
+# A type's shape △ leaf (△ stem fork). Fix.any's is △, which allows every
+# shape; a field △ allows none, and shape gives △ itself that meaning.
+shape = \t triage (△ true (△ Fix.any (△ Fix.any Fix.any))) (\_ △ false (△ △ △)) (\l \r △ l r) (t △)
+
+has = fix $ \self \t \x triage _ _ (\leaf \rest triage _ _ (\stem \fork
+  triage leaf (\y self stem y) (\y \z triage false _ (\ty \tz Bool.and (self ty y) (self tz z)) fork) x) rest) (shape t)
+
+# The values of t at most n deep.
+members = fix $ \self \n \t Nat.match [] (\m triage _ _ (\leaf \rest triage _ _ (\stem \fork
+  List.concat (Bool.match [] [△] leaf) (List.concat (List.map △ (self m stem))
+    (triage [] _ (\ty \tz List.concat_map (\y List.map (△ y) (self m tz)) (self m ty)) fork))) rest) (shape t)) n
+
+check = \n fix $ \self \ts \f List.match _ (\t \r List.match (has t f) (\_ \_ List.all (\x self r (f x)) (members n t)) r) ts
+
+Nat.to_string (List.length (members 3 Fix.bool))
+# = 2
+_to_string = Bool.to_string
+check 3 [Fix.bool, Fix.bool] Bool.not
+# = true
+check 3 [Fix.bool, Fix.bool, Fix.bool] Bool.and
+# = true
+check 3 [Fix.bool, Fix.bool, Fix.bool] Bool.or
+# = true
+check 3 [Fix.bool, Fix.bool, Fix.bool] Bool.xor
+# = true
+check 3 [Fix.bool, Fix.bool, Fix.bool] Bool.equal
+# = true
+check 3 [Fix.bool, Fix.bool] (\x △ x)
+# = false
