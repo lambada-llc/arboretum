@@ -1,0 +1,75 @@
+# Type inference after Barry Jay, "Typing Rules Become Programs in Tree
+# Calculus" (https://github.com/barry-jay-personal/typing-rules-as-programs,
+# release v4.0): infer o t is △ T when t has type T, and △ when it is refused.
+# Types are trees. A concrete program is its own type; what is more abstract
+# comes from the ontology o, which declares types by name: o n tp is △ D for a
+# name n declared with D, a guard and an eliminator as a pair (\f f g e), and △
+# for any other.
+
+# A label names a type; a tag marks f as a value of the type named n.
+label = \n △ (△ (△ △)) (△ △ n)
+tagged = \f \n △ (△ (△ △ f)) (label n)
+# △ n at label n, △ elsewhere.
+get_label = \t triage △ (\_ △) (\_ \b triage △ (\_ △) (\_ \n
+  Bool.match △ (△ n) (equal t (label n))) b) t
+# △ (△ f n) at tagged f n, △ elsewhere.
+get_tagged = \t triage △ (\_ △) (\a \l triage △ (triage △ (\_ △) (\_ \f
+  triage △ (\n Bool.match △ (△ (△ f n)) (equal t (tagged f n))) (\_ \_ △) (get_label l))) (\_ \_ △) a) t
+# Neither a tag nor a label.
+plain = \t Bool.and (equal (get_tagged t) △) (equal (get_label t) △)
+
+# Type application: tp o F U is △ V when a program of type F, applied to a
+# value of type U, gives a value of type V. It runs F on U, opening a label F
+# with its declaration's eliminator, and refusing to take a label U apart.
+tp = \o fix $ \tp \f \u triage
+  (\f triage
+    (△ (△ u))
+    (\g Bool.match △ (△ (△ g u)) (equal (get_label (△ g u)) △))
+    (\x \y Bool.match (\_ △) (\x triage
+      (△ y)
+      (\g triage (\_ △) (\v \u triage △ (\w tp v w) (\_ \_ △) (tp y u)) (\_ \_ \_ △) (tp g u) u)
+      (\f0 \f1 Bool.match (\_ △) (\u triage
+        (△ f0)
+        (\x tp f1 x)
+        (\x \z triage △ (\g tp g z) (\_ \_ △) (tp y x))
+        u) (equal (get_label u) △) u)
+      x) (plain x) x)
+    f)
+  (\n \_ triage △ (\d d (\_ \e e) n tp u) (\_ \_ △) (o n tp))
+  (\_ \_ \_ △)
+  (get_label f) f
+
+infer = \o fix $ \infer \t triage
+  (△ △)
+  (\u triage △ (\v △ (△ v)) (\_ \_ △) (infer u))
+  (\u1 \u2 triage
+    (\u1 triage (\_ △) (\v1 \u2 triage △ (\v2 tp o (△ v1) v2) (\_ \_ △) (infer u2)) (\_ \_ \_ △) (infer u1) u2)
+    (\p \_ triage △ (\_ △) (\f \n triage △ (\v triage △ (\d
+        Bool.match △ (△ (label n)) (equal (d (\g \_ g) v) (△ △))) (\_ \_ △) (o n (tp o))) (\_ \_ △) (infer f)) p)
+    (\_ \_ \_ △)
+    (get_tagged t) u1)
+  t
+
+# Arboretum declares nothing yet, so every program's type is itself.
+ontology = \_ \_ △
+
+# A tree in △ notation, cut off with … once n nodes are written. k continues
+# the output with the budget that is left.
+show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
+  (△ '△' (k m))
+  (\a △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ')' (k m)))
+  (\a \b △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ' ' $ self m b (\m △ ')' (k m))))
+  t) n k
+
+# What infer returns: △ T for the type T, △ for a refusal.
+to_string = triage "refused" (\t show_upto 100 t (\_ "")) (\_ \_ "(not a result)")
+
+_to_string = to_string
+infer ontology id
+# = (△ (△ (△ △)) △)
+infer ontology Bool.not
+# = (△ (△ (△ △) (△ △ △)) △)
+infer ontology Nat.add
+# = (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ △))) (△ △)))) (△ (△ (△ △)) △)) (△ … …)) …)) …) …)))) …))) …)))))))) …))
+infer ontology Lambada.compile
+# = refused
