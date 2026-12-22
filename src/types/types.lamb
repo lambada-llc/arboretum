@@ -8,15 +8,23 @@
 
 # A label names a type; a tag marks f as a value of the type named n.
 label = \n △ (△ (△ △)) (△ △ n)
+# : (△ (△ (△ △ (△ (△ (△ △))))) (△ △))
 tagged = \f \n △ (△ (△ △ f)) (label n)
-# △ n at label n, △ elsewhere.
-get_label = \t triage △ (\_ △) (\_ \b triage △ (\_ △) (\_ \n
-  Bool.match △ (△ n) (equal t (label n))) b) t
+# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ △))))) (△ △ (△ (△ (△ △ (△ (△ (△ △))))) (△ △))))
+# △ n at label n, △ elsewhere. Only the parts the shapes fix are compared, so
+# this costs the same whatever n is.
+get_label = triage △ (\_ △) (\a \b Bool.match △
+  (triage △ (\_ △) (\x \n Bool.match △ (△ n) (equal x △)) b)
+  (equal a (△ (△ △))))
+# : (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) (△ △)))) (△ △ △)))) (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) (△ △)))) (△ △ △)))) △))))) (△ △)))) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ (△ (△ △ …) …) …)))) …)))))))) …))) …))
 # △ (△ f n) at tagged f n, △ elsewhere.
-get_tagged = \t triage △ (\_ △) (\a \l triage △ (triage △ (\_ △) (\_ \f
-  triage △ (\n Bool.match △ (△ (△ f n)) (equal t (tagged f n))) (\_ \_ △) (get_label l))) (\_ \_ △) a) t
+get_tagged = triage △ (\_ △) (\a \l triage △
+  (triage △ (\_ △) (\x \f Bool.match △ (triage △ (\n △ (△ f n)) (\_ \_ △) (get_label l)) (equal x △)))
+  (\_ \_ △) a)
+# : (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ △)))) (△ (△ (△ △ (△ (△ △ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) …)) …)))))) …)))) …)))) …))))) …))
 # Neither a tag nor a label.
 plain = \t Bool.and (equal (get_tagged t) △) (equal (get_label t) △)
+# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))) △))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △)))) (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)))))) (△ △ …))) …))))) …)) …))) …)
 
 # Type application: tp o F U is △ V when a program of type F, applied to a
 # value of type U, gives a value of type V. It runs F on U, opening a label F
@@ -38,6 +46,7 @@ tp = \o fix $ \tp \f \u triage
   (\n \_ triage △ (\d d (\_ \e e) n tp u) (\_ \_ △) (o n tp))
   (\_ \_ \_ △)
   (get_label f) f
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ …)) …))))) …))
 
 infer = \o fix $ \infer \t triage
   (△ △)
@@ -49,9 +58,11 @@ infer = \o fix $ \infer \t triage
     (\_ \_ \_ △)
     (get_tagged t) u1)
   t
+# : untyped: more than 10000 nodes
 
 # Arboretum declares nothing yet, so every program's type is itself.
 ontology = \_ \_ △
+# : (△ △ (△ △ △))
 
 # A tree in △ notation, cut off with … once n nodes are written. k continues
 # the output with the budget that is left.
@@ -60,11 +71,29 @@ show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
   (\a △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ')' (k m)))
   (\a \b △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ' ' $ self m b (\m △ ')' (k m))))
   t) n k
+# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …)))))))))))))))) …) …)))) …)))))) …)))) …)))
 
 # What infer returns: △ T for the type T, △ for a refusal.
 to_string = triage "refused" (\t show_upto 100 t (\_ "")) (\_ \_ "(not a result)")
+# : (△ (△ (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) …)))))) …))))) …) …)
+
+# △ m when t has at most n nodes, m being what is left of n; △ otherwise.
+# It stops counting at n, so it costs at most n steps of the walk.
+within = fix $ \self \n \t Nat.match (\_ △) (\m \t triage
+  (△ m)
+  (\a self m a)
+  (\a \b triage △ (\m self m b) (\_ \_ △) (self m a))
+  t) n t
+# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △))))))) (△ (△ (△ (△ (△ △)) …)) …)) …) …)) …))))))) …)))))) …))) …)))
+
+# A definition's type, as the build writes it below the definition. Inference
+# walks a tree node by node, shared parts once per use, so a tree of more than
+# 10,000 nodes is left untyped rather than left to take minutes.
+of = \t triage (\_ "untyped: more than 10000 nodes") (\_ \t to_string (infer ontology t)) (\_ \_ \_ △) (within 10000 t) t
+# : untyped: more than 10000 nodes
 
 _to_string = to_string
+# : (△ (△ (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) …)))))) …))))) …) …)
 infer ontology id
 # = (△ (△ (△ △)) △)
 infer ontology Bool.not

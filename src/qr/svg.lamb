@@ -3,17 +3,23 @@
 # Built on the Xml/Svg primitives so attribute/element encoding lives in one place.
 
 _quiet = 4
+# : (△ △ (△ △ (△ (△ △) △)))
 _scale = 4
+# : (△ △ (△ △ (△ (△ △) △)))
 _q = 34
+# : (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △))))))
 
 _prolog = List.concat "<?xml version=" $ List.concat [_q; '1'; '.'; '0'; _q] "?>"
+# : (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △)))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △)))))) (△ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ … …))))))
 
 _offset = \i Nat.to_string (Nat.add (Nat.mul _quiet _scale) (Nat.mul i _scale))
+# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ …))) …))) …)) …))) …)
 
 _cell = \x \y Xml.element "rect"
   [△ "x" (_offset x); △ "y" (_offset y);
    △ "width" (Nat.to_string _scale); △ "height" (Nat.to_string _scale);
    △ "fill" "black"] []
+# : untyped: more than 10000 nodes
 
 # Render a QR grid to SVG string. Size is taken from the grid.
 to_svg = \grid
@@ -26,8 +32,10 @@ to_svg = \grid
        △ "shape-rendering" "crispEdges"]
   $ △ (Svg.background "white")
       (List.concat_list $ Qr.grid_mapi (\x \y \val Bool.match "" (_cell x y) (equal val 1)) grid)
+# : untyped: more than 10000 nodes
 
 _to_string = id
+# : (△ (△ (△ △)) △)
 file "hi.svg" "image/svg+xml" $ to_svg $ Qr.create "Hi"
 # = hi.svg image/svg+xml 12595 bytes sha256:ae6a5a6872623a539dd0cbd115c699a35cc13f3ad18e13c9010c17d6a2b45e04
 file "url.svg" "image/svg+xml" $ to_svg $ Qr.create "https://treecalcul.us/"

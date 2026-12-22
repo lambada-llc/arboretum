@@ -12,6 +12,7 @@
 shrink_best = \t Codec.smaller
   (Codec.shrink Codec.Sharing.codec t)
   (Codec.shrink Codec.Term.codec t)
+# : untyped: more than 10000 nodes
 
 # Which one wins says something about the tree. Sharing wins wherever a tree is
 # merely repetitive, and by a wide margin on a large one. The term codec wins
@@ -19,6 +20,7 @@ shrink_best = \t Codec.smaller
 # close to it — and the selfie is the one such program here; its own tests keep
 # that figure, since depending on it from this module would be a cycle.
 _to_string = \l List.join " → " $ List.map Nat.to_string l
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ …)) …)) …))))) …))))) …)))))) …)))) …))))) …))) …)
 [size Lambada.parse_expr; size (shrink_best Lambada.parse_expr)]
 # = 334035 → 8687
 # Below what either encoding costs to carry, the tree comes back as it was.
@@ -26,5 +28,6 @@ _to_string = \l List.join " → " $ List.map Nat.to_string l
 # = 8 → 8
 
 _to_string = Bool.to_source
+# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
 equal (shrink_best List.map Nat.succ [1; 2]) [2; 3]
 # = true

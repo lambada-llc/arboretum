@@ -6,13 +6,16 @@
 # `gauss state` is the draw paired with the state after it, as genrand_uint32.
 
 _pow2_32 = Nat.pow2 32
+# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))))))))))))))))))))))))))))
 gauss = \state
   Pair.match (\sum \next
     Pair.create (Rat.sub (Rat.create (Int.from_nat sum) _pow2_32) (Rat.from_nat 6)) next
   ) (Fn.pow 12 (Pair.match $ \sum \st
        Pair.match (\u32 \next Pair.create (Nat.add sum u32) next) (Random.genrand_uint32 st))
      (Pair.create 0 state))
+# : untyped: more than 10000 nodes
 
 _to_string = Rat.to_string
+# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ (△ (△ △ (△ … …))) …)) …)))))) …))) …))) …))
 Pair.fst $ gauss (Random.seed 42)
 # = -2885525245/2147483648

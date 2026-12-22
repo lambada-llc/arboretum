@@ -13,32 +13,49 @@
 # else preserves what it was handed, and `reduce` normalizes on demand.
 
 _gcd = fix $ \self \a \b Bool.match (\b self b (Nat.mod a b)) (\b a) (Nat.is_zero b) b
+# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ △)) △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △)))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) …))) …)) …))) …))))) …)))
 
 create = Pair.create
+# : △
 numer = Pair.fst
+# : (△ (△ △ △) (△ △))
 denom = Pair.snd
+# : (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 from_int = \i Pair.create i 1
+# : (△ (△ △) (△ △ (△ (△ △) △)))
 from_nat = \n from_int (Int.from_nat n)
+# : (△ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △))))) (△ △))
 zero = from_nat 0
+# : (△ (△ △ △) (△ (△ △) △))
 one = from_nat 1
+# : (△ (△ △ (△ (△ △) △)) (△ (△ △) △))
 
 _reduce = \r Pair.match (\num \den (\g Pair.create (Int.create (Int.is_negative num) (Nat.div (Int.abs num) g)) (Nat.div den g)) (_gcd (Int.abs num) den)) r
+# : untyped: more than 10000 nodes
 reduce = _reduce
+# : untyped: more than 10000 nodes
 
 add = Pair.match $ \p \q Pair.match $ \r \s
   _reduce $ Pair.create (Int.add (Int.mul p (Int.from_nat s)) (Int.mul r (Int.from_nat q))) (Nat.mul q s)
+# : untyped: more than 10000 nodes
 negate = Pair.match $ \p \q Pair.create (Int.negate p) q
+# : (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ (△ △) (△ △ △)) △)))))
 sub = \a \b add a (negate b)
+# : untyped: more than 10000 nodes
 mul = Pair.match $ \p \q Pair.match $ \r \s
   _reduce $ Pair.create (Int.mul p r) (Nat.mul q s)
+# : untyped: more than 10000 nodes
 inv = Pair.match $ \p \q Pair.create (Int.create (Int.is_negative p) q) (Int.abs p)
+# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ △ △)) (△ (△ △ △) (△ △)))))) (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))))
 div = \a \b mul a (inv b)
+# : untyped: more than 10000 nodes
 
 _digits = fix $ \self \prec \rem \den
   Nat.match "" (\prec10
     Pair.match (\d \r △ (Nat.add_const '0' d) (self prec10 r den))
     $ Nat.divmod (Nat.mul_const 10 rem) den
   ) prec
+# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ … …)))))))) …))))) …)))
 
 # Fixed point: exactly `prec` digits after the point, truncated, not rounded.
 to_decimal = \prec Pair.match $ \num \den
@@ -46,10 +63,13 @@ to_decimal = \prec Pair.match $ \num \den
     let (List.concat (Nat.to_string q) $ △ '.' $ _digits prec r den) $ \body
     Bool.match body (List.concat "-" body) (Int.is_negative num)
   ) $ Nat.divmod (Int.abs num) den
+# : untyped: more than 10000 nodes
 
 to_string = Pair.match $ \num \den List.concat (Int.to_string num) $ △ '/' $ Nat.to_string den
+# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ (△ (△ △ (△ … …))) …)) …)))))) …))) …))) …))
 
 _to_string = to_string
+# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ (△ (△ △ (△ … …))) …)) …)))))) …))) …))) …))
 create (Int.from_nat 1) 3
 # = 1/3
 reduce $ create (Int.from_nat 2) 4
@@ -70,6 +90,7 @@ negate $ div (from_nat 1) (from_nat 4)
 # = -1/4
 
 _to_string = String.to_source
+# : (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))) (△ △ (△ (△ …) …))))) …))) …)
 to_decimal 5 (from_nat 0)
 # = "0.00000"
 to_decimal 5 (from_nat 1)

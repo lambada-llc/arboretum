@@ -1,5 +1,6 @@
 # The eager size programs, smallest first. Node counts:
 _to_string = Nat.to_source
+# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ …)) …)))) …))) …)) …)
 size Snat.size__smallest
 # = 78
 size Snat.size__90
@@ -37,6 +38,7 @@ size Snat.size__fastest
 #  * `size` is the balance it is meant to be: 100 nodes below __fastest and
 #    within half a percent of its cost. Nothing below it is worth the slowdown.
 _to_string = id
+# : (△ (△ (△ △)) △)
 Bench.run [Snat.size__smallest;   △]
 # = oh | 0a 0b  1  2 3a 3b 3c | alc red
 #    0 | 12 19 20 25  2  2  2 |  31  51
@@ -81,5 +83,6 @@ Bench.run [Snat.size__fastest;    Snat.size__125]
 #   40 | 569 1267 1590 1713 40 46 39 | 1836 3428
 
 _to_string = Bench.violations_to_string
+# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △)) △)))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))) …))))) …))))) …)
 Bench.check_variants Snat.size { "smallest": Snat.size__smallest, "fastest": Snat.size__fastest } [[△]; [fix]; [Snat.size__125]]
 # = ok

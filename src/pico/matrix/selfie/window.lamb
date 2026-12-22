@@ -7,41 +7,55 @@ _split = \fs \x \acc \a \tl \tr Pair.match (\lr \k Pair.match (\al \ar
     △ (△ _ (\k (\child child Pair.fst tl al (child Pair.snd tr ar acc)) (\st \t \a List.cons (Pair.create (st fs x) (Pair.create k (Pair.create st (Pair.create t a)))))))
       _ k)
   lr) a
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)))
 _arrive = \fs \x \st \ta \acc Pair.match (\t \a
     △ (△ acc (\t List.cons (Pair.create x (Pair.create 0 (Pair.create st (Pair.create t a)))) acc)) (_split fs x acc a) t)
   ta
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) …)))))))))))) …)))
 nl = \fs fix $ \r Pair.match (\it \rest
   (\acc Pair.match (\x Pair.match (\n (\move
       △ (△ (Pair.match (\st \ta _arrive fs x st ta acc)) move) (\_ move) n)
     (\m \sa List.cons (Pair.create (Pair.fst sa fs x) (Pair.create m sa)) acc))) it)
   (r rest))
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) …)))) …))) …)))
 # A leaf red, a stem green, a fork blue, an edge grey, lighter in even rows.
 _flip = \q q Pico.Matrix.Selfie.p2 const
+# : (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ (△ (△ (△ △)) △))))) (△ △ (△ △)))
 _grey = \v [v; v; v]
+# : (△ (△ △) (△ (△ △) (△ (△ △) (△ △ △))))
 _colour = \q Pair.match $ \_ Pair.match $ \r Pair.match $ \_ Pair.match $ \t \_
   △ (△ ((\c △ (△ c (\_ List.cons 0 c)) (\_ \_ List.cons 0 (List.cons 0 c)) t) [255]) (\_ (\g q (g 112) (g 56)) _grey)) (\_ \_ []) r
+# : (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △))))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ …)))) …))))))))
 # [_set p l c]: l with item p set to c, unchanged if p is negative.
 _set = fix $ \r △ (△ (\l \c Pair.match (\_ List.cons c) l) (\p \l \c Pair.match (\h \tl List.cons h (r p tl c)) l)) (\_ \_ const)
+# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ △))) △)))))) (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ …))))) …))))) …))) …)))
 _blank = \b1 \n25 \church church (church b1 Snat.succ _ n25) (List.cons []) _ []
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)) …)))))) …)))
 # [_rows uo n row q]: n rows of colours, from row down and the window's left.
 _rows = \nl \b1 \n25 \foldr \inc \dec \church \uo (\from \blank \next fix $ \r \n \lv \q
   △ (△ [] (\n
       List.cons (from (foldr (\it \d _set (Pair.fst it) d (_colour q it)) blank lv))
         (r n (next lv) (_flip q))))
     _ n) (church (Pair.snd uo) Pair.snd Pair.snd) (_blank b1 n25 church) (nl (Pair.create dec inc))
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))))))))) …))))))) …))) …)
 # The items that can reach the window in 49 rows: those from two tiles left of
 # its tile to three right, with columns counted from its tile.
 _near_tile = \b2 \b1 \inc \dec \church \tile \acc \h
   △ (△ (\k k 0) (△ (△ (\k k b1) (△ (△ (\k k b2) (△ (△ (\k k (church b1 Snat.succ _ b2)) (\_ \_ acc)) _)) _)) _))
     (\_l △ (△ (\k k (church b1 dec dec 0)) _) (\_l △ (△ (\k k (church b2 dec dec 0)) _) (\_ \_ \_ acc)))
     (church tile dec inc h)
+# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) …))) …)))))) …)))))) …))))) …)
 _near = \foldr \inc \church \nt \lv \tile foldr (\it \acc Pair.match (\x \e Pair.match (\h \o
     nt tile acc h (\b List.cons (Pair.create (church o inc inc b) e) acc))
   x) it) [] (Pair.fst lv)
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ △ △) (△ △)))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …)) …)))))))))))) …)))
 # [_find l t]: the item of l that frame t falls in, and how far into it.
 _find = \bsub fix $ \f \l \t Pair.match (\h \rest Pair.match (\n \x △ (△ (Pair.create x) (\d \_ f rest d)) _ (bsub false t n) t) h) l
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ … …)) …)))
 _place = Pair.match $ \kpl \t Pair.match (\k \pl Pair.create (Pair.snd pl) (k t (Pair.fst pl))) kpl
+# : (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ △ △) (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …)))))) …)))))))) …))
 _pixel = \iter \rows \y (\at at (at rows y)) (\l \n Pair.fst (iter l n Pair.snd))
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) …)))))))) …))) …)
 # [window gs n t y x]: the colour at row y, column x of the window on frame t.
 window = \nl \iter \b1 \n25 \foldr \inc \dec \church (\bsub (\find \pixel \rows \next \near \bmod \gs \n \t
   Pair.match (\lv Pair.match (\col \skip Pair.match (\tile \uo
@@ -52,3 +66,4 @@ window = \nl \iter \b1 \n25 \foldr \inc \dec \church (\bsub (\find \pixel \rows 
   (_find bsub) (_pixel iter) (_rows nl b1 n25 foldr inc dec church) (nl (Pair.create dec inc))
   (_near foldr inc church (_near_tile (Pico.Matrix.Selfie.b2 b1 church) b1 inc dec church)) (Pico.Matrix.Selfie.bmod bsub foldr))
   (Pico.Matrix.Selfie.bsub inc dec church)
+# : untyped: more than 10000 nodes

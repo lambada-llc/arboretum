@@ -21,11 +21,15 @@
 # application that decodes is put under a λ that does use it.
 
 create = Pair.create
+# : △
 encode = Pair.fst
+# : (△ (△ △ △) (△ △))
 decode = Pair.snd
+# : (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 
 # Whichever of the two is the smaller tree, a's being kept on a tie.
 smaller = \a \b Bool.match a b (Nat.is_lt (size b) (size a))
+# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ …))) …))) …))))) …))) …))
 
 # [defer d p]: a tree that acts as whatever the decode [d] makes of p, decoding
 # it only once applied — given u it works out `d p` and applies that to u. It
@@ -33,16 +37,20 @@ smaller = \a \b Bool.match a b (Nat.is_lt (size b) (size a))
 # tree it returns, instead of a projection out of a pair that the tree would
 # then carry and run.
 defer = \d \p \u (\q d q u) p
+# : (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))
 # [shrink c t]: a tree that acts as t, never larger — t itself when the
 # encoding does not pay for itself, which for a small tree it will not, the
 # decoder being most of what it costs.
 shrink = \c \t smaller t (defer (decode c) (encode c t))
+# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ … …)) …))))) …))) …)))))) …)
 
 # The identity codec keeps the laws honest without an encoding in the way: what
 # a codec and a deferral have to do is the same whether or not anything shrinks.
 _id = create id id
+# : (△ (△ (△ (△ △)) △) (△ (△ (△ △)) △))
 
 _to_string = Bool.to_source
+# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
 equal (decode _id (encode _id Bool.not)) Bool.not
 # = true
 # Deferred, it is the function again at its argument, both ways round.

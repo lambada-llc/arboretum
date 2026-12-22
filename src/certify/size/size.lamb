@@ -813,6 +813,7 @@ _certify = \nf \p _prove nf _depth Snat.one [] [_sz _input] $ _app (Reflect.quot
 # every reduction order. False means "not certifiable here" as before, and now
 # covers running out of budget too, which is what makes this one total.
 computes_size_eagerly = _certify _eagerly
+# : untyped: more than 10000 nodes
 
 # ── The lazy certifier ────────────────────────────────────────────────────────
 # Everything below is [computes_size]: the prover above, extended until the
@@ -1556,16 +1557,19 @@ render = \pf let (_number_names (_names_in pf)) $ \env
   (Pair.match $ \w \sub
     △ (List.concat ind (List.concat "REL " (_render_name env w)))
       (_render_rel env ind2 sub))) "" pf
+# : untyped: more than 10000 nodes
 
 # certify_size p — the proof that p returns its argument's node count, as an
 # Snat, for every tree, under normal-order evaluation; or none.
 certify_size = \p
   Option.bind (\pf Bool.match (\_ Option.none) (\_ Option.some pf) (_validate pf) △)
     (_provex (_app (Reflect.quote p) (_var _input)) _depthx [Snat.one] true [] [_sz _input])
+# : untyped: more than 10000 nodes
 
 # computes_size p — true only if p returns the node count of its argument, as
 # an Snat, for every tree. False means "not certifiable here", not "not size".
 computes_size = \p Option.match false (\_ true) (certify_size p)
+# : untyped: more than 10000 nodes
 
 
 

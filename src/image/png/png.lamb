@@ -7,7 +7,9 @@
 
 # Little-endian bit-list -> bytes. _byte keeps the low 8 bits of a nat.
 _byte  = List.take 8
+# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ …))))))))))))
 _u32be = \n [_byte (Nat.shr 24 n); _byte (Nat.shr 16 n); _byte (Nat.shr 8 n); _byte n]
+# : (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))))))))))) …))) …)
 
 # CRC-32, PNG polynomial 0xEDB88320 (reflected). A 256-entry table collapses the
 # per-bit inner loop into one lookup + xor per byte. crc_table builds the table
@@ -16,23 +18,33 @@ _u32be = \n [_byte (Nat.shr 24 n); _byte (Nat.shr 16 n); _byte (Nat.shr 8 n); _b
 # only when a caller applies it (crc_table Map.empty), amortised across images.
 # encode takes the built table, so no library symbol forces it at build time.
 _lowbit    = List.match false (\hd \_ hd)
+# : (△ (△ △ △) (△ △))
 _crc_bit   = \c Bool.match (Nat.shr 1 c) (Nat.xor (Nat.shr 1 c) 3988292384) (_lowbit c)
+# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ (△ (△ △ (△ (△ (△ △)) …))) …)))) …)) …)
 crc_table  = \seed List.foldl (\m \n Map.set n (Fn.pow 8 _crc_bit n) m) seed (List.range 256)
+# : untyped: more than 10000 nodes
 _crc_step  = \tbl \c \b Nat.xor (Nat.shr 8 c) (Option.get_or 0 (Map.get (Nat.bit_and (Nat.xor c b) 255) tbl))
+# : (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ … …)) …))) …)))))) …)))) …)))))))) …))) …)))))) …)
 _crc       = \tbl \bytes Nat.xor 4294967295 (List.foldl (_crc_step tbl) 4294967295 bytes)
+# : untyped: more than 10000 nodes
 
 # PNG chunk: length + type + data + CRC-32 over (type ++ data).
 _chunk = \tbl \type \data List.concat_list
   [_u32be (List.length data); type; data; _u32be (_crc tbl (List.concat type data))]
+# : untyped: more than 10000 nodes
 
 # IHDR body: width, height, bit depth 8, colour type 2 (RGB), no interlace.
 _ihdr = \w \h List.concat_list [_u32be w; _u32be h; [8; 2; 0; 0; 0]]
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ …)) …)) …))))) …))))) …)))))) …)))) …)))))))) …)
 
 # Raster: each scanline is filter byte 0 (None) followed by its RGB triples.
 _row     = \w \f \y △ 0 (List.concat_map (\x f x y) (List.range w))
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ …) …))))))) …))) …)) …)))))) …)))))) …))) …))
 _raster  = \w \h \f List.concat_list (List.map (_row w f) (List.range h))
+# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ …) …))))) …))))) …)))))) …)))) …))))))))))) …)
 
 _sig = [137; 80; 78; 71; 13; 10; 26; 10]
+# : (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △)))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △)))) (△ (△ △ (△ (△ △) (△ △ …))) …))))))
 
 # encode tbl w h f -> PNG byte list.  tbl = crc_table Map.empty (build once, reuse
 # across images).  f : x -> y -> [r; g; b], each component 0..255.
@@ -41,10 +53,12 @@ encode = \tbl \w \h \f List.concat_list
    _chunk tbl "IHDR" (_ihdr w h);
    _chunk tbl "IDAT" (Zlib.compress (_raster w h f));
    _chunk tbl "IEND" []]
+# : untyped: more than 10000 nodes
 
 # Tests: 32x32 pictures, each a function of (x, y), each building the table
 # inline (crc_table Map.empty).
 _img = \tbl \name \w \h \f △ (△ name "image/png") (encode tbl w h f)
+# : untyped: more than 10000 nodes
 
 # 32x32 gradient: red climbs with x, green with y, blue held at 128.
 _img (crc_table Map.empty) "gradient.png" 32 32 (\x \y [Nat.mul 8 x; Nat.mul 8 y; 128])

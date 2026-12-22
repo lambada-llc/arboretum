@@ -16,8 +16,10 @@ lambada = \name Option.get_or △ $ Map.to_func
   ; "statements": Lambada.statements
   ; "prelude": Lambada.prelude
   } name
+# : untyped: more than 10000 nodes
 
 _to_string = Bool.to_source
+# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
 equal (lambada "compile" "\\a \\b a" 1 2) 1
 # = true
 equal (lambada "prelude") Lambada.prelude
