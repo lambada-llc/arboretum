@@ -20,15 +20,18 @@ _packets = Pico.table 6 (\age Pico.table 5 (\r
   let (Nat.mul 10 r) $ \r10
   let (Nat.mul 7 age) $ \front10
   let (Nat.diff r10 front10) $ \off10
-  let (Nat.add (Nat.mul 7 (Nat.mul off10 off10)) (Nat.mul 294 age)) $ \y4200      # y7·600
-  Bool.match (\_ 8) (\y4200
-      let (Pico.Matrix.rdiv y4200 600) $ \y7
-      let (Pico.lookup 6 _sine (Pico.Matrix.rdiv (Nat.mul off10 163) 100)) $ \s   # 1 + sin(off·1.6): 1.6 rad = 16.3 64ths
-      let (Bool.match (Nat.sub 131072 s) s (Nat.is_lte front10 r10)) $ \s
-      let (Nat.div (Nat.mul 260 (Pico.lookup 6 _decay y7)) (Nat.add 100 (Nat.div (Nat.mul 12 r10) 10))) $ \amp
-      let (Nat.shr 29 (Nat.mul amp (Nat.diff s 65536))) $ \m      # ·8/2^32
-      Nat.min 16 (Bool.match (Pico.Matrix.monus 8 m) (Nat.add 8 m) (Nat.is_lte 65536 s)))
-    (Nat.is_lt y4200 37800) y4200))
+  # off10 ≥ 74 has y4200 ≥ 7·74² > 37800: flat, without working out the rest
+  Bool.match (\_ 8) (\off10
+    let (Nat.add (Nat.mul 7 (Nat.mul off10 off10)) (Nat.mul 294 age)) $ \y4200      # y7·600
+    Bool.match (\_ 8) (\y4200
+        let (Pico.Matrix.rdiv y4200 600) $ \y7
+        let (Pico.lookup 6 _sine (Pico.Matrix.rdiv (Nat.mul off10 163) 100)) $ \s   # 1 + sin(off·1.6): 1.6 rad = 16.3 64ths
+        let (Bool.match (Nat.sub 131072 s) s (Nat.is_lte front10 r10)) $ \s
+        let (Nat.div (Nat.mul 260 (Pico.lookup 6 _decay y7)) (Nat.add 100 (Nat.div (Nat.mul 12 r10) 10))) $ \amp
+        let (Nat.shr 29 (Nat.mul amp (Nat.diff s 65536))) $ \m      # ·8/2^32
+        Nat.min 16 (Bool.match (Pico.Matrix.monus 8 m) (Nat.add 8 m) (Nat.is_lte 65536 s)))
+      (Nat.is_lt y4200 37800) y4200)
+    (Nat.is_lt off10 74) off10))
 # by how far the two packets' sum stands above flat, in eighths
 _shades = [[0; 0; 0]; [0; 70; 210]; [0; 170; 255]; [60; 230; 255]; [170; 255; 255]]
 _colors = Pico.table 5 (\a Pico.table 5 (\b List.nth_or [0; 0; 0] (Nat.min 4 (Pico.Matrix.monus (Nat.min 16 (Pico.Matrix.monus (Nat.add a b) 8)) 8)) _shades))
