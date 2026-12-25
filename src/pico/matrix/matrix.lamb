@@ -15,19 +15,19 @@
 
 # ── The strip ────────────────────────────────────────────────────────────────
 side = 25
-# : (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))
+# : 3056 (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))
 _clock = 18
-# : (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))
+# : 2C36 (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))
 _data = 19
-# : (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))
+# : 3056 (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))
 _led = 25
-# : (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))
+# : 3056 (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))
 
 # The pins as SIO outputs: FUNCSEL 5, pads at their reset value but no longer
 # isolated (ISO) — 4 mA, pull-down, Schmitt — and output enabled. The control
 # registers are addressed from the clock pin's, the lowest.
 _pins = [_clock; _data; _led]
-# : (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) △))))) (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))) △)))
+# : 89B6 (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △))))) (△ (△ … …) …))
 _gpio_out = List.concat_list
   [ Pico.arm_ldr_to Pico.R0 "=gpio_ctrl"; Pico.arm_movs Pico.R1 5
   ; List.concat_map (\p Pico.arm_str_offset Pico.R1 Pico.R0 (Nat.mul 8 (Nat.sub p _clock))) _pins
@@ -54,14 +54,14 @@ _gamma_thresholds = (fix $ \self List.match (\_ \_ []) (\_ \rest \t \d △ t (se
 # : untyped: more than 10000 nodes
 _gamma_reach = \x fix $ \self \k \ts List.match (\k △ k ts) (\t \rest \k
     Bool.match (\k △ k ts) (\k self (Nat.succ k) rest) (Nat.is_lte t x) k) ts k
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ … …)) …)))
+# : 6895 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _gamma_walk = fix $ \self \k \ts List.match [] (\v \rest
     Pair.match (\k \ts △ k (self k ts rest)) (_gamma_reach (Nat.mul 4 (Nat.pow v 5)) k ts))
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …))) …))))) …)))) …)))
+# : 044C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _gamma = _gamma_walk 0 _gamma_thresholds (List.range 256)
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ … …))))))))))))))))))))))))))))))))))
+# : 4262 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _corrected = List.map (\c List.nth_or 0 c _gamma)
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ … …)) …)) …))) …)))) …)))) …))))))) …)))) …)))
+# : 21C6 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 List.join " " $ List.map (compose (List.join ",") (List.map Nat.to_string)) $ List.map _corrected [[255; 154; 60]; [10; 95; 25]; [64; 32; 0]; [255; 255; 255]; [0; 0; 0]]
 # = 255,72,7 0,22,1 8,1,0 255,255,255 0,0,0
 
@@ -150,7 +150,7 @@ _render = List.concat_list
 # latches the chain. Each delay iteration takes at least two cycles, so at
 # 150 MHz a half bit is at least 0.5 µs and the latch at least 870 µs.
 _delay = \rd \n List.concat_list [Pico.arm_movs rd n; Pico.arm_subs rd 1; Pico.arm_bne_up 2]
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ …)) …)) …))))) …))))) …)))))) …)))) …)))))))) …)
+# : EE4A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 _send = List.concat_list
   [ Pico.label "send"
   ; Pico.arm_push [Pico.LR]
@@ -296,13 +296,13 @@ _button = \count List.concat_list
 
 # ── The firmware ─────────────────────────────────────────────────────────────
 _const = \l \items List.concat (Pico.label l) items
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))) …)))))) …))) …)
+# : AFCF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 _hex_word = compose Pico.word Nat.from_hex
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …))))))) …))) …))))) …))) …)) …)))) …))) …)
+# : EB47 (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ … …))) …))) …))) …)
 # The pictures shown and to be shown, one word per LED in chain order, at the
 # top of SRAM; below them the heap.
 _heap_end = Nat.sub (Nat.from_hex "20082000") (Nat.mul 8 (Nat.mul side side))
-# : (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))))))))))))))))))))))))))
+# : F8BF (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ … …)))))))
 _pool = \shows
   let (List.length (Pair.fst (Asm.image 8 16 shows))) $ \n
   List.concat_list
@@ -419,13 +419,13 @@ _machine = \shows let (List.length shows) $ \count Asm.assemble Pico.machine_bas
 # then to t, y and x: [show_staged] takes such a program, the others one that
 # needs no stage.
 show_staged = \step \fps \program △ (△ false step) (△ fps program)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ △))))) (△ △ △))
+# : 3715 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 show_slewing = \step \fps \program show_staged step fps (\_ program)
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ △))))) (△ … …))))
+# : E3D3 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 show = show_slewing 8
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))))))) △))) (△ △ (△ △)))
+# : B15C (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 show_settled = \fps \program △ (△ true 8) (△ fps (\_ program))
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △))))))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))
+# : 7800 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △) (△ △ (△ △ …))))))))) …)
 
 # [tc_firmware shows]: one machine with all of [shows] in its image. The loader
 # copies it to SRAM, last word first, and runs it there; it takes the show the
@@ -452,9 +452,9 @@ tc_firmware = \shows
 # one frame closer to the image of f t, f the show's program, or as many as it
 # takes to reach it, if the show settles.
 _coords = List.range side
-# : (△ △ (△ (△ (△ △) △) (△ (△ △ (△ (△ △) △)) (△ (△ (△ △) (△ (△ △) △)) (△ (△ △ (△ △ (△ (△ △) △))) (△ (△ (△ △) (△ △ (△ (△ △) △))) (△ (△ △ (△ (△ △) (△ (△ △) △))) (△ (△ (△ △) (△ (△ △) (△ (△ △) △))) (△ (△ △ (△ △ (△ △ (△ (△ △) △)))) (△ (△ (△ △) (△ △ (△ △ (△ (△ △) △)))) (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))) (△ (△ (△ …) …) …))))))))))))
+# : 2971 (△ △ (△ (△ (△ △) △) (△ (△ △ (△ (△ △) △)) (△ (△ … …) …))))
 _image = \f \t let (f t) $ \ft List.map (\y let (ft y) $ \fty List.map (\x let (fty x) $ \c List.map (\i Asm.byte (List.nth_or 0 i c)) [0; 1; 2]) _coords) _coords
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ …)) …)) …))))))))))) …))) …)) …))))) …)
+# : 39F9 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 # A pixel a step closer, as _slew has it. The recursions get self as an
 # argument: evaluation is eager, so anything a branch could compute without
 # it would be computed whichever branch is taken.
@@ -486,7 +486,7 @@ _frames = \settle \step \f fix $ \self \shown \n \t Nat.match (\_ [])
   (\_ \t _chase settle step (_image f t) (\shown \n self shown n (Nat.succ t)) shown n) n t
 # : untyped: more than 10000 nodes
 _black = List.repeat side $ List.repeat side [0; 0; 0]
-# : (△ (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ …) …))))))))))))) …)
+# : CDF1 (△ (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ …))) …)) …)
 _frame_text = \frame List.concat_map (\row
   List.concat_list ["  "; List.join " " (List.map (compose (List.concat_map Nat.byte_to_hex) _corrected) row); "\n"]) frame
 # : untyped: more than 10000 nodes
@@ -501,7 +501,7 @@ frames = \show \n Pair.match (\how \paced Pair.match (\settle \step _frames_text
 # LEDs. An LED is a circle whose fill steps through the colours it changes to,
 # at the frames it changes at.
 _pv_hex = \c List.concat_list ["#"; List.concat_map Nat.byte_to_hex c]
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …))))) …)))))) …)))) …))))) …)
+# : 81F4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 _pv_key = \n \k let (Nat.to_string (Nat.div (Nat.mul k 10000) n)) $ \d       # k/n, to 4 places
   Bool.match (List.concat_list ["0."; List.concat_list (List.repeat (Nat.sub 4 (List.length d)) "0"); d]) "0" (Nat.is_zero k)
 # : untyped: more than 10000 nodes
@@ -509,7 +509,7 @@ _pv_key = \n \k let (Nat.to_string (Nat.div (Nat.mul k 10000) n)) $ \d       # k
 _pv_changes = \keys \cs List.reverse $ List.foldl (\l \kc
     triage [kc] _ (\last \_ Bool.match (△ kc l) l (equal (Pair.snd last) (Pair.snd kc))) l)
   [] (List.zip_with △ keys cs)
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ △ (△ (△ (△ △ (△ (△ △)))) (△ △))))))) (△ (△ (△ △ (△ … …))))))))) …))))))) …)
+# : CB43 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ …)) …))))))) …)
 _pv_led = \keys \dur \yx \cs
   let (List.map (Pair.match (\k \c △ k (_pv_hex c))) (_pv_changes keys cs)) $ \changes
   Pair.match (\y \x Xml.element "circle" [△ "cx" x; △ "cy" y; △ "r" "4"; △ "fill" (Pair.snd (List.head_or △ changes))]
@@ -521,7 +521,7 @@ _pv_led = \keys \dur \yx \cs
 # : untyped: more than 10000 nodes
 # An LED's centre, as written: cx or cy.
 _pv_at = List.map (\v Nat.to_string (Nat.add 5 (Nat.mul 10 v))) _coords
-# : (△ (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △)))))) △) (△ (△ (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △)))))) △)) (△ (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △)))))) △)) (△ (△ (△ (△ △) (△ … …)) …) …))))
+# : FA97 (△ (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))) …) …)
 # The n key times and the centres are written once, and an LED's colours are
 # compared as bytes and written out only where they change: per LED per frame,
 # that work was most of what an SVG took.

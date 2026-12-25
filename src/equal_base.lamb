@@ -2,7 +2,7 @@ equal_step = \self triage
     (triage true (\_ false) (\_ \_ false))
     (\ax triage false (self ax) (\_ \_ false))
     (\ax \ay triage false (\_ false) (\bx \by Bool.and (self ax bx) (self ay by)))
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ △ △)))))) (△ (△ (△ △ (△ (△ (△ △ △)) (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ △))))))))))) (△ (△ (△ (△ (△ △ …)) …)) …)))
+# : 816C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ (△ (△ △) …) …))))) …)) …)
 # A short-circuiting fork case (compare the right subtrees only when the left
 # ones matched, via Bool.match-deferred branches) was measured and loses: the
 # extra [self ay by] threading through the branch closures makes the matching
@@ -10,7 +10,7 @@ equal_step = \self triage
 # mismatch saving pays back. For a short-circuiting comparison against a value
 # in hand, build a recognizer with [equal_const] instead. Don't retry.
 equal__common = fix equal_step
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ △ △)))))) (△ (△ (△ △ (△ (△ (△ △ △)) (△ △)))))))) (△ (△ (△ … …)) …)))) …)))
+# : 9C05 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # The tree Fix.small equal_step builds, written out because Fix itself uses
 # equal; equal.lamb tests that it still is.
 equal = △ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ (△ (△ △ (△ (△ (△ △) (△ △
@@ -23,7 +23,7 @@ equal = △ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△
     △)))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ △))
     △))) △))))))))) (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △))))))))))) (△ △ (△ (△ (△
     △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)))))))
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △)))) (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)))))) (△ △ (△ △ (△ △ (△ △ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ △))))))))))) …))))
+# : FFB9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ … …)))
 # A variant of `equal` tuned for parallel reduction.
 # `equal__common`'s fork case is `Bool.and (self ax bx) (self ay by)`: `and`
 # forces its left operand to a value before it even looks at the right, so the
@@ -43,7 +43,7 @@ equal__parallel = fix $ \self triage
     (\ax \ay \b triage false (\_ false)
         (\_ \_ △ (△ (\bb Bool.and (self ax (Pair.fst bb)))) (\bb self ay (Pair.snd bb)) b)
         b)
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ △ △)))))) (△ (△ (△ △ (△ (△ (△ △ △)) (△ △)))))))) (△ (△ (△ … …)) …)))) …)))
+# : 01AF (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # A variant of `equal` tuned for a compile-time-constant first argument.
 # `equal_const c` reduces to a minimal recognizer for c: a nested triage that
 # walks its argument along c's shape and returns false at the first divergence.
@@ -57,10 +57,10 @@ equal_const = fix $ \self \c triage
     (\cs \x triage false (self cs) (\_ \_ false) x)
     (\cl \cr \x triage false (\_ false) (\xl \xr Bool.match (\_ false) (self cr) (self cl xl) xr) x)
     c
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ △ △)))))) (△ (△ (△ △ (△ (△ (△ △ △)) (△ △)))))))) (△ (△ (△ … …)) …)))) …)))
+# : 3AD3 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _to_string = Bool.to_source
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal △ △
 # = true
 equal (△ △) (△ △)

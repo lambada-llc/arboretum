@@ -5,21 +5,21 @@
 # ones the spec carries.
 
 _get = \k \j j Json.Null (\_ Json.Null) (\_ Json.Null) (\_ Json.Null) (List.lookup_or Json.Null k) (\_ Json.Null)
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ △)))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ …))) …))))) …)) …)) …))))) …))) …))
+# : DD63 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _str = \j j "" (\_ "") id (\_ "") (\_ "") (\_ "")
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ (△ △ △)))) (△ △ (△ (△ (△ △)) △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))
+# : A754 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _items = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ (△ (△ △)) △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))
+# : A809 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _entries = \j j [] (\_ []) (\_ []) (\_ []) id (\_ [])
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ (△ (△ △)) △)))) (△ △ (△ △ △)))
+# : EBC2 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _flag = \default \j j default id (\_ default) (\_ default) (\_ default) (\_ default)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ …)))) …)) …))) …))) …)
+# : 5D34 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _present = \j j false (\_ true) (\_ true) (\_ true) (\_ true) (\_ true)
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ (△ △ (△ △))))) (△ △ (△ △ (△ △))))) (△ △ (△ △ (△ △))))) (△ △ (△ △ (△ △))))) (△ △ (△ △ (△ △))))
+# : 5234 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _if = \c \text Bool.match "" text c
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) (△ △)))) (△ △ △)))))) (△ △))
+# : C469 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ … …)) …))) …))))) …)
 _lines = List.join "\n"
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …))))) …)))))) …)))) …))))) …)
+# : 4FE9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 
 # A signature and, when there is one, its description after a dash.
 _line = \prefix \f let (_str (_get "description" f)) $ \d
@@ -41,10 +41,10 @@ _type = fix $ \self \s (List.lookup_or (\_ "any") (_str (_get "type" s)) [
 _default = fix $ \self \s (List.lookup_or (\_ Json.Null) (_str (_get "type" s)) [
     △ "string" (\_ Json.String ""); △ "number" (\_ Json.from_nat 0); △ "integer" (\_ Json.from_nat 0); △ "boolean" (\_ Json.Bool false);
     △ "array" (\_ Json.Array []); △ "object" (\s Json.Object (List.map (Pair.match $ \k \v △ k (self v)) (_entries (_get "properties" s))))]) s
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ △)))))) (△ (△ (△ △)) △)) △)))))) (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …)))) …))))) …))) …))) …))) …)))
+# : 1622 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _preamble = "You are an AI assistant that responds using openui-lang, a declarative UI language. Your ENTIRE response must be valid openui-lang code — no markdown, no explanations, just openui-lang."
-# : (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ …) …))))))
+# : 6B01 (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ …)))))) …)
 
 _syntax = \root \expressions \bindings _lines $ List.concat_list [
   ["## Syntax Rules"; "";
@@ -142,10 +142,10 @@ _mutation = _lines [
 # : untyped: more than 10000 nodes
 
 _action_header = "## Action — Button Behavior"
-# : (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) …))))) …))))))
+# : 45E4 (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) …)))))) …)
 # The built-in steps the prompt lists: Run needs tool calls, Set and Reset bindings.
 _step_names = \tools \bindings List.filter (\n List.lookup_or true n [△ "Run" tools; △ "Set" bindings; △ "Reset" bindings]) (List.map Pair.fst _steps)
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △))) (△ … …)))))) …)
+# : 9C7B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _action = \tools \bindings \custom _lines $ List.concat_list [[
   _action_header; "";
   "An action wires a button click to operations. Pass one @-prefixed step bare, e.g. Button(\"Ask\", @ToAssistant(\"Tell me more\")). Put several steps in Action([...]), e.g. Button(\"Read\", Action([@OpenUrl(\"https://example.com\"), @ToAssistant(\"Summarize this page\")])). Steps execute in order.";
@@ -332,7 +332,7 @@ _tools = \tools let (List.filter (\t equal (_str t) "") tools) $ \specs
 # : untyped: more than 10000 nodes
 
 _dedup = List.foldr (\x \rest △ x (List.filter (\y Bool.not (equal x y)) rest)) []
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …)))))) …))) …)) …))) …))))))) …)))) …)))
+# : D7AB (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _signatures = \spec \tools \bindings \actions
   let (_entries (_get "components" spec)) $ \components
   let (List.map (\c _str (_get "signature" (Pair.snd c))) components) $ \sigs
@@ -391,9 +391,9 @@ prompt = \spec
 
 # Tests
 _to_string = id
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 _spec = Option.get_or Json.Null $ Json.from_string "{\"components\": {\"Card\": {\"signature\": \"Card(title: string)\"}}, \"functions\": {\"Twice\": {\"signature\": \"Twice(n: number) → number\", \"description\": \"Doubles\"}}}"
-# : (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) …))))) …)))) …) …))))))))
+# : 9EA2 (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ …) …))))))
 prompt _spec
 # = You are an AI assistant that responds using openui-lang, a declarative UI language. Your ENTIRE response must be valid openui-lang code — no markdown, no explanations, just openui-lang.
 #   

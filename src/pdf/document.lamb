@@ -11,10 +11,10 @@
 _object = \n \o List.concat_list [Nat.to_string n; " 0 obj\n"; Pdf.write o; "\nendobj\n"]
 # : untyped: more than 10000 nodes
 _entry = \at List.concat (String.pad_left 10 '0' $ Nat.to_string at) " 00000 n \n"
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ (△ △) (△ … …))))) …)))))) …))) …)) …)
+# : A8F9 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …))) …)) …)
 # Where each chunk starts when the first starts at [at], then where the last ends.
 _starts = fix $ \self \at List.match [at] $ \chunk \rest △ at $ self (Nat.add at $ List.length chunk) rest
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))) (△ (△ △) (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ … …)) …))) …))) …)) …))))) …)))
+# : 12F7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # The file of [objects], numbered from 1 in order; object 1 is the catalog.
 # [document_with] adds entries to the trailer.
@@ -39,7 +39,7 @@ document = document_with []
 # unless the file is encrypted (Pdf.unlock).
 Doc \= Doc bytes offsets trailer crypt
 trailer = \doc doc $ \_ \_ \t \_ t
-# : (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ (△ △ (△ △)))))
+# : A439 (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ (△ △ (△ △)))))
 
 # Where [pattern] occurs in [l] first. The list comes first so that the
 # recursive call waits for it: reduction is eager, and [self (Nat.succ i)]
@@ -48,7 +48,7 @@ _index = \pattern fix $ \self \l \i Bool.match
   (\l List.match Option.none (\_ \t self t $ Nat.succ i) l)
   (\_ Option.some i)
   (List.is_prefix pattern l) l
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ …)) …))))) …))
+# : 4E1B (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 # The table's offset follows the last "startxref".
 _startxref = \bytes
   let (List.reverse "startxref") $ \key
@@ -77,7 +77,7 @@ read = \bytes Option.bind (\at Option.map (Pair.match $ \offsets \trailer Doc by
 # "n 0 obj", the object, and if it is a stream's dictionary, the stream's bytes:
 # /Length of them, after the end of the line that says "stream".
 _eol = Parser.seq_snd (Parser.either (Parser.exact 13) (Parser.return 13)) (Parser.exact 10)
-# : (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) (△ △)))) (△ △ △))))))) △))) (△ (△ △ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ … …))) …)))))))) …)
+# : FB9E (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ △ △) (△ (△ …) …)))))) …)
 _data = \resolve \o \input
   let (Option.get_or 0 $ Option.map Int.to_nat $ Option.bind (compose Pdf.as_number resolve) $ Pdf.get "Length" o) $ \n
   Parser.seq_fst
@@ -132,7 +132,7 @@ _hello = [
             △ "Contents" (Pdf.Ref 5)];
   Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Helvetica")];
   Pdf.Stream [] "BT /F1 24 Tf 30 40 Td (Hello, tree calculus!) Tj ET"]
-# : (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ …) …) …)))) …) …)))))))))))) …)
+# : 2884 (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …)))))))) …)
 
 # The file, which any PDF viewer opens:
 file "hello.pdf" "application/pdf" $ document _hello
@@ -140,7 +140,7 @@ file "hello.pdf" "application/pdf" $ document _hello
 
 # and its text, every byte of it:
 _to_string = id
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 document _hello
 # = %PDF-1.4
 #   1 0 obj
@@ -197,12 +197,12 @@ _contents = \d
   Option.bind (follow d "Contents") page
 # : untyped: more than 10000 nodes
 _to_string = Option.to_source id
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …))) …)) …)
+# : D90A (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 Option.bind Pdf.as_data $ Option.bind _contents _doc
 # = (some BT /F1 24 Tf 30 40 Td (Hello, tree calculus!) Tj ET)
 
 # Every object read back and written again makes the same file, byte for byte.
 _to_string = Bool.to_source
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal (Option.some $ document _hello) $ Option.map (\d document $ List.map (\n Option.get_or Pdf.Null $ load d n) [1; 2; 3; 4; 5]) _doc
 # = true

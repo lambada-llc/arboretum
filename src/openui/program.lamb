@@ -11,27 +11,27 @@ _parsed = \src List.map (Pair.match $ \lhs \ts Pair.match (\name \is_state △ n
 # expression, as later text replaces earlier.
 upsert = \acc \s let (Pair.fst s) $ \n Bool.match (List.concat acc [s])
   (List.map (\t Bool.match t s (equal (Pair.fst t) n)) acc) (List.any (\t equal (Pair.fst t) n) acc)
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ △ △) (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △)))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ … …)) …)))))) …))) …)))) …))
+# : 9887 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 _program = \src List.foldl upsert [] (_parsed src)
 # : untyped: more than 10000 nodes
 
 _name = Pair.fst
-# : (△ (△ △ △) (△ △))
+# : 41CE (△ (△ △ △) (△ △))
 _is_state = \s Pair.fst (Pair.snd s)
-# : (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))
+# : AD04 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ …)))
 _ast = \s Pair.snd (Pair.snd s)
-# : (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))
+# : 62DF (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 _is_query = \a List.any (equal (Openui.call_name a)) Openui.reserved
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) …))) …))) …))))) …))) …)))) …)) …))) …)) …)
+# : 92A9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _is_value = \s Bool.not (Bool.or (_is_state s) (_is_query (_ast s)))
-# : (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) △))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ △ (△ △ (△ △)))) △))) (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ … …)) …))))))) …))) …)) …))) …)) …))) …)))
+# : BDC1 (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) △))) (△ (△ (△ (△ …) …)) …))
 _nub = List.foldl (\acc \x Bool.match (List.concat acc [x]) acc (List.any (equal x) acc)) []
-# : (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …)) …))) …)))))) …))))) …))
+# : E2C4 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))
 
 # What remains of a state default once only built-in functions may run.
 _static = fix $ \self \v v Openui.VNull Openui.VBool Openui.VNum Openui.VStr (\xs Openui.VArr (List.map self xs))
   (\es Openui.VObj (List.map (Pair.match $ \k \x △ k (self x)) es)) Openui.VComp Openui.VSteps Openui.VBind (\_ Openui.VNull)
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ …))) …)))))))))))) …))) …)))
+# : BB17 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # State defaults in order, each seeing those above it, then null for every
 # $name read but not declared.
@@ -51,7 +51,7 @@ entry = \stmts \lib Option.alt (Option.map (\_ △ "root" false) (List.lookup "r
   (List.foldr (\s \rest Bool.match rest (Option.some (△ (_name s) true))
       (Bool.and (Bool.not (_is_state s)) (Bool.and (Openui.is_component_call (_ast s)) (equal (Openui.call_name (_ast s)) (Openui.root lib)))))
     Option.none stmts)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) △))) (△ △ △)))))) (△ △)))) (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ △)) (△ △ (△ (△ (△ △ …) …) …)))) …))) …)))) …)
+# : 01E3 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # The log without what a statement reported a second time.
 _flatten = fix $ \self List.match (\seen △ [] seen) (\e \rest \seen
@@ -61,14 +61,14 @@ _flatten = fix $ \self List.match (\seen △ [] seen) (\e \rest \seen
       (\l Pair.match (\es \seen Pair.match (\es2 \seen △ (List.concat es es2) seen) (self rest seen)) (self l (△ key seen)))
       (\_ self rest seen)
       (List.any (equal key) seen) l))
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △) △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))))))))) (△ (△ (△ … …)))))))) …)))) …)))
+# : A93D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _errors = List.concat_map (\e e (\_ []) (\_ []) (\c \s \comp \path [△ c (△ s (△ comp path))]) (\_ \_ []))
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …))))) …))) …)))))) …)))) …)))
+# : DCC9 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _names = \pick List.concat_map (\e e (pick true) (pick false) (\_ \_ \_ \_ []) (\_ \_ []))
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ …)))) …))))) …))) …)))) …)) …))) …)
+# : 7B16 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 _opt = \s Bool.match (Json.String s) Json.Null (List.is_empty s)
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ … …)))))) …)) …)
+# : 80A2 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 
 # The entry evaluated (section 2.2), as △ root log, reporting `no-root` when
 # it is not a component.
@@ -123,12 +123,12 @@ run = \lib \fns \text Pair.match (\src \incomplete Json.Object (_summary lib fns
 # reach removed, state declarations aside. The summary lists the statements.
 _is_null = \a a (\_ false) (\_ false) (\_ false) true (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ false) (\_ \_ false)
   (\_ \_ \_ false) (\_ \_ false) (\_ \_ \_ false) (\_ \_ false) (\_ \_ false) (\_ \_ false)
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ (△ △ △)))))) (△ … …))) …)) …)) …)) …)
+# : F5DB (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …)) …)) …)) …)
 _reach = \stmts fix $ \self \todo \seen List.match seen (\n \rest Bool.match
     (\rest self (List.concat (Option.match [] (\t Openui.references (Pair.snd t)) (List.lookup n stmts)) rest) (△ n seen))
     (\rest self rest seen)
     (List.any (equal n) seen) rest) todo
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ … …)) …)))
+# : 1602 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _merge = \program \patch
   let (List.foldl (\acc \s Bool.match (upsert acc s) (List.filter (\t Bool.not (equal (_name t) (_name s))) acc) (_is_null (_ast s)))
     (_program (Openui.preprocess program)) (_parsed (Openui.preprocess patch))) $ \merged
@@ -159,7 +159,7 @@ _shown = \lib \fns \st Pair.match (\text \rest Pair.match (\done \stmts
       (Openui.auto_close (List.drop (List.length done) (Openui.preprocess text)))) rest) st
 # : untyped: more than 10000 nodes
 _start = △ "" (△ "" [])
-# : (△ △ (△ △ △))
+# : 0E63 (△ △ (△ △ △))
 stream = \lib \fns \chunks _shown lib fns (List.foldl _push _start chunks)
 # : untyped: more than 10000 nodes
 streams = \lib \fns \chunks List.map (_shown lib fns) (List.drop 1 (List.reverse (List.foldl (\sts \c △ (_push (Pair.fst sts) c) sts) [_start] chunks)))
@@ -173,7 +173,7 @@ _library = Openui.from_json $ Option.get_or Json.Null $ Json.from_string "{\"roo
   \"schema\": {\"$defs\": {
     \"Stack\": {\"properties\": {\"children\": {\"type\": \"array\", \"items\": {\"$ref\": \"#/$defs/Text\"}}}, \"required\": [\"children\"]},
     \"Text\": {\"properties\": {\"text\": {\"type\": \"string\"}, \"variant\": {\"enum\": [\"body\", \"heading\"]}}, \"required\": [\"text\"]}}}}"
-# : (△ (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) …))))))) …))))) …)
+# : 5A92 (△ (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ … …)))))) …) …)
 run _library [] "root = Stack([t, Text(\"b\", \"loud\"), Text(), \"c\", gone])\nt = Text(\"a\")\nx = Text(\"unused\")"
 # = {"root":{"type":"Stack","props":{"children":[{"type":"Text","props":{"text":"a"}},{"type":"Text","props":{"text":"b"}}]}},"errors":[{"code":"type-mismatch","statementId":"root","component":"Text","path":"/variant"},{"code":"missing-required","statementId":"root","component":"Text","path":"/text"},{"code":"type-mismatch","statementId":"root","component":"Stack","path":"/children/2"}],"unresolved":["gone"],"orphans":["x"],"incomplete":false,"state":{}}
 run _library [] "Here it is:\n```openui\n$big = true\npage = Stack([$big ? Text(\"A\", \"heading\") : Text(\"a\")])\n```"

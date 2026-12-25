@@ -20,10 +20,10 @@
 # -> 45377 nodes) for ~11% more self-reductions (2.97M -> 3.31M) — bookkeeping
 # no table records, so every measured output is identical.
 _base = [0; 0; 0; 0; 0; 0; 0; 0]
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ △))))))))
+# : 3989 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _add = fix $ \self \a \b
     List.match b (\ha \ta List.match a (\hb \tb △ (Nat.add ha hb) (self ta tb)) b) a
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △)))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))))) …))) …)))
+# : 107F (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _extract = \cost_data Pair.let cost_data $ \cost \_l
     let (cost _base) $ \totals
@@ -35,17 +35,17 @@ _extract = \cost_data Pair.let cost_data $ \cost \_l
 
 # The annotation of a rule that fires once and recurses into nothing.
 _rule = \delta △ (_add delta) 1
-# : (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △)))))))))) (△ (△ (△ … …)) …))))) …))) …))))) …)
+# : E029 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ △ △) (△ … …)))) …))) …)
 # An allocation is charged nothing, so overhead counts reductions alone: a
 # discarded node is one any evaluator may skip building, since building it
 # always terminates — as peeking evaluators do for the △ x that id = S K △
 # hands K to drop.
 _alloc = \delta △ (_add delta) 0
-# : (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △)))))))))) (△ (△ (△ … …)) …))))) …))) …))))) …)
+# : D4D8 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ △ △) (△ … …)))) …))) …)
 # Is this result a K — △ △ y, which drops the argument it is about to be
 # handed, along with everything that went into computing it?
 _is_k = triage false (\_ false) (\x \_ triage true (\_ false) (\_ \_ false) x)
-# : (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ △))) (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △)))))
+# : 6BA3 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ △))) (△ (△ (△ △) …) …)))
 
 # One application, measured: its result paired with the table row for it.
 _run_one = Reflect.evaluator (\result \cost_data △ result (_extract cost_data))
@@ -78,19 +78,19 @@ _collect = fix $ \self \current List.match
 # : untyped: more than 10000 nodes
 
 _header = ["oh"; "|"; "0a"; "0b"; "1"; "2"; "3a"; "3b"; "3c"; "|"; "alc"; "red"]
-# : (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △)) (△ (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △))))))) △) (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …)) …)))
+# : 512F (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …)
 
 _widths = List.foldr
     (\row \acc List.zip_with (\a \s Nat.max a (List.length s)) acc row)
     (List.repeat (List.length _header) 0)
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ △)))))))))))) △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ …) …))))))) …)))))) …)))) …)))
+# : C718 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _format_table = \rows
     let (△ _header rows) $ \all_rows
     let (_widths all_rows) $ \widths
     List.join "\n"
       (List.map (\row List.join " " (List.zip_with (\w String.pad_left w ' ') widths row)) all_rows)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △)) (△ (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △))))))) △) (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ … …)))))) …) …)))))) …)
+# : 93E3 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 
 run = List.match "" $ \hd \tl
     let (_collect hd tl) $ \rows
@@ -98,9 +98,9 @@ run = List.match "" $ \hd \tl
 # : untyped: more than 10000 nodes
 
 _exercise_all_rules = \tt △ (△ (△ (△ (△ tt △)))) △ (△ (△ △ △)) △
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))))) (△ △ △))) (△ △ (△ (△ △ △))))) (△ △ △))
+# : A89E (△ (△ (△ (△ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) …))) …)) …)) …)
 _exercise_all_rules_n = fix $ \self Nat.match (△ △) (\pred _exercise_all_rules $ self pred)
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △) △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △))))))) (△ (△ (△ (△ (△ △)) △)) …)) …) …)) …))))))) …)))))) …))) …)))
+# : C672 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 run [_exercise_all_rules; △ △]
 # = oh | 0a 0b 1  2 3a 3b 3c | alc red
 #    0 | 10  8 9 13  1  1  1 |  18  25
@@ -118,7 +118,7 @@ run [_exercise_all_rules_n; 100]
 #   100 | 1993 2866 3676 4074 205 200 591 | 4859 8746
 
 _claims = ["smallest"; "fastest"]
-# : (△ (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …)
+# : 3BD8 (△ (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ … …)))))) …) …)
 
 # [what: <claimant> <a> > <other> <b>] for each entry of [measured], a list of
 # (name, measure), that the one named [claimant] exceeds. Nothing if absent.
@@ -134,7 +134,7 @@ _exceeds = \what \claimant \measured
 _apply_all = \f List.foldl
   (\acc \arg Pair.let acc $ \r \c Pair.let (Reflect.eval_with_cost r arg) $ \r \d △ r (Nat.add c d))
   (△ f 0)
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ … …)))))) …))) …)))))) …))))) …)
+# : 7F2D (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 
 # The violations on one input, given each variant's (result, steps) on it.
 _check_input = \i \runs
@@ -149,7 +149,7 @@ _check_input = \i \runs
 
 # [a] is no worse than [b] in every measure and better in one.
 _dominates = \a \b Bool.and (List.all id (List.zip_with Nat.is_lte a b)) (Bool.not (equal a b))
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))) △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △) △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ … …) …) …))) …)))))) …)))) …)))))))) …)))) …)
+# : F0FC (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 # Holds a function's variants to their names, against its plain definition:
 # [variants] is a record that may give any of "smallest" and "fastest". The
@@ -185,10 +185,10 @@ check_variants = \plain \variants \inputs
 # : untyped: more than 10000 nodes
 
 violations_to_string = \violations List.match "ok" (\_ \_ List.join "\n" violations) violations
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △)) △)))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))) …))))) …))))) …)
+# : B3B9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ … …))) …) …)))) …)) …)
 
 _to_string = violations_to_string
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △)) △)))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))) …))))) …))))) …)
+# : B3B9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ … …))) …) …)))) …)) …)
 check_variants Nat.sub { "smallest": Nat.sub__smallest, "fastest": Nat.sub__fastest } [[5; 3]; [255; 127]]
 # = ok
 check_variants Nat.succ { "fastest": Nat.succ__smallest } [[0]; [255]]

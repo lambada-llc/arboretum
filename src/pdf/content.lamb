@@ -6,7 +6,7 @@
 # stops at the first one.
 
 _operator = Pdf.token $ Parser.nonempty_take_while Pdf.is_regular
-# : (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ (△ △ (△ (△ △ △) △))) (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ … …)) …)) …))) …))) …))))) …))) …)))) …)))))) …))))) …)
+# : F906 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))))) …)
 operations = \bytes Option.get_or [] $ Parser.value
   (Parser.many $ Parser.map Pair.swap $ Parser.seq_pair (Parser.many Pdf.object) _operator)
   bytes
@@ -31,9 +31,9 @@ contents = \doc \page List.join "\n" $ List.filter_map (Pdf.decode doc) $ Pdf.en
 #   T* Tm      move to another line, and so do Td and TD unless they only
 #              move along it
 _string = \o Option.get_or [] $ Pdf.as_str o
-# : (△ (△ (△ △ (△ (△ △ (△ (△ (△ △)) △)) △))) (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ △))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ △)))) (△ △ (△ △ (△ △ △)))))
+# : 22CD (△ (△ (△ △ (△ (△ △ (△ (△ (△ △)) △)) △))) (△ (△ (△ … …)) …))
 _kern = \o Option.match [] (\i Bool.match "" " " $ Bool.and (Int.is_negative i) (Nat.is_lte 200 $ Int.abs i)) $ Pdf.as_number o
-# : (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))) △))) △))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))) △))) (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) △))) (△ (△ (△ (△ (△ △ △) △) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …) …) …))) …)) …) …)) …))) …)))) …))) …)
+# : 9CA7 (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ …)) …))) …)) …))) …)
 _zero = \o List.all (\c List.any (equal c) "+-.0") $ Pdf.write o
 # : untyped: more than 10000 nodes
 _move = \args Bool.match "\n" "" $ List.all _zero $ List.drop 1 args
@@ -55,10 +55,10 @@ text = \doc \page List.join "\n" $ List.filter List.is_not_empty $ List.split_on
 # ── Tests ────────────────────────────────────────────────────────────────────
 # Two pages in Helvetica, the second one's content deflated.
 _font = Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" $ Pdf.Ref 5]]
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ … …)))) …) …))))))))))))
+# : 987F (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ …) …))))))))
 _page = \contents Pdf.Dict [△ "Type" (Pdf.Name "Page"); △ "Parent" (Pdf.Ref 2);
   △ "MediaBox" (Pdf.Array $ List.map Pdf.num [0; 0; 300; 150]); △ "Resources" _font; △ "Contents" contents]
-# : (△ (△ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △))))))))))))) (△ (△ (△ △ (△ (△ (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ …)))))) …) …)))) …))
+# : A378 (△ (△ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) …)))) …)
 _two = Pdf.document [
   Pdf.Dict [△ "Type" (Pdf.Name "Catalog"); △ "Pages" (Pdf.Ref 2)];
   Pdf.Dict [△ "Type" (Pdf.Name "Pages"); △ "Kids" (Pdf.Array [Pdf.Ref 3; Pdf.Ref 4]); △ "Count" (Pdf.num 2)];
@@ -75,13 +75,13 @@ file "pages.pdf" "application/pdf" _two
 _doc = Option.get_or (Pdf.Doc [] [] Pdf.Null $ \_ id) $ Pdf.read _two
 # : untyped: more than 10000 nodes
 _to_string = Nat.to_string
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ …)) …)))) …))) …)) …)
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 List.length $ Pdf.pages _doc
 # = 2
 
 # What the first page draws, operation by operation:
 _to_string = id
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 unparse $ operations $ contents _doc $ List.head_or Pdf.Null $ Pdf.pages _doc
 # = BT
 #   /F1 24 Tf

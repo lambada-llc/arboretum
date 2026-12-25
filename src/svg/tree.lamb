@@ -13,16 +13,16 @@
 # the text around it.
 
 _i = Int.from_nat
-# : (△ △)
+# : 0203 (△ △)
 _minus = \a \b Int.add a (Int.negate b)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) (△ △)))) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) (△ △))))) (△ △ (△ (△ …) …))))))) …)
+# : 78C4 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # A fork's outline: its children's, each shifted by the distance d from the
 # fork to the child, with the fork's own level on top. The top level reaches
 # (first child level - 2·hx) / 2, which lets a steep edge count.
 _top = \hx List.match _ $ \hd \tl
   △ (_i $ Nat.div2 (Int.to_nat $ _minus hd $ _i $ Nat.double hx)) (△ hd tl)
-# : (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))))))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …))))) …))))))) …))))))) …))
+# : E364 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 _combine = \hx \near \far \d _top hx
   $ List.map (Pair.match $ \a \b triage (\b _minus b (_i d)) _ (\ahd \atl \_b Int.add (△ ahd atl) (_i d)) a b)
   $ List.zip near far
@@ -63,7 +63,7 @@ tree = \hx \sy \r \x
 # : untyped: more than 10000 nodes
 
 _to_string = id
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 tree 4 10 2 △
 # = <svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6" fill="currentColor" stroke="currentColor"><circle cx="3" cy="3" r="2"/></svg>
 tree 4 10 2 (△ △)

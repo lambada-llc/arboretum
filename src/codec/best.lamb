@@ -20,7 +20,7 @@ shrink_best = \t Codec.smaller
 # close to it — and the selfie is the one such program here; its own tests keep
 # that figure, since depending on it from this module would be a cycle.
 _to_string = \l List.join " → " $ List.map Nat.to_string l
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ …)) …)) …))))) …))))) …)))))) …)))) …))))) …))) …)
+# : 514A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 [size Lambada.parse_expr; size (shrink_best Lambada.parse_expr)]
 # = 334035 → 8687
 # Below what either encoding costs to carry, the tree comes back as it was.
@@ -28,6 +28,6 @@ _to_string = \l List.join " → " $ List.map Nat.to_string l
 # = 8 → 8
 
 _to_string = Bool.to_source
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal (shrink_best List.map Nat.succ [1; 2]) [2; 3]
 # = true

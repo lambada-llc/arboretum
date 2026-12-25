@@ -10,11 +10,11 @@
 # 128 bits, and /EncryptMetadata false.
 
 _padding = List.map Nat.from_hex $ List.chunk 2 "28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a"
-# : (△ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) △)))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ …) …))))))) …)))))
+# : 55AF (△ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))) …)
 _padded = \password List.take 32 $ List.concat password _padding
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ …)))) …)) …))))))))))))) …)
+# : 30A1 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 _le = \k \n List.map (\i Nat.canonicalize $ Bin.of_nat 8 $ Nat.shr (Nat.mul 8 i) n) $ List.range k
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …))) …))))) …))))) …))) …)
+# : F0BD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 # MD5, then 50 times more of the 16 bytes it makes.
 _hash = \bytes Fn.pow 50 Crypto.md5 $ Crypto.md5 bytes
 # : untyped: more than 10000 nodes
@@ -103,7 +103,7 @@ _hello = [
             △ "Resources" (Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" (Pdf.Ref 4)]]); △ "Contents" (Pdf.Ref 5)];
   Pdf.Dict [△ "Type" (Pdf.Name "Font"); △ "Subtype" (Pdf.Name "Type1"); △ "BaseFont" (Pdf.Name "Helvetica")];
   Pdf.Stream [] "BT /F1 24 Tf 30 40 Td (Hello, secret!) Tj ET"]
-# : (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ …) …) …)))) …) …)))))))))))) …)
+# : 3E85 (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …)))))))) …)
 # Staged, and forced with △ where a test uses them: the key derivation alone is
 # some 40 million reduction steps, which a library build would otherwise spend
 # on fixtures only these tests read.
@@ -121,7 +121,7 @@ file "aes.pdf" "application/pdf" (_aes △)
 
 # Read without the password, the content stream is noise:
 _to_string = Option.to_source $ List.concat_map Nat.byte_to_hex
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …))) …)) …)
+# : 1E62 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 Option.bind (\d Option.bind Pdf.as_data $ Pdf.load d 5) $ Pdf.read (_rc4 △)
 # = (some CEC3BC63F982EF5352693632035376AD32D6CA16FA2992513224A813653C2BCB0B59BDEEAF440BA2CD3D475B)
 
@@ -132,7 +132,7 @@ _text = \password \file Option.map
   (Option.bind (unlock password) $ Pdf.read file)
 # : untyped: more than 10000 nodes
 _to_string = Option.to_source String.to_source
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …))) …)) …)
+# : EF52 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 _text "tree" (_rc4 △)
 # = (some "Hello, secret!")
 _text "owner" (_aes △)

@@ -5,24 +5,24 @@ is_alpha_char =
   Fn.p_and (Nat.is_lte 95) $ Fn.p_not $
   Fn.p_and (Nat.is_lte 123) $ Fn.p_not $
             Nat.is_lte 128
-# : (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ (△ (△ (△ (△ △) (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ △ (△ △ (△ △)))) (△ △ …))) …)) …) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : 6049 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 is_alphanum_char = Fn.p_or is_alpha_char Char.is_digit
-# : (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ (△ (△ (△ (△ △) (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ △ (△ △ (△ △)))) (△ △ …))) …)) …) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : E483 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 is_identifier_char = Fn.p_or is_alphanum_char (equal '.')
-# : (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ (△ (△ (△ (△ △) (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ △ (△ △ (△ △)))) (△ △ …))) …)) …) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : D093 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 
 is_whitespace_char = Char.is_whitespace__fastest
-# : (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))) (△ (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))) (△ △ (△ △ △))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) (△ … …)) …)) …) …)) …) …)) …) …)) …) …))
+# : 44D0 (△ (△ (△ △) (△ △ △)) (△ (△ (△ (△ (△ △) (△ △ △)) …) …) …))
 is_uppercase_char = Char.is_uppercase__fastest
-# : (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ △ △) (△ (△ (△ (△ △ (△ △ △)) (△ △ (△ △ △))) (△ △ (△ △ △))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) (△ (△ (△ (△ △ (△ △ △)) (△ … …)) …) …)) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : 87FD (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ … …) …)) …) …))
 is_digit_char = Char.is_digit__fastest
-# : (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ △ (△ △ △))) (△ (△ (△ (△ △ (△ △ △)) (△ △ (△ △ △))) (△ △ (△ △ △))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) (△ (△ (△ (△ △ (△ △ △)) (△ … …)) …) …)) …)) …) …)) …) …)) …) …)) …) …))
+# : 7EC9 (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ … …) …)) …) …))
 is_alpha_char = Memo.precompute_alt Memo.gen_ascii true is_alpha_char
-# : (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ (△ (△ (△ (△ △) (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ △ (△ △ (△ △)))) (△ △ …))) …)) …) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : 6049 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 is_alphanum_char = Memo.precompute_alt Memo.gen_ascii true is_alphanum_char
-# : (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ (△ (△ (△ (△ △) (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ △ (△ △ (△ △)))) (△ △ …))) …)) …) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : E483 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 is_identifier_char = Memo.precompute_alt Memo.gen_ascii true is_identifier_char
-# : (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ (△ (△ (△ (△ △) (△ △ (△ △))) (△ △ (△ △ (△ △)))) (△ △ (△ △ (△ △)))) (△ △ …))) …)) …) …)) …) …)) …) …)) …) …)) …) …)) …) …))
+# : D093 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 
 _to_string = Bool.to_source
 is_alpha_char 'A'
@@ -77,7 +77,7 @@ Bench.run [is_alpha_char; 'x']
 #    0 |  0  0 0 0  8  4  7 |   0  19
 
 fail = "fail"
-# : (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) △))))
+# : 6F79 (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) …)))))) …)
 
 # special chars
 Special_char = Schar_paren_open
@@ -163,7 +163,7 @@ Bench.run [_parse_identifier_token; "compiler_tokenize"]
 #    3 | 409 512 859 874 251 134 282 | 921 2400
 
 parse_char_map = \map List.match Parser.fail_result $ \head \tail Option.match Parser.fail_result (\v Parser.return v tail) $ Map.to_func map head
-# : (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ △))) (△ △ △)))) (△ (△ (△ △ (△ (△ △)))) (△ △))))))) (△ △))))))) (△ (△ (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △)) △)) (△ △ △))) △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △))))) △))) (△ (△ (△ (△ (△ △)) …)) …))) …))))) …) …) …))) …)))
+# : 9B7C (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ …))))) …))
 
 # :: Parser Token
 parse_special_char = parse_char_map
@@ -220,9 +220,9 @@ _parse_str_body = fix $ \self Parser.compose_dep _scan_str_chars $ \chunk \rest
 parse_str  = Parser.map (Pair.match Token_const_str) (Parser.seq_snd Parser.one (Parser.seq_fst _parse_str_body (Parser.satisfy _is_quot)))
 # : untyped: more than 10000 nodes
 _is_quot = equal_const '''
-# : (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) …) …))) …)))) …))) …)))) …))) …)))) …))) …)))) …))) …)))) …))) …))
+# : 5774 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ … …)) …))) …))
 parse_char  = Parser.map Token_const_nat (Parser.seq_snd Parser.one (Parser.seq_fst Parser.one (Parser.satisfy _is_quot)))
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ △ △)))))) (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △)))))) (△ △)))) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …))) …)) …))))))) …))))) …))
+# : 1BD7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ △ …)))))) …)
 parse_nat  = Parser.map Token_const_nat parse_nat
 # : untyped: more than 10000 nodes
 
@@ -359,7 +359,7 @@ parse_abs_tail = \e
                 e
             )
             Parser.fail)
-# : (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ (△ △ (△ △))) (△ △))))))) (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ △)))))))) (△ … …))) …))
+# : 7993 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 
 # Each caller knows the expected special char statically, so match the parsed
 # schar with that constructor's *_Dispatch — a walk down its tag's bits that
@@ -369,32 +369,32 @@ parse_schar = \schar_dispatch
         (Token_special_char_Dispatch
             (\schar schar_dispatch (Parser.return id) Parser.fail schar)
             Parser.fail)
-# : (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ △)) (△ △)))) (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ △)) (△ △))) (△ (△ (△ △ (△ △))) (△ △))))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ △)))))))) (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ (△ △)) △))))) (△ △ (△ △ …))))) …))
+# : E377 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 
 parse_identifier = _one_then
         (Token_identifier_Dispatch Parser.return Parser.fail)
-# : (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : F737 (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ … …)) …)))
 parse_identifier_adt = _one_then
         (Token_identifier_adt_Dispatch Parser.return Parser.fail)
-# : (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ (△ △ (△ △ △)) (△ (△ △ (△ △ (△ △ (△ △ △)))) △)) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 899A (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ (△ △ …) …) …)))
 _any_identifier = \fail Token_match (\_ fail) Parser.return Parser.return (\_ \_ fail) (\_ fail)
 parse_identifier_any = _one_then (_any_identifier Parser.fail)
-# : (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ (△ △ (△ △ (△ (△ △ △) (△ △ (△ △ (△ △ △)))))) △)) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 4E15 (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ … …)) …)))
 
 parse_paren_close = parse_schar Schar_paren_close_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ △))) (△ △ (△ △ (△ △ △))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 36B3 (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ (△ … …)) …) …)) …)) …))
 parse_sqbracket_close = parse_schar Schar_sqbracket_close_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ △ (△ △ △))) (△ △ (△ (△ (△ △ △) (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ △))) △)) (△ △ (△ △ (△ △ △))))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 41A1 (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_curly_close = parse_schar Schar_curly_close_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ △ (△ △ △))) (△ △ (△ (△ (△ △ △) (△ △ (△ △ △))) (△ △ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ △))) △)))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 1F65 (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_separator = parse_schar Schar_separator_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ △ △) (△ △ (△ (△ (△ (△ △)) △)))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 29EA (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_colon = parse_schar Schar_colon_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ △ △) (△ △ (△ △ △))) (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ (△ △)) △)))) △)))) (△ △ (△ △ (△ △ △))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : CFFD (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_equals = parse_schar Schar_equals_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ △))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 93EA (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_pipe = parse_schar Schar_pipe_Dispatch
-# : (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ △ △) (△ (△ (△ △ △) (△ △ (△ △ △))) (△ △ (△ △ (△ (△ (△ (△ △)) △)))))) (△ △ (△ △ (△ △ △))))) (△ △ (△ △ (△ △ △))))) △)) (△ (△ (△ △ (△ △ △)) (△ △ (△ △ (△ △ △)))) (△ △ (△ △ (△ △ (△ △ △)))))))
+# : 7A2B (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 
 
 parse_list_tail = \e Parser.seq_fst
@@ -411,10 +411,10 @@ parse_list_tail = \e Parser.seq_fst
                         )
                     )
                     (Parser.either parse_sqbracket_close (Parser.seq_fst parse_separator parse_sqbracket_close))
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ △ △))))))) (△ △)))) (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △)))))) (△ △))))))) (△ △)))))) (△ (△ (△ … …)) …))) …)
+# : DA0C (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 parse_map_elem = \e Parser.compose_dep e (\k Parser.either (Parser.seq_snd parse_colon (Parser.map (△ k) e)) (Parser.return $ △ k Syntax_const_null))
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ △ △))))))) (△ △))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ (△ △)) △))))) (△ (△ (△ △ (△ (△ (△ △ (△ … …)))))) …))))))) …))) …))
+# : B66A (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))))) …)) …)
 parse_map_tail = \e Parser.seq_fst
                     (Parser.map
                         (\list Syntax_map list)
@@ -429,7 +429,7 @@ parse_map_tail = \e Parser.seq_fst
                         )
                     )
                     (Parser.either parse_curly_close (Parser.seq_fst parse_separator parse_curly_close))
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ △ △))))))) (△ △)))) (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △)))))) (△ △))))))) (△ △)))))) (△ (△ (△ … …)) …))) …)
+# : 2588 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 # (Replacing the assignment lookahead with a next-token peek that dispatches
 # straight on Schar_equals was measured and loses ~2.5x on a bare identifier:
@@ -440,12 +440,12 @@ parse_map_tail = \e Parser.seq_fst
 parse_assign_tail = \literal \e Parser.map
                         (\body Syntax_assignment literal body)
                         (Parser.seq_snd parse_equals e)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △)))))))) △)))) (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ △ △)))) (△ △ (△ (△ △ △) (△ … …)))))) …)))
+# : 81DB (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 parse_adt_variant = Parser.seq_pair
                             parse_identifier_any
                             (Parser.many parse_identifier)
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △)))))) △))) (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))) (△ (△ (△ △ (△ △))) (△ △)))) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ … …))) …))) …)))) …)) …)))))) …)
+# : 9F2E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 _adt_variants = Parser.seq_pair parse_adt_variant (Parser.many (Parser.seq_snd parse_pipe parse_adt_variant))
 # `Name = variants` or `Name \= variants`: the token after the name picks the
 # encoding the declaration asks for — [\=] the lambda-shaped one — in one
@@ -457,7 +457,7 @@ parse_adt_tail = \literal \_e _one_then
     (\tok \rest Token_special_char_Dispatch
         (\schar Special_char_match _adt_no _adt_no _adt_no (_adt_arm false) _adt_no _adt_no _adt_no _adt_no _adt_no _adt_no _adt_no _adt_no (_adt_arm true) schar)
         _adt_no tok literal rest)
-# : (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ △ (△ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ △ △)) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ … …))) …))) …)) …))) …) …) …)) …)) …)) …)) …))))) …)))
+# : 724D (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))
 
 # The recursive parser [e] is applied *after* the token dispatch, so each
 # handler takes its own [e]. This keeps [parse__expr e] cheap to instantiate:
@@ -496,7 +496,7 @@ parse__expr = \e
             (\value \e Parser.return $ Syntax_const_nat value)
             token e
         )
-# : (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ △ △))))))) (△ △)))) (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ …))) …))) …)))))) …)))) …) …) …)) …))))) …))
+# : 95D5 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ … …) …))))) …))
 
 # After the last atom of an expression: a [$ e] tail grafts one further
 # application onto the accumulated expression; any other head — peeked, not
@@ -628,9 +628,9 @@ _p_exprs = Parser.many _p_expr
 _compiler_parse_spanned = Parser.value_if_consumed _p_exprs
 
 space = △ ' '
-# : (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))
+# : 3149 (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))
 newline = △ 10
-# : (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))
+# : 2707 (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))
 
 # A lowered definition holds its expression as an *emitter* — there is no
 # expression tree between lowering and emission. An emitter, applied to a
@@ -752,7 +752,7 @@ _equote_str = \s \d
   Pair.let (List.foldr (_dag_str_step fresh_res fresh_helper) (△ (\tl fresh_res $ _dSegSeed tl) (\_ false)) s) $ \dag \_prev_rec
     \pair pair dag fresh_res
 quote_nat = \n let (_equote_nat n) $ \em △ em (△ false em)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …)))) …))) …)))))))) …))))))) …))) …))) …)
+# : 9FBE (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 quote_str = \s let (_equote_str s) $ \em △ em (△ false em)
 # : untyped: more than 10000 nodes
 
@@ -1293,7 +1293,7 @@ prelude = List.concat_map
   # [△ true], the cons stem every set bit of every literal is built from
   ; △ ":ct" (△ (△ △))
   ]
-# : (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △)))))) (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))))))))))) (△ (△ △ (△ (△ △) (△ △ (△ … …)))) …)))))
+# : 507F (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ …) …)))))) …)
 
 # Syntax list => Native list option
 _compiler_lower = \synts some $ List.concat_map syntax_to_native synts
@@ -1316,10 +1316,10 @@ _native_to_ddag = \value_line \shown Native_stmt_match
    shown
 
 native_def_to_ddag = _native_to_ddag (\l \tl l $ newline $ tl) (\_em id)
-# : (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △)))))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))))))) (△ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) …))) …))) …))) …))))) …)
+# : CA46 (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ …))) …))) …))) …)
 
 compiler_emit_dag = \natives List.foldr native_def_to_ddag "" natives
-# : (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △)))))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …))))) …))) …)))) …)))))) …)))) …)))
+# : D774 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 compile_to_dag = \s
     Option.get_or ""
@@ -1363,7 +1363,7 @@ _is_indent = Fn.p_or (equal_const ' ') (equal_const 9)
 # is this tree's normal form): a different tree here compiles the same, only
 # without the jet, until that file is regenerated and the proof re-checked.
 skip_line = self_apply $ \self triage △ _ (\c Bool.match (\self self self) (\_self \t t) (_is_lf c) self)
-# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ (△ (△ △)) △)) (△ △ (△ △ (△ (△ (△ △)) △)))) △))) (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) …) …))) …)))) …))) …)))) …))) …)))) …))) …)))) …))
+# : 995B (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …) …) …))) …)) …))
 
 # The input from its next code line on. A blank line costs what a character of
 # [skip_line] does, a comment line one [skip_line]; a code line's branch is the
@@ -1628,19 +1628,19 @@ compile = \s dag_to_val $ Dlist.from_list prelude (compile_to_dag s)
 # End to end: source text in, the value it denotes out. Each group renders with
 # whatever the programs under it evaluate to.
 _to_string = Nat.to_source
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ …)) …)) …))))) …))))) …)))))) …)))) …))))) …))) …)
+# : 6463 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 compile "123"
 # = 123
 
 _to_string = List.to_source Nat.to_source
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 compile "[65,123,65]"
 # = [65; 123; 65]
 compile "[65,123,65,]"
 # = [65; 123; 65]
 
 _to_string = Serialize.to_source
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 compile "\\x x"
 # = (△ (△ (△ △)) △)
 # A binder above ASCII exercises the identifier comparison paths for bytes
@@ -1667,7 +1667,7 @@ compile "\\f \\x \\y f y x"
 # generated definition can be fetched and exercised — a value of each variant
 # through T_match, dispatch hit and miss, and a nullary variant.
 _to_string = Nat.to_source
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ …)) …)))) …))) …)) …)
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 let (compile "T2 = Ca x | Cb x y") $ \env Map.pmap_get "T2_match" env (\v v) (\v \w w) (Map.pmap_get "Ca" env 42)
 # = 42
 let (compile "T2 = Ca x | Cb x y") $ \env Map.pmap_get "T2_match" env (\v v) (\v \w w) (Map.pmap_get "Cb" env 1 2)
@@ -1845,7 +1845,7 @@ List.all (\n equal (compiler_emit_dag [Native_expr (_ematch n)])
 # Map literals lower to Map.set over the empty map, so what comes back is a
 # prefix map; a key with no ': value' takes Syntax_const_null, which is △.
 _to_string = \m List.to_source (Pair.to_source Serialize.to_source Serialize.to_source) (Map.entries m)
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 compile "{△}"
 # = [(△ △ △)]
 compile "{△ △ △, △: △}"
@@ -1856,7 +1856,7 @@ compile "{△ △ △, △: △}"
 # back the environment it accumulated instead of a value — recorded by node
 # count, printing it is pages of triangles.
 _to_string = \v Nat.to_source (size v)
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ …)) …)))) …))) …)) …)
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 compile ""
 # = 5461
 
@@ -1874,7 +1874,7 @@ _to_string = \s compiler_emit_dag $ Option.get_or []
     $ Option.map (List.concat_map syntax_to_native)
     $ Option.bind _compiler_parse_spanned
     $ compiler_tokenize_positioned s
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 "(\\x x) ((42))"
 # = :i::0,6 :i
 #   1 :i :t

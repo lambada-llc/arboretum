@@ -8,7 +8,7 @@
 # fast as they could: a white head takes the board some 24 frames to fade into
 # its green trail, and the slower it falls, the fewer rows that leaves white.
 _cols = Pico.table 5 (\x △ (△ (Nat.add 3 (Pico.Matrix.rand 6 x 1)) (Pico.Matrix.rand 1024 x 4)) (Nat.add 6 (Pico.Matrix.rand 9 x 2)))
-# : (△ (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ (△ △) △))) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ (△ △) △))))))))) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))) (△ (△ (△ (△ △) (△ △ (△ (△ △) △))) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))))))) (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ (△ △ (△ △ …)) …) …) …)) …) …) …)
+# : BFB0 (△ (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ (△ △) △))) (△ … …)) …) …) …) …) …) …)
 _behind = Pico.table 5 (\y Pico.table 6 (\head Bool.match 15 (Nat.min 15 (Nat.sub head y)) (Nat.is_lte y head)))
 # : untyped: more than 10000 nodes
 _shade = Pico.table 4 (\len Pico.table 4 (\behind Pico.table 1 (\glyph
@@ -21,7 +21,7 @@ _shade = Pico.table 4 (\len Pico.table 4 (\behind Pico.table 1 (\glyph
     (Nat.is_zero behind))))
 # : untyped: more than 10000 nodes
 _glyphs = Pico.table 5 (\y Pico.table 5 (\x Bool.match 0 1 (Nat.is_lt (Pico.Matrix.rand 100 x (Nat.add y 32)) 8)))
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ △) (△ △ △)) (△ (△ △ △) (△ △ △))) (△ (△ (△ △ △) (△ △ △)) (△ (△ △ △) (△ (△ (△ △) △) △)))) (△ (△ (△ (△ △ △) (△ △ △)) (△ (△ △ (△ (△ △) △)) (△ △ △))) (△ (△ (△ △ △) (△ △ △)) (△ (△ △ △) (△ △ △))))) (△ (△ (△ (△ (△ △ △) (△ △ △)) (△ (△ △ △) (△ △ △))) (△ (△ (△ △ △) (△ △ △)) (△ … …))) …)) …) …) …) …)
+# : 009A (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ △) (△ △ △)) (△ … …)) …) …) …) …) …) …) …)
 # The picture: the colour of row y, column x, t tenths of a second in.
 rain = \t
   let (Pico.table 5 (\x Pair.match (Pair.match \speed \phase \len

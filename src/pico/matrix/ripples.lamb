@@ -11,16 +11,16 @@
 _offsets = Pico.table 5 (\c Pico.table 5 (Nat.diff c))
 # : untyped: more than 10000 nodes
 _drops = Pico.table 5 (\k △ (Nat.add 2 (Pico.Matrix.rand 21 k 1)) (Nat.add 2 (Pico.Matrix.rand 21 k 2)))
-# : (△ (△ (△ (△ (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) △))) (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) △)))) (△ △ (△ △ (△ △ (△ (△ △) △)))))) (△ (△ (△ △ (△ △ (△ △ (△ (△ △) △)))) (△ △ (△ (△ △) △))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) △)))) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △)))))))) (△ (△ (△ (△ △ (△ … …)) …) …) …)) …) …)
+# : 77B3 (△ (△ (△ (△ (△ (△ (△ (△ △) (△ (△ △) (△ (△ △) △))) …) …) …) …) …) …)
 _distance = Pico.table 5 (\dy Pico.table 5 (\dx Nat.min 31 (Pico.Matrix.rdiv (Pico.Matrix.isqrt (Nat.mul 256 (Nat.add (Nat.mul dx dx) (Nat.mul dy dy)))) 16)))
 # : untyped: more than 10000 nodes
 # 8·(1 + sin((r − front)·1.6)·e^(−(r − front)²/6)·e^(−0.7·age)·2.6/(1 + 0.12·r)), the
 # front 0.7·age out: in tenths of a pixel, sevenths for the exponent, 2^-16 for
 # the rest.
 _sine = Pico.Matrix.waves 6 65536
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))))))))))))) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))))))))))))) (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …))))))))))) …)) …) …) …) …)
+# : 2547 (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ △ …))))) …) …) …) …) …) …)
 _decay = Pico.Matrix.from_list 6 (Pico.Matrix.powers 16 64 56812)   # e^(−k/7): e^(−1/7) = 56812/2^16
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))))))))))))) (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) △))))))))))) (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))))))))) …)) …) …) …) …)
+# : 44B2 (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ △ …))))) …) …) …) …) …) …)
 _packets = Pico.table 6 (\age Pico.table 5 (\r
   let (Nat.mul 10 r) $ \r10
   let (Nat.mul 7 age) $ \front10
@@ -37,7 +37,7 @@ _packets = Pico.table 6 (\age Pico.table 5 (\r
 # : untyped: more than 10000 nodes
 # by how far the two packets' sum stands above flat, in eighths
 _shades = [[0; 0; 0]; [0; 70; 210]; [0; 170; 255]; [60; 230; 255]; [170; 255; 255]]
-# : (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) △))))))) (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △)))))))) △))) (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))))) (△ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) …))))))) …))) …)))
+# : 59D6 (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ (△ △ (△ (△ …) …)) …)) …))
 _colors = Pico.table 5 (\a Pico.table 5 (\b List.nth_or [0; 0; 0] (Nat.min 4 (Pico.Matrix.monus (Nat.min 16 (Pico.Matrix.monus (Nat.add a b) 8)) 8)) _shades))
 # : untyped: more than 10000 nodes
 # drop j back from the newest: |x − its x| by x, its row, its packets by distance

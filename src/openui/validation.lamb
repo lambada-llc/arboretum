@@ -5,22 +5,22 @@
 # not compared by min or max.
 
 _empty = \v Openui.plain v true (\_ false) (\_ false) List.is_empty List.is_empty List.is_empty (\_ \_ false) (\_ false) (\_ false) (\_ false)
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))))))) …)) …)) …)) …)) …)) …)) …)) …))))) …))) …)))) …)) …)) …)) …)) …)) …)) …)) …)) …)) …)
+# : 644E (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …)) …)) …)) …)
 _off = \a Openui.plain a true Bool.not (\_ false) (\_ false) (\_ false) (\_ false) (\_ \_ false) (\_ false) (\_ false) (\_ false)
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))))))) …)) …)) …)) …)) …)) …)) …)) …))))) …))) …)))) …)) …)) …)) …)) …)) …)) …)) …)) …)) …)
+# : A931 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …)) …)) …)) …)
 _str = \v Openui.plain v Option.none (\_ Option.none) (\_ Option.none) Option.some (\_ Option.none) (\_ Option.none) (\_ \_ Option.none) (\_ Option.none) (\_ Option.none) (\_ Option.none)
-# : (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))))))) …)) …)) …)) …)) …)) …)) …)) …))))) …))) …)))) …)) …)) …)) …)) …)) …)) …)) …)) …)) …)
+# : EBA3 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …)) …)) …)) …)
 
 # parseFloat: the longest prefix that reads as a number.
 _float = \s Pair.snd (List.foldl (\acc \c Pair.match (\p \best let (List.concat p [c]) $ \p △ p (Option.alt (Openui.parse_number p) best)) acc) (△ [] Option.none) s)
 # : untyped: more than 10000 nodes
 _infinite = \s let (List.drop_while Char.is_whitespace s) $ \t List.any (\p List.is_prefix p t) ["Infinity"; "+Infinity"; "-Infinity"]
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ … …))) …)) …)) …))) …))) …))))) …))) …)))) …)))))) …)
+# : 366A (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 _number = \v Bool.match (_float (Openui.to_str v)) (Option.some (Openui.to_num v)) (equal 2 (Openui.kind v))
 # : untyped: more than 10000 nodes
 # A length in UTF-16 code units, as JavaScript counts it.
 _units = \s Decimal.from_nat (List.foldl (\n \c Nat.add n (Bool.match 1 2 (Nat.is_lt 65535 c))) 0 s)
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ △) (△ △ △)))) (△ △)))) (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ △) (△ △ △))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ △ (△ (△ (△ (△ (△ △ …)) …)) …)))))) …))))) …)))
+# : C46F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △) (△ △ △)))) (△ △)))) …)
 
 _rules = [
   △ "required" (\v \_ Bool.not (_empty v));
@@ -42,7 +42,7 @@ valid = \rules \v List.all (Pair.match $ \k \a Bool.or (_off a)
 
 # Tests
 _to_string = Bool.to_source
-# : (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …))))) …) …)
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 _check = \rules \value valid (Openui.of_json (Option.get_or Json.Null (Json.from_string rules))) (Openui.of_json (Option.get_or Json.Null (Json.from_string value)))
 # : untyped: more than 10000 nodes
 _check "{\"required\": true}" "[]"

@@ -3,7 +3,7 @@
 # scale × that, so callers can lay out in integer units of 1/scale px and
 # stay in exact Nat arithmetic (no fractional pixel coordinates needed).
 _n = Nat.to_string
-# : (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ △))))))) (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ …)) …)))) …))) …)) …)
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 root = \w \h \scale \extra \body Xml.element "svg" (List.concat
   [△ "xmlns" "http://www.w3.org/2000/svg";
    △ "width" (_n w); △ "height" (_n h);
@@ -11,7 +11,7 @@ root = \w \h \scale \extra \body Xml.element "svg" (List.concat
   extra) body
 # : untyped: more than 10000 nodes
 background = \fill Xml.element "rect" [△ "width" "100%"; △ "height" "100%"; △ "fill" fill] []
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) …)))) …))))) …)))))) …)))) …)))))))) …))) …)) …)
+# : 2C8A (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))) …)) …)
 line = \x1 \y1 \x2 \y2 \extra Xml.element "line" (List.concat
   [△ "x1" (_n x1); △ "y1" (_n y1); △ "x2" (_n x2); △ "y2" (_n y2)] extra) []
 # : untyped: more than 10000 nodes
@@ -20,11 +20,11 @@ circle = \cx \cy \r \extra Xml.element "circle" (List.concat
 # : untyped: more than 10000 nodes
 text = \x \y \extra \content Xml.element "text" (List.concat
   [△ "x" (_n x); △ "y" (_n y)] extra) [content]
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ (△ △) (△ △ △))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))))) …))))))))) …)))
+# : ADDA (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 
 # Tests
 _to_string = id
-# : (△ (△ (△ △)) △)
+# : 0F72 (△ (△ (△ △)) △)
 line 0 1 2 3 [△ "stroke" "red"]
 # = <line x1="0" y1="1" x2="2" y2="3" stroke="red"/>
 circle 5 6 7 []

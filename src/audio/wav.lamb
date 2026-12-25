@@ -7,11 +7,11 @@
 # bits and Nat.shr shifts a wider field down a byte.
 
 _byte  = List.take 8
-# : (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ …))))))))))))
+# : 4FE4 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 _u16le = \n [_byte n; _byte (Nat.shr 8 n)]
-# : (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))) …)) …))))))))))))) …)
+# : B00A (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ … …)) …)) …)))) …)
 _u32le = \n [_byte n; _byte (Nat.shr 8 n); _byte (Nat.shr 16 n); _byte (Nat.shr 24 n)]
-# : (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) △)) (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))) …)) …))))))))))))) …)
+# : 845A (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ … …)) …)) …)))) …)
 
 # encode sr samples -> WAV byte list. sr = sample rate in Hz, samples = the raw
 # 8-bit PCM bytes. Mono 8-bit: byte rate = sr, block align = 1, bits/sample = 8.
@@ -29,13 +29,13 @@ encode = \sr \samples let (List.length samples) $ \len List.concat_list
 # integer periods (a period of 15 vs 16 samples is a ~60-cent jump) — every note
 # lands within ~0.25 cents of equal temperament.
 _phase_size    = 65536
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))))))))))))
+# : 7E62 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _phase_half    = 32768
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))))))))))))
+# : 7731 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _phase_quarter = 16384
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))))))))))
+# : 7000 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _phase = \step \i Nat.mod (Nat.mul step i) _phase_size
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))))))))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))))))) (△ … …))))))) …))
+# : 91A7 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 
 # A frequency in millihertz (440000 = A4) becomes the phase increment that
 # advances a full cycle in sr/f samples: round(f * _phase_size / sr), the
@@ -44,7 +44,7 @@ _phase = \step \i Nat.mod (Nat.mul step i) _phase_size
 # ~0.4 cents of its frequency even at the bottom of the range.
 step = \sr \mhz let (Nat.mul 1000 sr) $ \d
   Nat.div (Nat.add (Nat.div d 2) (Nat.mul _phase_size mhz)) d
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ △)))) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) …))))))))))))) …))) …)) …)) …)))) …)
+# : 9608 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Waveforms: phase increment `step` and sample index `i` -> byte, swinging
 # between 48 and 208 (amplitude 80 around the 128 midpoint). Triangle and sawtooth
@@ -52,7 +52,7 @@ step = \sr \mhz let (Nat.mul 1000 sr) $ \d
 # from the preceding silence — no onset click. Square unavoidably starts at a rail.
 # Square: flips level each half cycle — hollow, chiptune-like.
 square = \step \i Bool.match 48 208 (Nat.is_lt (_phase step i) _phase_half)
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))) (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △)))))))))) △)))))) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …)))))))))))) …))
+# : 1D6A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △ (△ △ …))) …) …)))))) …)
 # Sawtooth: a rising ramp, started half a cycle in so it opens at the midpoint —
 # bright/buzzy (its strong high harmonics alias somewhat at 8 kHz).
 sawtooth = \step \i let (Nat.mod (Nat.add _phase_half (Nat.mul step i)) _phase_size) $ \ph
@@ -69,7 +69,7 @@ triangle = \step \i let (Nat.mod (Nat.add _phase_quarter (Nat.mul step i)) _phas
 
 # Silence is the 8-bit midpoint held flat.
 _silence = \n List.repeat n 128
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △)))) (△ △ △)))) (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) △)))) (△ △ (△ △))))) (△ (△ (△ △ (△ (△ (△ △ …))))) …)))) …))))) …)
+# : 6633 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)) …))) …)) …)
 
 # A tune is a list of notes, each a pair (step, tone-samples). Render each note as
 # its waveform for `n` samples then `gap` samples of silence, and concatenate. The
@@ -79,7 +79,7 @@ render = \wave \gap \notes List.concat_map
   (\note Pair.match (\step \n List.concat
     (List.map (wave step) (List.range n)) (_silence gap)) note)
   notes
-# : (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))))))) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))))))))))))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ … …)) …))) …))) …))))) …))) …)))) …)) …)))))) …)
+# : FC70 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))))) …)
 
 # Tests. Sample rate 8000 Hz, pitches as frequencies in millihertz:
 #   C4 261626  D4 293665  E4 329628  F4 349228
@@ -87,11 +87,11 @@ render = \wave \gap \notes List.concat_map
 # This module sits below the music layer, so its demos spell frequencies out;
 # `Music.pitch` names them.
 _sr = 8000
-# : (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △)))))))))))))
+# : 763E (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ … …))))))))
 _step = step _sr
-# : (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) △))))))))))))))))))))))))))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ …))))))) …)))))) …))) …))
+# : E15C (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ △ (△ … …)))))) …)
 _wav = \name \samples file name "audio/wav" (encode _sr samples)
-# : (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △))))) △)) (△ △ (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) △))))))) (△ (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △))))))) (△ (△ (△ △) (△ △ (△ △ (△ … …)))) …)))))))) …)
+# : 5867 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # 0.5 s steady square-wave A4.
 _wav "tone.wav" (List.map (square (_step 440000)) (List.range 4000))
