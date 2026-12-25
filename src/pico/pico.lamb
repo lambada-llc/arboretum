@@ -306,12 +306,12 @@ reg_allocator = set_create [R7; R6; R5; R4; R3; R2; R1; R0]
 reg_alloc = \reg_allocator \f
   let (set_take_any reg_allocator) $
   triage (△ △) _ f
-# : 1241 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ … …)))) …))) …)
+# : 59E0 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 reg_alloc = fix $ \self \reg_allocator \f
   reg_alloc
     reg_allocator
     (\reg \reg_allocator f reg $ self reg_allocator)
-# : 1241 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ … …)))) …))) …)
+# : A43C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 reg_alloc = reg_alloc reg_allocator
 # : 1241 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ … …)))) …))) …)
 
@@ -380,6 +380,7 @@ arm_if_nonzero = \rn \body List.concat (arm_cbz_down rn (_span body)) body
 # that no longer reads flash does not depend on it. Then the heap, up to
 # =heap_end.
 _sram = Nat.from_hex "20000000"
+# : DBDF (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 stack_top = Nat.add _sram 65536
 # : DFFF (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 machine_base = stack_top
@@ -391,10 +392,13 @@ sio = \rd List.concat (arm_movs rd 208) (arm_lsls rd rd 24)   # 0xD0000000
 # Register helpers on a peripheral at rn + offset, through r1 and r2.
 _clear = \rn \offset \mask List.concat_list
   [arm_ldr_offset R1 rn offset; arm_movs R2 mask; arm_bics R1 R2; arm_str_offset R1 rn offset]
+# : untyped: more than 10000 nodes
 _until_any = \rn \offset \mask List.concat_list
   [arm_movs R2 mask; arm_ldr_offset R1 rn offset; arm_tst R1 R2; arm_bcond 0 (_up8 4)]
+# : 65D4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 _until_bit31 = \rn \offset List.concat_list
   [arm_ldr_offset R1 rn offset; arm_lsls R1 R1 1; arm_bcc_up 4]
+# : FBB4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 
 # Take the blocks in r2's mask out of reset, after [before] has had RESETS in r1,
 # and wait until they are done.
@@ -525,7 +529,9 @@ apply = List.concat_list
 # made since, or the last one's end lies above the top (the frame's trees let
 # go). A heap that leaves still full gets a whole collection.
 _card = 9                           # 2^9 bytes a map byte: 1 KB of map for the 512 KB the heap is at most
+# : 2505 (△ (△ △) (△ △ (△ △ (△ (△ △) △))))
 _gc_reserve = 1280                  # the 256 bytes nat may take beyond the limit unchecked, then the map's
+# : 575C (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 # The word at r1 points at the cell at r0: threaded onto it, and marked on the
 # map at r5 (with r1, now a link, so odd). r1, r2 clobbered.
 _thread = List.concat_list
@@ -533,6 +539,7 @@ _thread = List.concat_list
   ; arm_adds R1 1; arm_str_offset R1 R0 0
   ; arm_subs_reg R2 R0 R4; arm_lsrs R2 R2 _card; arm_strb_reg R1 R5 R2
   ]
+# : F5AC (△ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ … …)) …))) …)
 # The same for what the cell at r6 points at, unless that is below the heap.
 _thread_down = \skip List.concat_list
   [ arm_cmp R0 R4; arm_bcc_to skip
@@ -540,6 +547,7 @@ _thread_down = \skip List.concat_list
   ; [Asm.Bytes (_udf 2)]            # not lower than the cell pointing at it
   ; _thread
   ]
+# : untyped: more than 10000 nodes
 gc = List.concat_list
   [ label "gc"
   ; arm_mov R12 LR; arm_bl "button"; arm_mov LR R12   # often enough to switch on, even mid-frame

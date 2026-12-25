@@ -3,49 +3,61 @@
 # [decompress] and [inflate] read all three kinds of block.
 
 _byte = List.take 8
+# : 4FE4 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 _u16le = \n [_byte n; _byte $ Nat.shr 8 n]
+# : B00A (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ … …)) …)) …)))) …)
 _u32be = \n List.map (\k _byte $ Nat.shr k n) [24; 16; 8; 0]
+# : F7B4 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))) …)) …)
 
 # Adler-32: running (a, s) folded mod 65521, packed s<<16 | a. (Shifting 0
 # leaves zeros a Nat does not otherwise have, hence the canonicalize.)
 _adler_step = \p \b Pair.match (\a \s
   let (Nat.mod (Nat.add a b) 65521) $ \a2
   Pair.create a2 (Nat.mod (Nat.add s a2) 65521)) p
+# : BB8C (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))))) …)
 adler32 = \bytes Pair.match (\a \s Nat.canonicalize $ Nat.add (Nat.shl 16 s) a)
   (List.foldl _adler_step (Pair.create 1 0) bytes)
+# : untyped: more than 10000 nodes
 
 # ── Compressing ──────────────────────────────────────────────────────────────
 # Stored blocks of at most 65535 bytes, the last one marked final: a header
 # byte, then LEN and its ones' complement as little-endian 16-bit fields.
 _store = \final \data List.concat_list
   [[final]; _u16le (List.length data); _u16le (Nat.sub 65535 $ List.length data); data]
+# : 0428 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 # The data in runs of at most 65535 bytes, one or more. Each run is split off
 # with the data in hand: [List.chunk 65535] would build take 65535 and drop
 # 65535 ahead of any data, a closure for each count, which made this a tree of
 # 330,000 nodes.
 _split = fix $ \self List.match (\_ △ [] [])
   (\h \t \n Nat.match (\h \t △ [] (△ h t)) (\p \h \t Pair.match (\a \b △ (△ h a) b) (self t p)) n h t)
+# : 288D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _pieces = fix $ \self \data Pair.match (\run \rest List.match (\run \_ [run]) (\_ \_ \run \rest △ run (self rest)) rest run rest)
   (_split data 65535)
+# : 250C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 compress = \data
   let (_pieces data) $ \blocks
   let (Nat.pred $ List.length blocks) $ \last
   List.concat_list
     [[120; 1]; List.concat_list $ List.mapi (\b \i _store (Bool.match 0 1 $ equal i last) b) blocks;
      _u32be $ adler32 data]
+# : untyped: more than 10000 nodes
 
 # ── Reading bits ─────────────────────────────────────────────────────────────
 # Deflate is read as bits, each byte's least significant first — which is also
 # the order of a Nat's bits, so n bits read are the number they spell as they
 # are. The readers are parsers in the sense of the Parser module, over bits.
 _bits = List.concat_map $ \b List.take 8 $ List.concat b $ List.repeat 8 false
+# : 4093 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _read = \n \s let (List.take n s) $ \bits
   Bool.match Parser.fail_result (Parser.return (Nat.canonicalize bits) $ List.drop n s) $ equal n $ List.length bits
+# : 3025 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # n results of [p], in order.
 _times = \p fix $ \self \n Bool.match
   (\n Parser.compose_dep p $ \x Parser.map (△ x) $ self $ Nat.pred n)
   (\_ Parser.return [])
   (Nat.is_zero n) n
+# : A90B (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # ── Huffman codes ────────────────────────────────────────────────────────────
 # A code is a binary tree: a fork for each bit, a stem △ sym where a code word
@@ -65,37 +77,47 @@ _grow = fix $ \self \d \leaves List.match
       (\_ Pair.create (△ sym) rest)
       (equal len d) d) leaf)
   leaves d
+# : A316 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # The code with the given word length for each symbol 0, 1, …; 0 means unused.
 _code = \lengths
   let (List.mapi (\len \sym △ len sym) lengths) $ \leaves
   Pair.fst $ _grow 0 $ List.concat_map
     (\len List.filter (\leaf equal len $ Pair.fst leaf) leaves)
     (List.map Nat.succ $ List.range 15)
+# : 77B5 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 _symbol = fix $ \self \code \s triage
   (\_ Parser.fail_result)
   (\sym Parser.return sym)
   (\left \right List.match Parser.fail_result $ \bit self (Bool.match left right bit))
   code s
+# : 3748 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _fixed_literals = _code $ List.concat_list [List.repeat 144 8; List.repeat 112 9; List.repeat 24 7; List.repeat 8 8]
+# : C655 (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ △ (△ △ (△ △ …))))) …) …) …) …) …) …) …)
 _fixed_distances = _code $ List.repeat 30 5
+# : 0CC4 (△ (△ (△ (△ (△ (△ △) (△ (△ (△ △) △))) (△ (△ (△ △ …)) …)) …) …) …)
 
 # ── Copies ───────────────────────────────────────────────────────────────────
 # A length or distance is a base plus that many extra bits (§3.2.5); each base
 # is the one before it plus 2^(the extra bits before it). The last length
 # code, 258, breaks the pattern.
 _bases = fix $ \self \at List.match [] $ \bits \rest △ (△ at bits) $ self (Nat.add at $ Nat.pow2 bits) rest
+# : BE85 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _lengths = List.concat
   (_bases 3 $ List.map (\i Bool.match (Nat.pred $ Nat.div i 4) 0 $ Nat.is_lt i 8) $ List.range 28)
   [△ 258 0]
+# : B572 (△ (△ (△ (△ △) (△ (△ △) △)) △) (△ (△ (△ △ (△ △ …)) …) …))
 _distances = _bases 1 $ List.map (\i Bool.match (Nat.pred $ Nat.div i 2) 0 $ Nat.is_lt i 2) $ List.range 30
+# : A15D (△ (△ (△ (△ △) △) △) (△ (△ (△ △ (△ (△ △) △)) △) …))
 _value = \table \i Option.match Parser.fail (Pair.match $ \base \bits Parser.map (Nat.add base) $ _read bits) $ List.nth i table
+# : 8258 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) (△ (△ △ …) …)) …)))))) …)
 
 # Output is kept backwards, most recent byte first, which is where a copy
 # reaches back from: the [d] bytes before it, repeated until [len] are made.
 _copy = \len \d \out
   let (List.reverse $ List.take d out) $ \window
   List.concat (List.reverse $ List.take len $ List.concat_list $ List.repeat (Nat.succ $ Nat.div len d) window) out
+# : 10CE (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))))) …)
 
 # Literals and copies onto [out] until the end-of-block symbol, 256.
 _codes = \literals \distances fix $ \self \out Parser.compose_dep (_symbol literals) $ \sym Bool.match
@@ -107,6 +129,7 @@ _codes = \literals \distances fix $ \self \out Parser.compose_dep (_symbol liter
     (equal sym 256))
   (self $ △ sym out)
   (Nat.is_lt sym 256)
+# : untyped: more than 10000 nodes
 
 # ── Blocks ───────────────────────────────────────────────────────────────────
 # Stored: from the next byte boundary — where the bits left are a multiple of
@@ -116,23 +139,28 @@ _stored = \out \s
   Parser.compose_dep (_read 16) (\len Parser.compose_dep (_read 16) $ \nlen
     Bool.match (\_ Parser.fail_result) (Parser.map (\bytes List.concat (List.reverse bytes) out) $ _times (_read 8) len)
       (equal 65535 $ Nat.add len nlen)) s
+# : A443 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 
 # Dynamic: the code-length code, then the lengths of both codes in its terms,
 # where 16 repeats the previous length 3–6 times and 17 and 18 stand for 3–10
 # and 11–138 zeros.
 _order = [16; 17; 18; 0; 8; 7; 9; 6; 10; 5; 11; 4; 12; 3; 13; 2; 14; 1; 15]
+# : F18D (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))) (△ (△ (△ …) …) …))
 _runs = [△ 16 (△ 2 3); △ 17 (△ 3 3); △ 18 (△ 7 11)]
+# : 2ABC (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))) (△ (△ … …) …)) …)
 _run = \sym \acc Option.match
   (Parser.return [sym])
   (Pair.match $ \bits \base Parser.map
     (\r List.repeat (Nat.add base r) $ Bool.match 0 (List.head_or 0 acc) $ equal sym 16)
     (_read bits))
   (List.lookup sym _runs)
+# : 5526 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _code_lengths = \code fix $ \self \left \acc Bool.match
   (\left Parser.compose_dep (_symbol code) $ \sym Parser.compose_dep (_run sym acc) $ \run
      self (Nat.sub left $ List.length run) (List.concat run acc))
   (\_ Parser.return $ List.reverse acc)
   (Nat.is_zero left) left
+# : FE13 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _dynamic = \out
   Parser.compose_dep (_read 5) $ \hlit Parser.compose_dep (_read 5) $ \hdist Parser.compose_dep (_read 4) $ \hclen
   Parser.compose_dep (_times (_read 3) $ Nat.add 4 hclen) $ \cl
@@ -140,14 +168,17 @@ _dynamic = \out
   let (Nat.add 257 hlit) $ \nlit
   Parser.compose_dep (_code_lengths clcode (Nat.add nlit $ Nat.succ hdist) []) $ \lengths
   _codes (_code $ List.take nlit lengths) (_code $ List.drop nlit lengths) out
+# : untyped: more than 10000 nodes
 
 # Each block: BFINAL, then BTYPE — stored, fixed codes, dynamic codes.
 _blocks = fix $ \self \out Parser.compose_dep (_read 1) $ \final Parser.compose_dep (_read 2) $ \type
   Parser.compose_dep (List.nth_or Parser.fail type [_stored out; _codes _fixed_literals _fixed_distances out; _dynamic out]) $ \out
   Bool.match (self out) (Parser.return out) (equal final 1)
+# : untyped: more than 10000 nodes
 
 # The bytes a deflate stream stands for, or none if it is not one.
 inflate = \bytes Option.map List.reverse $ Parser.value (_blocks []) (_bits bytes)
+# : untyped: more than 10000 nodes
 
 # A zlib stream: CMF and FLG (deflate, no preset dictionary, a multiple of 31
 # together), deflate data, and the Adler-32 of what it inflates to, big-endian,
@@ -156,7 +187,9 @@ _header = List.match false $ \cmf List.match false $ \flg \_ List.all id
   [equal 8 $ Nat.canonicalize $ List.take 4 cmf;
    equal 0 $ Nat.mod (Nat.shr 5 flg) 2;
    equal 0 $ Nat.mod (Nat.add (Nat.mul 256 cmf) flg) 31]
+# : 1C0F (△ (△ △ △) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ …)) …)))
 _be = List.foldl (\n \b Nat.add (Nat.mul 256 n) b) 0
+# : BC53 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))
 decompress = \bytes Parser.match_result Option.none
   (\out \rest
     let (List.reverse out) $ \data
@@ -164,15 +197,19 @@ decompress = \bytes Parser.match_result Option.none
     Bool.match Option.none (Option.some data) $ Bool.and (_header bytes) $
       equal (adler32 data) (_be $ List.map Nat.canonicalize $ List.chunk 8 $ List.take 32 rest))
   (_blocks [] $ _bits $ List.drop 2 bytes)
+# : untyped: more than 10000 nodes
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 _hex = \s List.map Nat.from_hex $ List.chunk 2 s
+# : 2E6B (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 # The example on Wikipedia's page, 0x11E60398:
 _to_string = Nat.to_string
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 adler32 "Wikipedia"
 # = 300286872
 
 _to_string = Option.to_source String.to_source
+# : EF52 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 # Stored blocks, written here:
 decompress $ compress "Hello, LambAda!"
 # = (some "Hello, LambAda!")
