@@ -19,8 +19,16 @@ adler32 = \bytes Pair.match (\a \s Nat.canonicalize $ Nat.add (Nat.shl 16 s) a)
 # byte, then LEN and its ones' complement as little-endian 16-bit fields.
 _store = \final \data List.concat_list
   [[final]; _u16le (List.length data); _u16le (Nat.sub 65535 $ List.length data); data]
+# The data in runs of at most 65535 bytes, one or more. Each run is split off
+# with the data in hand: [List.chunk 65535] would build take 65535 and drop
+# 65535 ahead of any data, a closure for each count, which made this a tree of
+# 330,000 nodes.
+_split = fix $ \self List.match (\_ △ [] [])
+  (\h \t \n Nat.match (\h \t △ [] (△ h t)) (\p \h \t Pair.match (\a \b △ (△ h a) b) (self t p)) n h t)
+_pieces = fix $ \self \data Pair.match (\run \rest List.match (\run \_ [run]) (\_ \_ \run \rest △ run (self rest)) rest run rest)
+  (_split data 65535)
 compress = \data
-  let (List.match [[]] (\_ \_ List.chunk 65535 data) data) $ \blocks
+  let (_pieces data) $ \blocks
   let (Nat.pred $ List.length blocks) $ \last
   List.concat_list
     [[120; 1]; List.concat_list $ List.mapi (\b \i _store (Bool.match 0 1 $ equal i last) b) blocks;
