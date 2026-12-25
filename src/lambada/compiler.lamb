@@ -1363,7 +1363,8 @@ statements = \s triage [] _ (\c \t _statementsE (skip_line t) _statementsE [△ 
 # `:line.<n>`, which is what a test is found and named by, and the file ends on
 # that name like a statement ends on its value's. A statement that does not
 # compile is recorded as `:fail.<n>`, so the one to fix is named, and the rest
-# still compile.
+# still compile. A statement that defines one name is marked `:def.<n>` the
+# same way, so a definition can be found by its line too, as a test is.
 #
 # What a declaration shows (see [_tencoding]) is a test of its own line too,
 # shown through [_to_string] like any other: text, so it reads as written where
@@ -1377,7 +1378,11 @@ compile_file = \s List.foldr
       let (\l \tl label ":line." $ space $ l $ newline $ label ":line." $ newline $ tl) $ \line
       Option.match
         (label ":fail." $ Dlist.from_list " △" $ newline rest)
-        (List.foldr (_native_to_ddag line (_native_value line)) rest)
+        (\natives List.foldr (_native_to_ddag line (_native_value line))
+          (List.match rest (\native \more List.match (Native_stmt_match
+            (\literal \_ label ":def." $ space $ Dlist.from_list literal $ newline rest)
+            (\_ rest) (\_ rest) native) (\_ \_ rest) more) natives)
+          natives)
         (Option.bind _compiler_lower $ Option.bind compiler_parse $ compiler_tokenize text))
     ""
     (statements s)
@@ -1401,10 +1406,12 @@ statements "a =\n  b\n# c\n\n  d\n\t\ne"
 _to_string = id
 compile_file "x = △\n\n# a test\nx\n"
 # = x △
+#   :def.1 x
 #   :line.2 x
 #   :line.2
 compile_file "id = \\a a\nid\n  id\n)\nid\n"
 # = id :i
+#   :def.1 id
 #   0 id id
 #   :line.3 0
 #   :line.3
