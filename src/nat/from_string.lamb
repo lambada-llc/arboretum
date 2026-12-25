@@ -39,17 +39,13 @@
 # [gen_list]). Keeping it separate makes the file-level dependency graph acyclic
 # (nat -> memo -> from_string) instead of forming a Nat <-> Memo cycle.
 _decimal_digit = Memo.precompute_alt Memo.gen_ascii_low 0 Nat.sub_x_48
-# : E92E (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ … …) …)) …) …))
 # A block's value 10*d1 + d2 comes out of a 16x16 table keyed by the two
 # digits' bit lists — an [add_const]-chain adder was measured at 116-220
 # steps depending on the digit, while two digit conversions and a short trie
 # walk cost ~50, less for small digits whose keys are shorter.
 _pair_val_tab = Memo.precompute_multi [Memo.gen_list Memo.gen_bool 4; Memo.gen_list Memo.gen_bool 4] (\d1 \d2 Nat.add (Nat.mul_const 10 d1) d2)
-# : untyped: more than 10000 nodes
 _pair_val = \c1 \c2 _pair_val_tab (_decimal_digit c1) (_decimal_digit c2)
-# : untyped: more than 10000 nodes
 _gen_carry = Memo.gen_list Memo.gen_bool 7
-# : 8B2C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # The table entry for a carry IS the loop body for that carry, and it consumes
 # THREE accumulator bits per iteration as one prebuilt triage tree: the cons
 # dispatch and the bit dispatch are stored eliminator values whose cases are
@@ -94,7 +90,6 @@ _hp_entry = \leaf \c
     triage (\_self c)
            _
            (triage lvl1F (\_ lvl1T) _)
-# : 88DB (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 # A level's leaf continues the walk at a baked follow-on carry. The base
 # table's leaves continue by looking the carry up in the table threaded as
 # the knot — the chained trie itself — while the chained table's leaves embed
@@ -109,14 +104,10 @@ _hp_entry = \leaf \c
 # unfolded tree it is the difference between the chained table appearing
 # once and appearing eight times.
 _hundred_plus_tab = Memo.precompute_multi [_gen_carry] (_hp_entry (\out \m \t \tab out (tab m t tab)))
-# : untyped: more than 10000 nodes
 _hundred_plus_tab2 = Memo.precompute_multi [_gen_carry] (_hp_entry (\out \m let (_hundred_plus_tab m) $ \nx \t \tab out (nx t tab)))
-# : untyped: more than 10000 nodes
 # 100 * n + carry, one pass over n's bits, low end first.
 _hundred_plus = \n \carry (\tab tab carry n tab) _hundred_plus_tab2
-# : untyped: more than 10000 nodes
 _pair_step = \acc \c1 \c2 _hundred_plus acc (_pair_val c1 c2)
-# : untyped: more than 10000 nodes
 # The fold over digit pairs, as prebuilt eliminators like the walk's table
 # entries: the two cons dispatches are stored triage values, the data flows
 # in before the loop state, and the head character is reordered early so the
@@ -125,14 +116,11 @@ _pair_step = \acc \c1 \c2 _hundred_plus acc (_pair_val c1 c2)
 # even-length by construction. The knot IS the outer eliminator, applied
 # straight to the remaining list.
 _pelim2 = triage _ _ (\c2 \r2 \c1 \self \step \acc self r2 self step (step acc c1 c2))
-# : 5CB6 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …))) …))
 _pelim1 = triage (\_self \_step \acc acc) _ (\c1 \r1 _pelim2 r1 c1)
-# : 2BF3 (△ (△ (△ △ (△ △ (△ (△ (△ △)) △))) △) (△ (△ (△ △ …)) …))
 _odd_len = self_apply $ \self \l List.match
     (\_self false)
     (\_ \t \self List.match true (\_ \t2 self self t2) t)
     l self
-# : 7A87 (△ (△ (△ (△ (△ △ △) △) (△ △ (△ (△ (△ △ (△ (△ …)))) …)))) …)
 # Both parity branches take the pair step and then the string, so only the
 # selected one runs and only the dispatch in [from_string__fastest] embeds
 # the step; their seeding eliminators are prebuilt like the fold's, and both
@@ -141,24 +129,15 @@ _odd_len = self_apply $ \self \l List.match
 # so the walk over a zero accumulator that a zero seed would cost is never
 # taken — and a lone digit is just its own conversion, no fold at all.
 _elim_e2 = triage (\_step 0) _ (\c2 \r2 \c1 \step _pelim1 r2 _pelim1 step (_pair_val c1 c2))
-# : untyped: more than 10000 nodes
 _elim_e1 = triage (\_step 0) _ (\c1 \r1 _elim_e2 r1 c1)
-# : untyped: more than 10000 nodes
 _elim_o2 = triage (\c1 \_step _decimal_digit c1) _ (\c2 \r2 \c1 \step _pelim1 (△ c2 r2) _pelim1 step (_decimal_digit c1))
-# : 44D3 (△ (△ (△ (△ (△ △ (△ △))) (△ (△ △ (△ △ △)) (△ (△ … …) …))) …) …)
 _elim_o  = triage (\_step 0) _ (\c1 \r _elim_o2 r c1)
-# : 7EC7 (△ (△ (△ △ △) △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …) …) …))))) …))
 _from_even = \step \s _elim_e1 s step
-# : untyped: more than 10000 nodes
 _from_odd  = \step \s _elim_o s step
-# : 9A65 (△ (△ (△ △ (△ (△ (△ (△ (△ △ △) △) (△ (△ (△ △ …)) …)))))) …)
 _parity = triage _from_even (\_ _from_odd) _
-# : untyped: more than 10000 nodes
 from_string__fastest = \s _parity (_odd_len s) _pair_step s
-# : untyped: more than 10000 nodes
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 from_string__fastest "0"
 # = 0
 from_string__fastest "42"

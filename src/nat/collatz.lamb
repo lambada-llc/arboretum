@@ -2,16 +2,11 @@
 # Even: n -> n/2, Odd: n -> 3n+1
 
 _is_even = List.match true (\hd \_ Bool.not hd)
-# : 4903 (△ (△ (△ △) △) (△ (△ (△ △ (△ △))) (△ (△ (△ △) (△ … …)) …)))
 collatz_step = \n Bool.match (\n Nat.succ (Nat.add n (Nat.double n))) (\n Nat.div2 n) (_is_even n) n
-# : 6AFA (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …) …) …))) …) …) …))) …)) …)
 _is_one = List.match false (\hd \tl Bool.and hd (Nat.is_zero tl))
-# : BF7C (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 collatz_steps = fix $ \self \n Bool.match (\n Nat.succ (self (collatz_step n))) (\n 0) (_is_one n) n
-# : A90F (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 collatz_steps 1
 # = 0
 collatz_steps 2

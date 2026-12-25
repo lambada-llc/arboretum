@@ -28,7 +28,6 @@
 # r.seed(0)
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 Pair.fst (Random.genrand_uint32
   (Random.seed 0))
 # = 3626764237
@@ -48,7 +47,6 @@ Pair.fst (Random.randbelow 10
 # NOTE: must equal CPython's r.randrange(10)
 
 _to_string = List.to_source Nat.to_source
-# : E43F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 Pair.fst (Random.shuffle (List.range 5)
   (Pair.snd (Random.randbelow 10
   (Pair.snd (Random.getrandbits 8
@@ -71,7 +69,6 @@ Pair.fst (Random.gen_n 4
 # word a small seed produces.
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 Pair.fst (Random.genrand_uint32
   (Random.seed 87943260406273339520951041130787))
 # = 1067595299

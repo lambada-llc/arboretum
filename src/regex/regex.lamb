@@ -12,16 +12,11 @@
 Re \= One p | Seq a b | Alt a b | Rep r min max greedy | Start | End | Empty
 
 _is_word = \c Bool.or (Char.is_alphanum c) (equal c '_')
-# : 9750 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ △ (△ … …))) …))) …)) …)
 _is_space = \c Bool.or (List.any (equal c) [9; 10; 11; 12; 13; 32; 160; 5760; 8232; 8233; 8239; 8287; 12288; 65279]) (Nat.in_range 8192 8202 c)
-# : 90FE (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ △ (△ … …))) …))) …)) …)
 _not = \p \c Bool.not (p c)
-# : A7F7 (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) △))))
 _control = \c List.lookup_or c c [△ 'n' 10; △ 't' 9; △ 'r' 13; △ 'f' 12; △ 'v' 11; △ '0' 0]
-# : 9411 (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …)) …)) …)
 _escape = \c List.lookup_or (equal (_control c)) c
   [△ 'd' Char.is_digit; △ 'D' (_not Char.is_digit); △ 'w' _is_word; △ 'W' (_not _is_word); △ 's' _is_space; △ 'S' (_not _is_space)]
-# : untyped: more than 10000 nodes
 
 # The predicates of a class up to its ], as △ predicates rest.
 _items = fix $ \self \cs \acc List.match (△ acc []) (\c \rest Bool.match
@@ -34,9 +29,7 @@ _items = fix $ \self \cs \acc List.match (△ acc []) (\c \rest Bool.match
       (equal c '\') rest)
     (\rest △ acc rest)
     (equal c ']') rest) cs
-# : untyped: more than 10000 nodes
 _class = \cs \neg Pair.match (\ps \rest △ (One (\c Bool.match id Bool.not neg (List.any (\p p c) ps))) rest) (_items cs [])
-# : untyped: more than 10000 nodes
 
 _atom = \cs \alt List.match (△ Empty []) (\c \rest List.lookup_or (\rest △ (One (equal c)) rest) c [
     △ '(' (\rest Pair.match (\a \r △ a (List.drop 1 r)) (alt (Bool.match rest (List.drop 2 rest) (List.is_prefix "?:" rest))));
@@ -45,7 +38,6 @@ _atom = \cs \alt List.match (△ Empty []) (\c \rest List.lookup_or (\rest △ (
     △ '^' (△ Start);
     △ '$' (△ End);
     △ '\' (\rest △ (One (_escape (List.head_or 0 rest))) (List.drop 1 rest))] rest) cs
-# : untyped: more than 10000 nodes
 
 # {n}, {n,} or {n,m} after its {, as △ (△ min max) rest. Anything else is
 # not a quantifier, and the { reads as itself.
@@ -55,7 +47,6 @@ _braces = \cs let (List.take_while Char.is_digit cs) $ \lo let (List.drop (List.
   Bool.match Option.none
     (Option.some (△ (△ (Nat.from_string lo) (Bool.match (Option.some (Nat.from_string lo)) (Bool.match (Option.some (Nat.from_string hi)) Option.none (List.is_empty hi)) open)) (List.drop 1 r)))
     (Bool.and (List.is_not_empty lo) (List.is_prefix "}" r))
-# : untyped: more than 10000 nodes
 
 _quant = Pair.match $ \a \cs
   let (\min \max \cs let (List.is_prefix "?" cs) $ \lazy △ (Rep a min max (Bool.not lazy)) (Bool.match cs (List.drop 1 cs) lazy)) $ \rep
@@ -64,23 +55,19 @@ _quant = Pair.match $ \a \cs
     △ '+' (rep 1 Option.none);
     △ '?' (rep 0 (Option.some 1));
     △ '{' (\rest Option.match (△ a cs) (Pair.match $ \mm \r Pair.match (\lo \hi rep lo hi r) mm) (_braces rest))] rest) cs
-# : untyped: more than 10000 nodes
 
 _seq = fix $ \self \cs \alt Bool.match
   (\cs Pair.match (\a \r Pair.match (\b \r △ (Seq a b) r) (self r alt)) (_quant (_atom cs alt)))
   (\cs △ Empty cs)
   (Bool.or (List.is_empty cs) (List.any (equal (List.head_or 0 cs)) "|)")) cs
-# : untyped: more than 10000 nodes
 _alt = fix $ \self \cs Pair.match (\a \r Bool.match
     (\r △ a r)
     (\r Pair.match (\b \r △ (Alt a b) r) (self (List.drop 1 r)))
     (List.is_prefix "|" r) r)
   (_seq cs self)
-# : untyped: more than 10000 nodes
 
 # A position is △ index rest; k is what must match after the node.
 _either = \f \g \s Bool.match g (\_ true) (f s) s
-# : A4A2 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _match = fix $ \self \re re
   (\p \s \k List.match false (\c \rest Bool.match (\_ false) k (p c) (△ (Nat.succ (Pair.fst s)) rest)) (Pair.snd s))
   (\a \b \s \k self a s (\s self b s k))
@@ -95,7 +82,6 @@ _match = fix $ \self \re re
   (\s \k Bool.match (\_ false) k (equal 0 (Pair.fst s)) s)
   (\s \k Bool.match (\_ false) k (List.is_empty (Pair.snd s)) s)
   (\s \k k s)
-# : 6377 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 test = \pattern \text let (Pair.fst (_alt pattern)) $ \re
   (fix $ \self \s Bool.match
@@ -103,11 +89,9 @@ test = \pattern \text let (Pair.fst (_alt pattern)) $ \re
     (\_ true)
     (_match re s (\_ true)) s)
   (△ 0 text)
-# : untyped: more than 10000 nodes
 
 # Tests
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 test "^[A-Z]{2}\\d{3}$" "AB123"
 # = true
 test "^[A-Z]{2}\\d{3}$" "ab123"

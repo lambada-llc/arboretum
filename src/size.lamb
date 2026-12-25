@@ -1,8 +1,6 @@
 size__smallest = \x (fix $ \self \x compose Nat.succ__smallest $ triage id self (\x \y compose (self x) (self y)) x) x 0
-# : 1DD1 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 size__smallest △
 # = 1
 size__smallest (△ △)

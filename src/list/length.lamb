@@ -1,10 +1,7 @@
 length__smallest = Fix.small_on [Fix.list Fix.any] (List.length_step Nat.succ__smallest)
-# : 0B22 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ … …)))
 length__fastest = Fix.fast_on [Fix.list Fix.any] (List.length_step Nat.succ__fastest)
-# : refused
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 length__smallest []
 # = 0
 length__smallest [1; 2; 3]
@@ -19,6 +16,5 @@ length__fastest [1; 2; 3; 4; 5; 6; 7; 8]
 # = 8
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal List.length List.length__smallest
 # = true

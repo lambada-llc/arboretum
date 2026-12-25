@@ -18,7 +18,6 @@
 # should check the length themselves.
 
 _pick_version = \str Bool.match 2 1 (Nat.is_lte (List.length str) 14)
-# : BE5F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △) △)) (△ △ (△ (△ …) …))) …))) …)
 
 create = \str
   let (_pick_version str) $ \v
@@ -26,13 +25,10 @@ create = \str
   let (Qr.qr_layout v msg) $ \grid
   let (Qr.qr_mask v grid) $ \masked
   Qr.qr_format v masked
-# : untyped: more than 10000 nodes
 
 to_string = Qr.grid_to_str (\v Bool.match "  " "██" (equal v 1))
-# : BB19 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 
 _to_string = compose (List.concat [10;10]) to_string
-# : 8F87 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 create "Hi"
 # = 
 #   

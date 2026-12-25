@@ -6,18 +6,14 @@
 # stops at the first one.
 
 _operator = Pdf.token $ Parser.nonempty_take_while Pdf.is_regular
-# : F906 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))))) …)
 operations = \bytes Option.get_or [] $ Parser.value
   (Parser.many $ Parser.map Pair.swap $ Parser.seq_pair (Parser.many Pdf.object) _operator)
   bytes
-# : untyped: more than 10000 nodes
 unparse = \ops List.join "\n" $ List.map (Pair.match $ \op \args List.join " " $ List.concat (List.map Pdf.write args) [op]) ops
-# : untyped: more than 10000 nodes
 
 # The decoded content of a page: its /Contents stream, or the streams of an
 # array of them, which read as one.
 contents = \doc \page List.join "\n" $ List.filter_map (Pdf.decode doc) $ Pdf.entries doc "Contents" page
-# : untyped: more than 10000 nodes
 
 # ── Text ─────────────────────────────────────────────────────────────────────
 # The strings shown, in the order they are drawn, a line apiece where a text
@@ -31,13 +27,9 @@ contents = \doc \page List.join "\n" $ List.filter_map (Pdf.decode doc) $ Pdf.en
 #   T* Tm      move to another line, and so do Td and TD unless they only
 #              move along it
 _string = \o Option.get_or [] $ Pdf.as_str o
-# : 22CD (△ (△ (△ △ (△ (△ △ (△ (△ (△ △)) △)) △))) (△ (△ (△ … …)) …))
 _kern = \o Option.match [] (\i Bool.match "" " " $ Bool.and (Int.is_negative i) (Nat.is_lte 200 $ Int.abs i)) $ Pdf.as_number o
-# : 9CA7 (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ …)) …))) …)) …))) …)
 _zero = \o List.all (\c List.any (equal c) "+-.0") $ Pdf.write o
-# : untyped: more than 10000 nodes
 _move = \args Bool.match "\n" "" $ List.all _zero $ List.drop 1 args
-# : untyped: more than 10000 nodes
 _shows = [
   △ "Tj" (List.concat_map _string);
   △ "'" (\args △ 10 $ List.concat_map _string args);
@@ -47,18 +39,14 @@ _shows = [
   △ "Tm" (\_ "\n");
   △ "Td" _move;
   △ "TD" _move]
-# : untyped: more than 10000 nodes
 text = \doc \page List.join "\n" $ List.filter List.is_not_empty $ List.split_on 10 $
   List.concat_map (Pair.match $ \op List.lookup_or (\_ "") op _shows) $ operations $ contents doc page
-# : untyped: more than 10000 nodes
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 # Two pages in Helvetica, the second one's content deflated.
 _font = Pdf.Dict [△ "Font" $ Pdf.Dict [△ "F1" $ Pdf.Ref 5]]
-# : 987F (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ …) …))))))))
 _page = \contents Pdf.Dict [△ "Type" (Pdf.Name "Page"); △ "Parent" (Pdf.Ref 2);
   △ "MediaBox" (Pdf.Array $ List.map Pdf.num [0; 0; 300; 150]); △ "Resources" _font; △ "Contents" contents]
-# : A378 (△ (△ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) …)))) …)
 _two = Pdf.document [
   Pdf.Dict [△ "Type" (Pdf.Name "Catalog"); △ "Pages" (Pdf.Ref 2)];
   Pdf.Dict [△ "Type" (Pdf.Name "Pages"); △ "Kids" (Pdf.Array [Pdf.Ref 3; Pdf.Ref 4]); △ "Count" (Pdf.num 2)];
@@ -68,20 +56,16 @@ _two = Pdf.document [
   Pdf.Stream [] "BT /F1 24 Tf 30 100 Td (Hello,) Tj 0 -40 Td [(tree) -250 (calc) 10 (ulus!)] TJ ET";
   Pdf.Stream [△ "Filter" $ Pdf.Name "FlateDecode"] $ Zlib.compress "0.8 g 20 20 260 110 re f 0 g";
   Pdf.Stream [△ "Filter" $ Pdf.Name "FlateDecode"] $ Zlib.compress "BT /F1 18 Tf 22 TL 30 100 Td (Page two) Tj T* (has two lines.) Tj ET"]
-# : untyped: more than 10000 nodes
 file "pages.pdf" "application/pdf" _two
 # = pages.pdf application/pdf 1085 bytes sha256:eacc0d7b4fffae831bf8f99df8012f0325077f666aa797ec0942703a78d32aa4
 
 _doc = Option.get_or (Pdf.Doc [] [] Pdf.Null $ \_ id) $ Pdf.read _two
-# : untyped: more than 10000 nodes
 _to_string = Nat.to_string
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 List.length $ Pdf.pages _doc
 # = 2
 
 # What the first page draws, operation by operation:
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 unparse $ operations $ contents _doc $ List.head_or Pdf.Null $ Pdf.pages _doc
 # = BT
 #   /F1 24 Tf

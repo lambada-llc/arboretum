@@ -2,45 +2,29 @@
 # n − 1 is △ △ n. Binary ones are lists of bits, least significant first.
 
 p2 = \_ \g g
-# : 16A3 (△ △ (△ (△ (△ △)) △))
 _less = △ △
-# : 0203 (△ △)
 inc = triage Snat.one (\p Snat.succ (Snat.succ p)) p2
-# : ADB1 (△ (△ (△ △) (△ (△ (△ △ △)) △)) (△ △ (△ (△ (△ △)) …)))
 dec = triage (_less 0) id (\_ \m _less (_less m))
-# : E84D (△ (△ (△ △ △) (△ (△ (△ △)) △)) (△ △ (△ (△ (△ △ …)) …)))
 # [iter x n f]: f applied n times to x, n binary.
 iter = fix $ \r \x \bits triage const _ (\b \rest \x \f r (△ (△ id (\_ f)) _ b x) rest (\y f (f y))) bits x
-# : 62C1 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # [take l n]: the first n items of l. [last h l]: the last of h and l's items.
 take = fix $ \r \l △ (△ [] (\n Pair.match (\b \rest List.cons b (r rest n)) l)) _
-# : A360 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 last = fix $ \r \h △ (△ h _) r
-# : 7308 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # [sub n u]: u − n, or Option.none if that is negative.
 sub = fix $ \d \n \u △ (△ (Option.some u) (\n △ (△ Option.none (d n)) _ u)) _ n
-# : F17A (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # [church n f g s]: f applied n times to s, or g −n times.
 zero = \_ \_ \s s
-# : 1DD4 (△ △ (△ △ (△ (△ (△ △)) △)))
 church = fix $ \r △ (△ zero (\p \f \g \s f (r p f g s))) (\_ \m \f \g \s g (r m f g s))
-# : 2F2B (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Binary arithmetic: _binc adds one, bsub subtracts (Option.none below zero),
 # bin turns a count △ t o into 32 t + o, tadd adds counts, bmod is t mod n.
 _binc = fix $ \r triage [true] _ (△ (△ (List.cons true) (\_ \rest List.cons false (r rest))) _)
-# : D51E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _bit = triage (Pair.create false false) (\_ Pair.create true false) (\_l triage (Pair.create true true) _ (\_ \_ Pair.create false true))
-# : 86B2 (△ (△ (△ △ △) (△ △ (△ (△ △) △))) (△ △ (△ (△ (△ … …) …) …)))
 bsub = \inc \dec \church (\diff fix $ \s \c \a \b
   (\step (\na △ (△ (\b △ (△ (\_l triage (Option.some []) (\_ Option.none) _ c) _) na b b) _) na a b) (\_ \_ step a))
   (\a \b Pair.match (\d \c △ (△ Option.none (\x Option.some (List.cons d x))) _ (s c (Pair.snd a) (Pair.snd b)))
     (_bit (diff (Pair.fst b) (diff c (Pair.fst a)))))) (\m \n church m dec inc n)
-# : 8DD0 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 bin = \iter \church Pair.match $ \t \o (\binc church o binc _ (church (iter 0 5 Snat.succ) (List.cons false) _ (church t binc _ 0))) _binc
-# : A775 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ …)) …))
 tadd = \b1 \church \a \b Pair.match (\t \o Pair.match (\t2 \o2
     (\t3 \o △ (△ (Pair.create t3) (\x \_o Pair.create (Snat.succ t3) x)) _ (sub b1 o) o) (church t Snat.succ _ t2) (church o Snat.succ _ o2))
   b) a
-# : D550 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))))) …)
 bmod = \bsub \foldr \n \t foldr (\b \k (\k △ (△ k id) _ (bsub false k n)) (List.cons b k)) 0 t
-# : 2FDF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)

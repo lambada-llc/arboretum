@@ -19,42 +19,31 @@
 # checks is exactly the computation the certifier walks.
 
 _cat = List.concat
-# : D56F (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 _cats = List.concat_list
-# : DD5D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _var = \n △ n
-# : 0001 △
 _app = \f \x △ f x
-# : 0001 △
 _at = \u \f f
-# : 16A3 (△ △ (△ (△ (△ △)) △))
 
 # Lean text for a raw tree, over the module's L/S/F shorthands.
 _lean_tree = fix $ \self triage "L"
   (\x _cats ["(S "; self x; ")"])
   (\x \y _cats ["(F "; self x; " "; self y; ")"])
-# : 78C8 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Replay values are quoted terms whose opaque variables are named by the Lean
 # expression they stand for, so rendering one is reading the names off.
 _lean_q = fix $ \self triage "L" (\n n) (\f \x
   triage (_cats ["(S "; self x; ")"]) (\_ "?") (\f2 \x2
     triage (_cats ["(F "; self x2; " "; self x; ")"]) (\_ "?") (\_ \_ "?") f2) f)
-# : 081F (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Hypothesis bookkeeping during replay: [△ next hyps], hyps a list of
 # [△ arg (△ i argLean)], in minting order.
 _st0 = △ 1 []
-# : 6428 (△ (△ (△ △) △) △)
 _hyp_for = \b fix $ \self List.match Option.none (\h \tl Pair.let h $ \arg \r
   Bool.match (\u self tl) (\u Option.some r) (equal arg b) △)
-# : 0A2E (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _fname = \i _cat "f" (Nat.to_source i)
-# : 6B9B (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 _fvar_lookup = \n fix $ \self List.match Option.none (\h \tl Pair.let h $ \arg \r
   Pair.let r $ \i \al
   Bool.match (\u self tl) (\u Option.some r) (equal (_fname i) n) △)
-# : 3370 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # The rule dispatch, and the only place it is written. Both walks below read
 # an application [a b] the same way — the shape of [a] picks the rule, and
@@ -112,7 +101,6 @@ _dispatch = \on_value \on_var \on_rS \on_r3b \on_r3c \step \ctx \a \b \u
         (equal p2 △) u3)
       p u2)
     a u
-# : FEEB (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 
 # The replay: one App constructor per reduction rule. [_emit selfq st a b] is
 # [some (△ st (△ value proof))], or none where reduction blocks on anything
@@ -121,20 +109,17 @@ _dispatch = \on_value \on_var \on_rS \on_r3b \on_r3c \step \ctx \a \b \u
 # Fuelled, so a program whose eager reduction does not return — the __wn
 # family — costs a none rather than an answer that never comes.
 _fuel = Snat.from_nat 3000
-# : 88CA (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 
 # The replay's handlers. A rule that reduces nothing is its value under the
 # constructor the dispatch named; one that does carries its premises' proofs
 # into that constructor, and threads the state the premises minted.
 _emit_value = \st \v \tag Option.some (△ st (△ v tag))
-# : C5AD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 _emit_var = \st \n \b
   Option.match (\u Option.none) (\r \u Pair.let r $ \i \al
       Option.some (△ st (△
         (_var (_cats ["(stack (sz "; al; ") "; _lean_q b; ")"]))
         (_cats ["(hf"; Nat.to_source i; "b "; _lean_q b; ")"]))))
     (Pair.let st $ \_n2 \hyps _fvar_lookup n hyps) △
-# : untyped: more than 10000 nodes
 _emit_rS = \step \st \q \q3 \b
   Option.bind (\r1 Pair.let r1 $ \st1 \vp1 Pair.let vp1 $ \v1 \pr1
     Option.bind (\r2 Pair.let r2 $ \st2 \vp2 Pair.let vp2 $ \v2 \pr2
@@ -144,12 +129,10 @@ _emit_rS = \step \st \q \q3 \b
         (_at pr2 step st2 v1 v2))
       (_at pr1 step st1 q b))
     (step st q3 b)
-# : 94B6 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _emit_r3b = \step \st \q3 \bx
   Option.bind (\r Pair.let r $ \st1 \vp Pair.let vp $ \v \pr
       Option.some (△ st1 (△ v (_cats ["(App.r3b "; pr; ")"]))))
     (step st q3 bx)
-# : 9052 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ … …)) …))))))))))
 _emit_r3c = \step \st \q \bx \bx2
   Option.bind (\r1 Pair.let r1 $ \st1 \vp1 Pair.let vp1 $ \v1 \pr1
       Option.bind (\r2 Pair.let r2 $ \st2 \vp2 Pair.let vp2 $ \v2 \pr2
@@ -157,9 +140,7 @@ _emit_r3c = \step \st \q \bx \bx2
           (_cats ["(App.r3c "; pr1; " "; pr2; ")"]))))
         (_at pr1 step st1 v1 bx))
     (step st q bx2)
-# : 53D9 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _emit_rules = _dispatch _emit_value _emit_var _emit_rS _emit_r3b _emit_r3c
-# : untyped: more than 10000 nodes
 
 _emit = \selfq fix $ \self \fuel \st \a \b
   Snat.match Option.none (\fuel
@@ -176,7 +157,6 @@ _emit = \selfq fix $ \self \fuel \st \a \b
             (_cats ["hf"; Nat.to_source i; "a"]))))
         (_hyp_for b hyps) u)
     (Bool.and (equal a selfq) (triage false (\_ true) (\_ \_ false) b)) △) fuel
-# : untyped: more than 10000 nodes
 
 # One invariant case: replay the loop value on the case's input shape, then
 # the result on the opaque "s". Yields the minted hypotheses and both proofs.
@@ -187,7 +167,6 @@ _case = \selfq \shape
       Option.some (△ hyps (△ pr1 (△ pr2 v2))))
       (_at pr1 (_emit selfq) _fuel st1 v1 (_var "s")))
     (_emit selfq _fuel _st0 selfq shape)
-# : untyped: more than 10000 nodes
 
 # Discovery: the loop value, found as the certifier finds the accumulator —
 # semantically. Replay the program on the stem of an opaque variable and
@@ -198,27 +177,19 @@ _case = \selfq \shape
 # is passed up rather than reduced any further — which is all [_found] says.
 # Nothing here needs the context slot, so the walk hands it a leaf.
 _closedq = fix $ \self triage true (\_ false) (\f \x Bool.and (self f) (self x))
-# : 0A2E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _found = \r \k Pair.let r $ \c \v Option.match (\u _at u k v) (\_c \u Option.some r) c △
-# : 6BA0 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _hunt_value = \_ctx \v \_tag Option.some (△ Option.none v)
-# : 952A (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ △ △)) (△ △))))
 _hunt_var = \_ctx \_n \_b Option.none
-# : 1594 (△ △ (△ △ (△ △ △)))
 _hunt_rS = \step \_ctx \q \q3 \b
   Option.bind (\r1 _found r1 $ \v1
       Option.bind (\r2 _found r2 $ \v2 step v1 v2)
         (_at v1 step q b))
     (step q3 b)
-# : 60CC (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …)) …))
 _hunt_r3b = \step \_ctx \q3 \bx step q3 bx
-# : 0203 (△ △)
 _hunt_r3c = \step \_ctx \q \bx \bx2
   Option.bind (\r1 _found r1 $ \v1 step v1 bx)
     (step q bx2)
-# : A1EA (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))
 _hunt_rules = _dispatch _hunt_value _hunt_var _hunt_rS _hunt_r3b _hunt_r3c
-# : 922C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))))) …)
 
 _hunt = fix $ \self \fuel \avoid \a \b
   Snat.match Option.none (\fuel
@@ -227,12 +198,10 @@ _hunt = fix $ \self \fuel \avoid \a \b
     (Bool.and (_closedq a)
       (Bool.and (triage false (\_ true) (\_ \_ false) b)
         (Bool.not (List.any (equal a) avoid)))) △) fuel
-# : 63DC (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # A closed quoted value, back as the raw tree it stands for.
 _unquote = fix $ \self triage △ (\n △) (\f \x triage (△ (self x)) (\_ △)
   (\f2 \x2 triage (△ (self x2) (self x)) (\_ △) (\_ \_ △) f2) f)
-# : B5AE (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # The match preamble for the minted hypotheses, one nested tactic match each.
 _preamble = \ind fix $ \self List.match "" (\h \tl Pair.let h $ \arg \r
@@ -240,7 +209,6 @@ _preamble = \ind fix $ \self List.match "" (\h \tl Pair.let h $ \arg \r
   _cats [ ind; "match self_spec "; al; " with\n"
         ; ind; "| Exists.intro f"; is; " (And.intro hf"; is; "a hf"; is; "b) =>\n"
         ; self tl ])
-# : C24D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # The endgame equality for a two-hypothesis case, as a pure proof term. The
 # replayed value is one stem over either nested stacks — re-associated by
@@ -255,7 +223,6 @@ _addterm = \x \y
       (equal x "v") u)
     (\u Bool.match (\u2 Option.none) (\u2 Option.some "rfl") (equal y "v") u)
     (equal x "u") △
-# : 97A3 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _endterm = \al1 \al2 \name
   let (_cats ["(stack (sz "; al2; ") (stack (sz "; al1; ") s))"]) $ \cA
   let (_cats ["(stack (sz "; al1; ") (stack (sz "; al2; ") s))"]) $ \cB
@@ -275,7 +242,6 @@ _endterm = \al1 \al2 \name
     (\u Option.bind (\add Option.some (_cats
       ["(Eq.trans (stack_stack (sz "; al2; ") (sz "; al1; ") s) (congrArg (fun n => stack n s) "; add; "))"]))
       (_addterm al2 al1)) (equal name cA) △
-# : untyped: more than 10000 nodes
 
 # A case body, a pure proof term: with one hypothesis or none the replayed
 # value is definitionally the specified stack; with two, App.cast carries it
@@ -305,7 +271,6 @@ _case_text = \selfq \shape \pat
         (equal vf △) △)
       v2)
     (_case selfq shape)
-# : untyped: more than 10000 nodes
 
 # The static scaffolding: types, node count, stacking, the five rules as App,
 # determinism. ASCII throughout, since the module travels as file bytes.
@@ -386,13 +351,11 @@ _scaffold = \pname \slit \plit List.join "\n"
   ; ""
   ; _cat (_cat (_cat "def " pname) " : Tree := ") plit
   ; "" ]
-# : untyped: more than 10000 nodes
 
 _epilogue = \pname List.join "\n"
   [ "termination_by t => sz t"
   ; "decreasing_by all_goals (simp only [sz, sz_stack]; omega)"
   ; "" ]
-# : B8AB (△ △ (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))) …))
 
 # The theorem tying the program to the invariant, proved by replaying the
 # program itself on an opaque input: whatever its wrapper does — here, feed
@@ -417,7 +380,6 @@ _link_text = \pname \pq \selfq
             (equal v1 (_var "(stack (sz t) L)"))) u) hyps)
       (equal (List.length hyps) 1) △)
     (_emit selfq _fuel _st0 pq (_var "t"))
-# : untyped: more than 10000 nodes
 
 # lean_size_proof name p — the module, as a file [△ (△ name "text/plain")
 # bytes]; none where no discovered loop value closes the replay.
@@ -445,7 +407,6 @@ _pipeline = \name \p \pq \selfq
         (_case_text selfq (_app (_app △ (_var "u")) (_var "v")) "fork u v"))
       (_case_text selfq (_app △ (_var "u")) "stem u"))
     (_case_text selfq △ "leaf")
-# : untyped: more than 10000 nodes
 lean_size_proof = \name \p
   let (Reflect.quote p) $ \pq
   (fix $ \self \avoid \k Snat.match Option.none (\k2
@@ -457,4 +418,3 @@ lean_size_proof = \name \p
         copt u)
       (_hunt _fuel avoid pq (_app △ (_var "u"))) △) k)
     [pq] (Snat.from_nat 3)
-# : untyped: more than 10000 nodes

@@ -3,11 +3,9 @@
 
 # The picture:
 coords = \t \y \x [x; y; t]
-# : DAC0 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △)))) (△ …))))))) …)
 
 # On the board: 50.5 frames a second.
 coords_show = Pico.Matrix.show 505 coords
-# : 2BEA (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △))))) (△ (△ (△ …) …) …))
 
 # The image to flash:
 Pico.Matrix.flash "coords.uf2" [coords_show]

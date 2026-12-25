@@ -1,7 +1,5 @@
 _to_string = Bench.violations_to_string
-# : B3B9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △) (△ (△ △) (△ … …))) …) …)))) …)) …)
 _chars = [['0']; ['9']; ['A']; ['z']; [' ']; [10]; [13]; ['~']; [200]]
-# : 7A74 (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) …)))))) …) …)
 Bench.check_variants Char.is_digit { "fastest": Char.is_digit__fastest } _chars
 # = ok
 Bench.check_variants Char.is_uppercase { "fastest": Char.is_uppercase__fastest } _chars

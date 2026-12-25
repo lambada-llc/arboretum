@@ -19,7 +19,7 @@ dag="node submodules/tree-calculus/bin/dag.js"
 # them into src/.dag-bundle-linked, which what goes out to lambada below is cut
 # from; canonicalize that into src/.dag-bundle-canonical; and evaluate the
 # top-level expressions, recording results in the sources.
-$lambada build --root src --out expect-test-out --type-of Types.of
+$lambada build --root src --out expect-test-out
 
 # Take the compilers back out of the library they are part of, as one tree, so
 # that the lambada submodule ships what this repository just built from its

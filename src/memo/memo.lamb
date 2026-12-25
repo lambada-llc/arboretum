@@ -17,11 +17,8 @@
 # additionally accepts stems of [sg]-shaped trees, [mk_gen_fork] forks of an
 # [g1]-shaped left and [g2]-shaped right tree.
 gen_leaf = \alt \f triage (f △) (\_ alt) (\_ \_ alt)
-# : 32F3 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 mk_gen_stem = \sg \alt \f triage (f △) (sg alt $ \u f $ △ u) (\_ \_ alt)
-# : 82A0 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 mk_gen_fork = \g1 \g2 \alt \f triage (f △) (\_ alt) (g1 (\_ alt) $ \u g2 alt $ \v f $ △ u v)
-# : 1F23 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)))))))) …)
 
 # General constructor from per-shape options.
 # [leaf] : option of △  (is △ a valid input?)
@@ -31,38 +28,29 @@ mk_generator = \leaf \stem \fork \alt \f triage
     (Option.match alt f leaf)
     (Option.match (\_ alt) (\sg sg alt (\u f $ △ u)) stem)
     (Option.match (\_ \_ alt) (Pair.match $ \g1 \g2 g1 (\_ alt) (\u g2 alt (\v f $ △ u v))) fork)
-# : F68F (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 
 gen_bool = mk_gen_stem gen_leaf
-# : 1546 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 gen_any1 = \g mk_generator (Option.some △) (Option.some g) (Option.some $ △ g g)
-# : 1C06 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 gen_list = \gelem fix $ \self \max_len List.match
   gen_leaf
   (\hd \tl mk_gen_fork gelem $ self $ Nat.pred $ △ hd tl)
   max_len
-# : D384 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 gen_byte = gen_list gen_bool 8
-# : 4506 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # 7-bit ASCII shape. For predicates that are constant beyond code point 127
 # (i.e. agree with the precompute fallback there, as ASCII classifiers do),
 # this builds the same table as [gen_byte] at roughly half the cost: bytes
 # >= 128 fall through to the fallback instead of being enumerated.
 gen_ascii = gen_list gen_bool 7
-# : 8B2C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # 6-bit ASCII shape. For predicates that are constant beyond code point 63
 # (e.g. [is_digit], [is_whitespace], [is_newline], whose true sets all live
 # below 64), this halves [gen_ascii]'s cost again: bytes >= 64 fall through
 # to the fallback instead of being enumerated, yielding the same table.
 gen_ascii_low = gen_list gen_bool 6
-# : 649B (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # Like [mk_gen_fork] but rejects △ (a number ending here) into [alt], pinning
 # the input to an exact bit-length instead of "at most".
 mk_gen_fork_strict = \g1 \g2 \alt \f triage alt (\_ alt) (g1 (\_ alt) $ \u g2 alt $ \v f $ △ u v)
-# : D941 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)))))))) …)
 # Matches only the set bit (boolean true = △△).
 _gen_set = \alt \f triage alt (gen_leaf alt $ \u f $ △ u) (\_ \_ alt)
-# : C1C8 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 # Upper-half ASCII shape: exactly-7-bit code points 64..127 (high bit set). The
 # mirror image of [gen_ascii_low]: for predicates that are constant (== fallback)
 # below 64 — e.g. [is_uppercase], [is_lowercase], [is_alpha], whose true sets
@@ -70,32 +58,25 @@ _gen_set = \alt \f triage alt (gen_leaf alt $ \u f $ △ u) (\_ \_ alt)
 # only the 64 upper code points. Below 64 the strict forks fall through to the
 # fallback; the final [_gen_set] pins the high bit so the lower half is skipped.
 gen_ascii_high = mk_gen_fork_strict gen_bool $ mk_gen_fork_strict gen_bool $ mk_gen_fork_strict gen_bool $ mk_gen_fork_strict gen_bool $ mk_gen_fork_strict gen_bool $ mk_gen_fork_strict gen_bool $ mk_gen_fork_strict _gen_set gen_leaf
-# : 8B45 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Precompute a function over all inputs matching a generator shape.
 # For inputs outside the shape, returns the fallback value [alt].
 # A generator IS the precompute function — application is the identity.
 precompute_alt = \g g
-# : 0F72 (△ (△ (△ △)) △)
 
 # Precompute a multi-argument function with fallback.
 # Curried arguments are precomputed left-to-right over the given generators.
 precompute_alt_multi = \alt List.foldr (\g \acc \f g alt $ \x acc $ f x) (\f f)
-# : 6D75 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))) …)) …)
 
 # Like precompute_alt but without a fallback (behavior undefined outside shape).
 precompute = \g g _
-# : 93D5 (△ (△ (△ (△ (△ △)) △)) (△ △ △))
 
 # Like precompute_alt_multi but without a fallback.
 precompute_multi = List.foldr (\g \acc \f g _ $ \x acc $ f x) (\f f)
-# : CDB9 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Tests: precompute Bool.not
 _not = precompute gen_bool Bool.not
-# : C83A (△ (△ (△ △) (△ (△ △ (△ △ △)) (△ △ (△ △ △)))) (△ … …))
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 _not false
 # = true
 _not true
@@ -103,7 +84,6 @@ _not true
 
 # Tests: precompute_multi Bool.and (two boolean args)
 _and = precompute_multi [gen_bool; gen_bool] Bool.and
-# : C65A (△ (△ (△ (△ △ (△ (△ △ (△ △ △)) (△ △ (△ △ △)))) …) …) …)
 _and false false
 # = false
 _and false true
@@ -115,7 +95,6 @@ _and true true
 
 # Tests: precompute_alt with fallback
 _not_alt = precompute_alt gen_bool false Bool.not
-# : C83A (△ (△ (△ △) (△ (△ △ (△ △ △)) (△ △ (△ △ △)))) (△ … …))
 _not_alt false
 # = true
 _not_alt true
@@ -129,7 +108,6 @@ equal (mk_gen_fork gen_bool gen_leaf false id) (mk_generator (Option.some △) O
 
 # Tests: eval cost reduction from precomputation
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 Bench.run [Bool.and; true; true]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 1 0  0  1  0 |   0   2

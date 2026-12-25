@@ -4,19 +4,15 @@
 # The tree in preorder: 0 a leaf, 1 a stem, k + 1 a fork with diagonals k long.
 _kinds = \n fix $ \g \t \a \acc triage (\a List.cons 0 acc) (\c \a List.cons 1 (g c a acc))
   (\l \r \a Pair.match (\lr \k Pair.match (\al \ar List.cons (Nat.succ (n k)) (g l al (g r ar acc))) lr) a) t a
-# : 0721 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 # The window's places as moves: r, l, d a column right or left or a row down, s
 # none, j a jump; and where the jumps go.
 _move = \x \y \x2 \y2 Bool.if (equal y y2)
   (Bool.if (equal x x2) (Option.some 's') (Bool.if (equal x2 (Nat.succ x)) (Option.some 'r') (Bool.if (equal x (Nat.succ x2)) (Option.some 'l') Option.none)))
   (Bool.if (Bool.and (equal x x2) (equal y2 (Nat.succ y))) (Option.some 'd') Option.none)
-# : 11F6 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _moves = fix $ \r \x \y List.match (Pair.create "" []) (\p \rest Pair.match (\x2 \y2 Pair.match (\ms \js
     triage (Pair.create (List.cons 'j' ms) (List.cons x2 (List.cons y2 js))) (\m Pair.create (List.cons m ms) js) _ (_move x y x2 y2))
   (r x2 y2 rest)) p)
-# : 1FE4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _numbers = \l List.join "," (List.map Nat.to_string l)
-# : E527 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 
 _style = "
   :root{color-scheme:dark;--bg:#0c0e11;--panel:#14171c;--line:#262b33;--fg:#e3e7ec;--muted:#8d97a4;--accent:#f0b43c;--leaf:#ff5a52;--stem:#46d17a;--fork:#5f8dff;--edge:#8e949c;--edge2:#474b51;--off:#1a1e24;--mono:ui-monospace,Menlo,Consolas,monospace}
@@ -56,7 +52,6 @@ _style = "
   .speeds button[aria-pressed=true]{background:var(--off);color:var(--fg)}
   input[type=range]{width:100%;accent-color:var(--accent)}
   @media (max-width:820px){.viewer{grid-template-columns:minmax(0,1fr)}aside{position:static;order:-1}h1{font-size:28px}}"
-# : untyped: more than 10000 nodes
 
 _body = \title \lede List.concat_list ["
   <main>
@@ -96,7 +91,6 @@ _body = \title \lede List.concat_list ["
     </aside>
   </section>
   </main>"]
-# : untyped: more than 10000 nodes
 
 _script = "
   const S = 2;
@@ -234,12 +228,9 @@ _script = "
   });
   show(0);
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);"
-# : untyped: more than 10000 nodes
 
 _title = "Selfie path"
-# : 83C6 (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ △ …)))))) …)
 _lede = "The selfie show draws its own tree and slides the board's 25 &times; 25 window over it, one pixel a frame, a strip of 25 rows at a time from the top down. Its tree is the one the build generates from selfie.lamb, a smaller tree that gives the program back. Below: its path over that tree, frame by frame."
-# : 8D95 (△ (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ … …))))))) …)
 page = \fps \tree
   let Pico.Matrix.Selfie.iter $ \iter
   let Pico.Matrix.Selfie.inc $ \inc
@@ -267,4 +258,3 @@ page = \fps \tree
   const kinds = ["; _numbers (_kinds n tree ann []); "], start = ["; _numbers [x; y]; "], steps = '"; steps; "', jumps = ["; _numbers jumps;
         "], fps = "; Nat.to_string fps; " / 10;"; _script]]])
     (_moves x y rest)) first) places
-# : untyped: more than 10000 nodes

@@ -8,19 +8,12 @@
 # once the magnitude is zero, as `is_zero` and `to_string` do.
 
 create = Pair.create
-# : 0001 △
 is_negative = Pair.fst
-# : 41CE (△ (△ △ △) (△ △))
 abs = Pair.snd
-# : 566E (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 from_nat = create false
-# : 0203 (△ △)
 negate = Pair.match $ \sign \val create (Bool.not sign) val
-# : 2087 (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ (△ △) (△ △ △)) …)))
 zero = from_nat 0
-# : 0732 (△ △ △)
 is_zero = Pair.match $ \_ \val Nat.is_zero val
-# : B986 (△ (△ △ △) (△ △ (△ (△ (△ △) △) (△ △ (△ △ △)))))
 
 # Opposite signs: the larger magnitude wins and the result takes its sign.
 # `sign` is a's, kept when a's magnitude is the larger one and negated otherwise.
@@ -31,37 +24,25 @@ _add_opposite = \sign \av \bv Bool.match
   (\av \bv create sign $ Nat.sub av bv)
   (\av \bv create (Bool.not sign) $ Nat.sub bv av)
   (Nat.is_lte av bv) av bv
-# : E1BB (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 add = \a \b
   Pair.let a $ \as \av
   Pair.let b $ \bs \bv
   Bool.match (\av \bv create as $ Nat.add av bv) (_add_opposite as) (Bool.xor as bs) av bv
-# : 27A6 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 sub = \a \b add a (negate b)
-# : 78C4 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 mul = \a \b create (Bool.xor (is_negative a) (is_negative b)) (Nat.mul (abs a) (abs b))
-# : A4C0 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 to_string = Pair.match $ \sign \val Bool.match (△ 45) id (Bool.or (Bool.not sign) (Nat.is_zero val)) $ Nat.to_string val
-# : A3D8 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))
 # A negative has no `Nat`, so it clamps to zero.
 to_nat = Pair.match $ \sign \val Bool.match val 0 sign
-# : 27FA (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …))))) …))
 
 _p3 = from_nat 3
-# : 1DD4 (△ △ (△ (△ △) (△ (△ △) △)))
 _p5 = from_nat 5
-# : 2505 (△ △ (△ (△ △) (△ △ (△ (△ △) △))))
 _p10 = from_nat 10
-# : 2C36 (△ △ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))
 _n3 = negate _p3
-# : 21F4 (△ (△ △) (△ (△ △) (△ (△ △) △)))
 _n6 = negate (from_nat 6)
-# : 2925 (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))
 
 _to_string = to_string
-# : A3D8 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))
 add _p3 _p5
 # = 8
 add _p10 _n3
@@ -96,7 +77,6 @@ mul _p5 zero
 # = 0
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 to_nat _p10
 # = 10
 to_nat _n3
@@ -109,7 +89,6 @@ abs _p5
 # = 5
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 is_negative _p5
 # = false
 is_negative _n3

@@ -1,12 +1,8 @@
 to_nat = fix $ \self Snat.match 0 (\pred Nat.succ (self pred))
-# : A9A0 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 from_nat = \n Fn.pow n Snat.succ Snat.zero
-# : 05E8 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)) …)) …)) …)) …)
 to_string = \n Nat.to_string (to_nat n)
-# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 
 _to_string = to_string
-# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 Snat.zero
 # = 0
 Snat.one

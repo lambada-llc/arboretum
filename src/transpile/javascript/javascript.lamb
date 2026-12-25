@@ -6,7 +6,6 @@
 # argument, and popping from the end walks down the operator spine.
 
 to_array = \x (fix $ \self \x \rest △ '[' $ triage (\rest rest) self (\x \y \rest self y $ △ ',' $ self x rest) x $ △ ']' rest) x ""
-# : 1C23 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 # A program mapping a string to a string becomes a JavaScript arrow function
 # doing the same, with no imports: the array literal, a dozen-line reduction
@@ -44,10 +43,8 @@ of_string_string = \program List.concat_list ["arg => {
   const toN = f => toL(f).reduceRight((acc, b) => 2 * acc + (toB(b) ? 1 : 0), 0);
   const toS = f => toL(f).map(toN).map(x => String.fromCodePoint(x)).join('');
   return toS(result); }"]
-# : untyped: more than 10000 nodes
 
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 to_array △
 # = "[]"
 to_array (△ △)

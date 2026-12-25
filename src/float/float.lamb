@@ -6,35 +6,23 @@
 
 # === Formats ===
 f16 = Pair.create 5  10
-# : 1ECB (△ (△ (△ △) (△ △ (△ (△ △) △))) (△ △ (△ (△ △) (△ … …))))
 f32 = Pair.create 8  23
-# : 427A (△ (△ △ (△ △ (△ △ (△ (△ △) △)))) (△ (△ △) (△ (△ …) …)))
 f64 = Pair.create 11 52
-# : 8E43 (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) △)))) (△ △ (△ … …)))
 
 exp_bits   = Pair.fst
-# : 41CE (△ (△ △ △) (△ △))
 frac_bits  = Pair.snd
-# : 566E (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 total_bits = \format Nat.add 1 $ Nat.add (exp_bits format) (frac_bits format)
-# : 0D49 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …))) …))) …)) …))) …)
 
 exp_max  = \format Nat.sub (Nat.pow2 (exp_bits format)) 1
-# : 9514 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))) …)) …)
 bias     = \format Nat.sub (Nat.pow2 (Nat.pred (exp_bits format))) 1
-# : E4A8 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))) …)) …)
 frac_max = \format Nat.sub (Nat.pow2 (frac_bits format)) 1
-# : 4AEF (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))) …)) …)
 
 # === Representation: Scott-encoded tagged sum ===
 V \= Zero fmt s | Inf fmt s | Nan fmt | Fin fmt s e m
 
 zero     = Zero
-# : E64F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △))))))))) (△ (△ …) …))
 infinity = Inf
-# : A575 (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 nan      = Nan
-# : E88A (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))
 
 create = \format \sign \exp_r \man_n
   Bool.match
@@ -44,41 +32,26 @@ create = \format \sign \exp_r \man_n
       (Nat.is_zero exp_r))
     (Bool.match (Nan format) (Inf format sign) (Nat.is_zero man_n))
     (equal exp_r (exp_max format))
-# : 5F1A (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 # === Accessors ===
 fmt      = \v v (\f \_ f) (\f \_ f) (\f f) (\f \_ \_ \_ f)
-# : A661 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ …)))) …)) …)) …)
 sign     = \v v (\_ \s s) (\_ \s s) (\_ false) (\_ \s \_ \_ s)
-# : B3FE (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 exp_raw  = \v v (\_ \_ 0) (\f \_ exp_max f) (\f exp_max f) (\_ \_ \e \_ e)
-# : 5ED4 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 mantissa = \v v (\_ \_ 0) (\_ \_ 0) (\_ 1) (\_ \_ \_ \m m)
-# : DB71 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 
 # === Predicates ===
 is_zero      = \v v (\_ \_ true)  (\_ \_ false) (\_ false) (\_ \_ \_ \_ false)
-# : F8B3 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 is_infinity  = \v v (\_ \_ false) (\_ \_ true)  (\_ false) (\_ \_ \_ \_ false)
-# : 9A97 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 is_nan       = \v v (\_ \_ false) (\_ \_ false) (\_ true)  (\_ \_ \_ \_ false)
-# : 7A5B (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 is_finite    = \v v (\_ \_ true)  (\_ \_ false) (\_ false) (\_ \_ \_ \_ true)
-# : FAB5 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 is_negative  = sign
-# : B3FE (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 is_subnormal = \v v (\_ \_ false) (\_ \_ false) (\_ false) (\_ \_ \e \m Bool.and (Nat.is_zero e) (Bool.not (Nat.is_zero m)))
-# : A760 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 is_normal    = \v v (\_ \_ false) (\_ \_ false) (\_ false) (\_ \_ \e \_ Bool.not (Nat.is_zero e))
-# : CD5B (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 
 # === Sign manipulation ===
 negate   = \v v (\f \s Zero f (Bool.not s)) (\f \s Inf f (Bool.not s)) (\f Nan f) (\f \s \e \m Fin f (Bool.not s) e m)
-# : 4EBF (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 abs      = \v v (\f \_ Zero f false) (\f \_ Inf f false) (\f Nan f) (\f \_ \e \m Fin f false e m)
-# : 3BCB (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 copysign = \a \b let (sign b) $ \s a (\f \_ Zero f s) (\f \_ Inf f s) (\f Nan f) (\f \_ \e \m Fin f s e m)
-# : 0986 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 
 # === Bit encoding / decoding ===
 encode = \v v
@@ -86,21 +59,17 @@ encode = \v v
   (\f \s List.concat [s] $ List.concat (Bin.to_msb (Bin.of_nat (exp_bits f) (exp_max f))) (Bin.to_msb (Bin.of_nat (frac_bits f) 0)))
   (\f   List.concat [false] $ List.concat (Bin.to_msb (Bin.of_nat (exp_bits f) (exp_max f))) (Bin.to_msb (Bin.of_nat (frac_bits f) 1)))
   (\f \s \e \m List.concat [s] $ List.concat (Bin.to_msb (Bin.of_nat (exp_bits f) e)) (Bin.to_msb (Bin.of_nat (frac_bits f) m)))
-# : untyped: more than 10000 nodes
 
 decode = \format \bits
   create format
     (List.match false (\h \_ h) bits)
     (Bin.to_nat (Bin.of_msb (List.take (exp_bits  format) (List.drop 1 bits))))
     (Bin.to_nat (Bin.of_msb (List.take (frac_bits format) (List.drop (Nat.add 1 (exp_bits format)) bits))))
-# : 9433 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ (△ …) …)) …))) …)
 
 # === Scientific notation (decimal) ===
 
 _pow10     = \n Fn.pow n (Nat.mul_const 10) 1
-# : 6EFF (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)) …)) …)) …)) …)
 _round_div = \a \b Nat.div (Nat.add (Nat.double a) b) (Nat.double b)
-# : 290D (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 _to_ratio = \f
   let (fmt f) $ \format
@@ -115,7 +84,6 @@ _to_ratio = \f
        (Nat.is_gte eraw shift))
     (Pair.create mn (Nat.pow2 (Nat.sub shift 1)))
     (Nat.is_zero eraw)
-# : untyped: more than 10000 nodes
 
 # The recursive branch is deferred behind a lambda bound to the scaled operand
 # and forced by the trailing argument: passing the recursive call directly would
@@ -135,7 +103,6 @@ _norm10_up = fix $ \self \den \num \mag
     (\d self d num (Nat.succ mag))
     (Nat.is_gte num den10)
     den10
-# : 96E8 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _norm10_down = fix $ \self \num \den \mag
   Bool.match
@@ -143,14 +110,12 @@ _norm10_down = fix $ \self \num \den \mag
     (\_ Pair.create (Pair.create num den) (Pair.create true mag))
     (Nat.is_gte num den)
     (Nat.mul_const 10 num)
-# : C0F2 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _norm10 = \num \den
   Bool.match
     (_norm10_down num den 0)
     (_norm10_up   den num 0)
     (Nat.is_gte num den)
-# : ECC4 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ (△ …) …)) …))) …)
 
 _exp10_inc = Pair.match $ \neg \mag
   Bool.match
@@ -160,26 +125,22 @@ _exp10_inc = Pair.match $ \neg \mag
       (Pair.create false 1)
       (Nat.is_zero mag))
     neg
-# : EC8B (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …))))) …))
 
 _exp10_str = Pair.match $ \neg \mag
   List.concat "e"
   $ List.concat (Bool.match "+" "-" (Bool.and neg (Bool.not (Nat.is_zero mag))))
                 (Nat.to_string mag)
-# : 6713 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …)))))) …))
 
 _insert_dot = \prec \digits
   Bool.match
     (List.match digits (\h \t △ h (△ '.' t)) digits)
     digits
     (Nat.is_zero prec)
-# : 5599 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …))))) …))) …)
 
 _zero_scientific = \prec
   List.concat
     (Bool.match (List.concat "0." (List.repeat prec '0')) "0" (Nat.is_zero prec))
     "e+0"
-# : 8A6E (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …))) …)) …)
 
 _render_digits = \prec \is_neg \nm \dn \exp10
   let (Nat.to_string (_round_div (Nat.mul nm (_pow10 prec)) dn))    $ \m_str
@@ -189,7 +150,6 @@ _render_digits = \prec \is_neg \nm \dn \exp10
   List.concat (Bool.match "" "-" is_neg)
   $ List.concat (_insert_dot prec digits)
   $ _exp10_str final_exp
-# : untyped: more than 10000 nodes
 
 _render_nonzero = \prec \is_neg \f
   Pair.match (\num \den
@@ -198,31 +158,25 @@ _render_nonzero = \prec \is_neg \f
       nd)
     $ _norm10 num den)
   $ _to_ratio f
-# : untyped: more than 10000 nodes
 
 to_string_scientific = \prec \f f
   (\_ \_ _zero_scientific prec)
   (\_ \s Bool.match "Infinity" "-Infinity" s)
   (\_ "NaN")
   (\_ \s \_ \_ _render_nonzero prec s f)
-# : untyped: more than 10000 nodes
 
 to_string = to_string_scientific 6
-# : untyped: more than 10000 nodes
 
 # === Arithmetic helpers ===
 
 _bit_at  = \k \n List.match false (\h \_ h) (Nat.shr k n)
-# : 883D (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △))))))) (△ (△ …) …))
 _low_nz  = \k \n List.foldr Bool.or false (List.take k n)
-# : 145F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 
 _rshift_round = \shr \sig
   let (Nat.pred shr) $ \shr1
   let (Nat.shr shr sig) $ \kept
   let (Bool.and (_bit_at shr1 sig) (Bool.or (_low_nz shr1 sig) (_bit_at 0 kept))) $ \roundup
   Bool.match kept (Nat.succ kept) roundup
-# : EFAD (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # The encode chain takes precomputed format-derived constants:
 #   emax     = exp_max fmt          (= 2^eb - 1)
@@ -238,14 +192,12 @@ _fmt_consts = \fmt \k
   let (Nat.double implicit) $ \implicit2
   let (exp_max fmt) $ \emax
   k fb fb1 implicit implicit2 emax
-# : 319B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 _pack_at = \fmt \emax \s \er \man
   Bool.match
     (Fin fmt s er man)
     (Inf fmt s)
     (Nat.is_lte emax er)
-# : 80B1 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 _pack_rounded = \fmt \emax \implicit \implicit2 \s \er \kept2
   Bool.match
@@ -255,14 +207,12 @@ _pack_rounded = \fmt \emax \implicit \implicit2 \s \er \kept2
       (_pack_at fmt emax s (Nat.succ er) 0)
       (Nat.is_lte emax (Nat.succ er)))
     (equal kept2 implicit2)
-# : A1A6 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 
 _encode_normal = \fmt \emax \implicit \implicit2 \fb1 \s \bw \er \sig
   Bool.match
     (_pack_rounded fmt emax implicit implicit2 s er (_rshift_round (Nat.sub bw fb1) sig))
     (_pack_at fmt emax s er (Nat.sub (Nat.shl (Nat.sub fb1 bw) sig) implicit))
     (Nat.is_lte bw fb1)
-# : untyped: more than 10000 nodes
 
 _encode_finite = \fmt \emax \implicit \implicit2 \fb1 \s \sig \e_min
   let (List.length sig) $ \bw
@@ -271,7 +221,6 @@ _encode_finite = \fmt \emax \implicit \implicit2 \fb1 \s \sig \e_min
     (_encode_normal fmt emax implicit implicit2 fb1 s bw (Nat.sub bwe fb1) sig)
     (create fmt s 0 (Nat.shl (Nat.pred e_min) sig))
     (Nat.is_lte bwe fb1)
-# : untyped: more than 10000 nodes
 
 _encode_shifted = \fmt \emax \implicit \implicit2 \fb1 \s \sig \a_exp \b_exp
   Bool.match
@@ -279,7 +228,6 @@ _encode_shifted = \fmt \emax \implicit \implicit2 \fb1 \s \sig \a_exp \b_exp
      _encode_finite fmt emax implicit implicit2 fb1 s (_rshift_round shr sig) 1)
     (_encode_finite fmt emax implicit implicit2 fb1 s sig (Nat.sub a_exp b_exp))
     (Nat.is_lt b_exp a_exp)
-# : untyped: more than 10000 nodes
 
 # === Addition ===
 
@@ -291,18 +239,15 @@ _sig_of = \implicit \ma \za
     (\ma Bool.match (Nat.add implicit) (\_ implicit) (Nat.is_zero ma) ma)
     id
     za ma
-# : 3CAD (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))) …)
 
 # True exponent for alignment: ea if normal, 1 if subnormal (ea=0).
 # Cheaper than Nat.max ea 1 — a Bool dispatch instead of a bit-list walk.
 _e_of = \ea \za Bool.match ea 1 za
-# : FFE9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)) …))) …)) …)
 
 # Prepare one operand: hand its significand and true exponent to [k].
 _operand = \implicit \e \m \k
   let (Nat.is_zero e) $ \z
   k (_sig_of implicit m z) (_e_of e z)
-# : A87A (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …))))) …)
 
 _add_finite_core = \fmt \sa \ea \ma \sb \eb \mb
   _fmt_consts fmt $ \fb \fb1 \implicit \implicit2 \emax
@@ -321,7 +266,6 @@ _add_finite_core = \fmt \sa \ea \ma \sb \eb \mb
       (Nat.is_lte bb aa))
     (_encode_finite fmt emax implicit implicit2 fb1 sa (Nat.add aa bb) e_min)
     (equal sa sb)
-# : untyped: more than 10000 nodes
 
 add = \a \b a
   (\fa \sa b
@@ -340,10 +284,8 @@ add = \a \b a
     (\_ \sb b)
     (\_ Nan fa)
     (\_ \sb \eb \mb _add_finite_core fa sa ea ma sb eb mb))
-# : untyped: more than 10000 nodes
 
 sub = \a \b add a (negate b)
-# : untyped: more than 10000 nodes
 
 # === Multiplication ===
 
@@ -355,7 +297,6 @@ _mul_finite_core = \fmt \s_r \sa \ea \ma \sb \eb \mb
     (Nat.mul sig_a sig_b)
     (Nat.add e_a e_b)
     (Nat.add (Nat.div2 emax) fb)
-# : untyped: more than 10000 nodes
 
 mul = \a \b a
   (\fa \sa let (Bool.xor sa (sign b)) $ \s_r b
@@ -374,7 +315,6 @@ mul = \a \b a
     (\_ \_ Inf fa s_r)
     (\_ Nan fa)
     (\_ \sb \eb \mb _mul_finite_core fa s_r sa ea ma sb eb mb))
-# : untyped: more than 10000 nodes
 
 # === Division ===
 
@@ -390,7 +330,6 @@ _div_finite_core = \fmt \s_r \sa \ea \ma \sb \eb \mb
   _encode_shifted fmt emax implicit implicit2 fb1 s_r q_with_sticky
     (Nat.add e_a (Nat.add (Nat.div2 emax) fb))
     (Nat.add e_b (Nat.succ shift))
-# : untyped: more than 10000 nodes
 
 div = \a \b a
   (\fa \sa let (Bool.xor sa (sign b)) $ \s_r b
@@ -409,7 +348,6 @@ div = \a \b a
     (\_ \_ Zero fa s_r)
     (\_ Nan fa)
     (\_ \sb \eb \mb _div_finite_core fa s_r sa ea ma sb eb mb))
-# : untyped: more than 10000 nodes
 
 # === Ordering ===
 
@@ -418,10 +356,8 @@ _mag_lt = \ea \ma \eb \mb
     (Nat.is_lt ea eb)
     (Nat.is_lt ma mb)
     (equal ea eb)
-# : B605 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 _mag_gt = \ea \ma \eb \mb _mag_lt eb mb ea ma
-# : EFE9 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))) …)
 
 is_lt = \a \b a
   (\_ \_ b
@@ -444,19 +380,13 @@ is_lt = \a \b a
         (\_ \_ \_ \_ sa)
         (Bool.match _mag_lt _mag_gt sa)
         (equal sa sb) ea ma eb mb))
-# : B31C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 is_gt  = \a \b is_lt b a
-# : 26D5 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …)
 _neither_nan = \a \b Bool.and (Bool.not (is_nan a)) (Bool.not (is_nan b))
-# : B486 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 is_lte = \a \b Bool.and (_neither_nan a b) (Bool.not (is_lt b a))
-# : 670C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 is_gte = \a \b Bool.and (_neither_nan a b) (Bool.not (is_lt a b))
-# : F353 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 gt_zero = \v v (\_ \_ false) (\_ \_ false) (\_ false) (\_ \s \_ \_ Bool.not s)
-# : 8D8E (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …)) …)
 
 # === Conversion to/from Nat ===
 
@@ -466,37 +396,28 @@ of_nat = \format \n
      _encode_finite format emax implicit implicit2 fb1 false n (Nat.add (Nat.div2 emax) fb))
     (\_ Zero format false)
     (Nat.is_zero n) n
-# : untyped: more than 10000 nodes
 
 # An Int (sign and magnitude); a negative zero gives -0.
 of_int = \format Pair.match $ \sign \n
   let (of_nat format n) $ \x Bool.match x (negate x) sign
-# : untyped: more than 10000 nodes
 
 _to_nat = \op \f f
   (\_ \_ 0)
   (\_ \_ 0)
   (\_ 0)
   (\fmt \s \_ \_ Bool.match (\f Pair.match op (_to_ratio f)) (\_ 0) s f)
-# : untyped: more than 10000 nodes
 
 floor = _to_nat Nat.div
-# : untyped: more than 10000 nodes
 ceil  = _to_nat $ \num \den Nat.div (Nat.add num (Nat.pred den)) den
-# : untyped: more than 10000 nodes
 round = _to_nat _round_div
-# : untyped: more than 10000 nodes
 
 # === Integer power ===
 pow_int = \f \n Fn.pow n (mul f) (of_nat (fmt f) 1)
-# : untyped: more than 10000 nodes
 
 # === Transcendentals: log, exp ===
 
 ln_2   = \fmt div (of_nat fmt 6931471805599453)  (of_nat fmt 10000000000000000)
-# : untyped: more than 10000 nodes
 log2_e = \fmt div (of_nat fmt 14426950408889634) (of_nat fmt 10000000000000000)
-# : untyped: more than 10000 nodes
 
 _exp_taylor = \fmt \r
   let (of_nat fmt 1) $ \one_f
@@ -505,15 +426,12 @@ _exp_taylor = \fmt \r
       (add one_f (div (mul acc r) (of_nat fmt k)))
       (Nat.pred k)
   ) state) (Pair.create one_f 9))
-# : untyped: more than 10000 nodes
 
 _pow2_signed = \fmt \k_neg \k_mag
   let (pow_int (of_nat fmt 2) k_mag) $ \pos
   Bool.match (\_ pos) (\fmt div (of_nat fmt 1) pos) k_neg fmt
-# : untyped: more than 10000 nodes
 
 _round_signed = \f Pair.create (sign f) (round (abs f))
-# : untyped: more than 10000 nodes
 
 exp = \x
   let (fmt x) $ \fmt0
@@ -528,7 +446,6 @@ exp = \x
         let (sub x k_ln2) $ \r
         mul (_exp_taylor fmt0 r) (_pow2_signed fmt0 k_neg k_mag)
       ) (_round_signed (mul x (log2_e fmt0))))
-# : untyped: more than 10000 nodes
 
 _atanh_series = \fmt \z
   let (mul z z) $ \z2
@@ -537,7 +454,6 @@ _atanh_series = \fmt \z
       (add (div z (of_nat fmt (Nat.add (Nat.double k) 1))) (mul z2 acc))
       (Nat.pred k)
   ) state) (Pair.create (Zero fmt false) 7))
-# : untyped: more than 10000 nodes
 
 # log of either zero is -inf, as IEEE 754 has it: -0 is a zero, not a negative
 # number, so it does not take the NaN that a negative finite value does.
@@ -565,12 +481,10 @@ log = \x
           m_nat)
         (\_ Nan fmt0)
         s m_nat)
-# : untyped: more than 10000 nodes
 
 # === Tests ===
 
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 exp_bits f16
 # = 5
 exp_bits f32
@@ -621,7 +535,6 @@ frac_bits (fmt (zero f64 false))
 # = 52
 
 _to_string = to_string
-# : untyped: more than 10000 nodes
 zero f32 false
 # = 0.000000e+0
 zero f32 true
@@ -635,24 +548,15 @@ nan f32
 
 # Reference values at f32:
 _one_f32           = of_nat f32 1
-# : 4714 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _two_f32           = of_nat f32 2
-# : A577 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _neg_one_f32       = negate _one_f32
-# : 6B70 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _half_f32          = create f32 false 126 0
-# : 22B8 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _min_subnormal_f32 = create f32 false 0 1
-# : C77E (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _max_subnormal_f32 = create f32 false 0 (frac_max f32)
-# : C083 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _min_normal_f32    = create f32 false 1 0
-# : 1932 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 _max_finite_f32    = create f32 false 254 (frac_max f32)
-# : 8404 (△ △ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …))))
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 is_zero (zero f32 false)
 # = true
 is_zero (zero f32 true)
@@ -710,7 +614,6 @@ is_finite    (nan f32)
 
 # Sign manipulation: negate / abs / copysign.
 _to_string = to_string
-# : untyped: more than 10000 nodes
 negate _one_f32
 # = -1.000000e+0
 negate _neg_one_f32
@@ -758,7 +661,6 @@ copysign (zero f32 false) _neg_one_f32
 
 # Encoded length must equal total_bits.
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 List.length (encode (zero f16 false))
 # = 16
 List.length (encode _one_f32)
@@ -768,10 +670,8 @@ List.length (encode (of_nat f64 1))
 
 # Bit layouts (MSB-first, '1'/'0' per bit).
 _bits_to_str = \b Nat.bits_to_dstring b ""
-# : 1D46 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 _bits_to_str (encode (zero f32 false))
 # = "00000000000000000000000000000000"
 _bits_to_str (encode (zero f32 true))
@@ -793,7 +693,6 @@ _bits_to_str (encode (infinity f16 false))
 
 # encode/decode round-trips.
 _to_string = to_string
-# : untyped: more than 10000 nodes
 decode f32 (encode (zero f32 false))
 # = 0.000000e+0
 decode f32 (encode (zero f32 true))
@@ -819,7 +718,6 @@ decode f16 (encode (of_nat f16 1))
 
 # Scientific notation.
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 to_string_scientific 6 (zero f32 false)
 # = "0.000000e+0"
 to_string_scientific 6 (zero f32 true)
@@ -881,7 +779,6 @@ to_string_scientific 4 (of_nat f64 1)
 # === Addition ===
 
 _to_string = to_string
-# : untyped: more than 10000 nodes
 
 # NaN propagation: NaN + x = x + NaN = NaN.
 add (nan f32) _one_f32
@@ -987,7 +884,6 @@ sub (infinity f32 false) (infinity f32 false)
 
 # Magnitude sanity via decimal scientific output.
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 to_string_scientific 6 (add _one_f32             _one_f32)
 # = "2.000000e+0"
 to_string_scientific 6 (add _half_f32            _half_f32)
@@ -1012,7 +908,6 @@ to_string_scientific 4 (add (of_nat f64 1) (of_nat f64 1))
 # === Conversion ===
 
 _to_string = to_string
-# : untyped: more than 10000 nodes
 of_nat f32 0
 # = 0.000000e+0
 of_nat f32 1
@@ -1028,17 +923,14 @@ of_int f32 (Int.from_nat 12)
 of_int f32 (Int.negate $ Int.from_nat 12)
 # = -1.200000e+1
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 is_negative (of_int f32 (Int.negate Int.zero))
 # = true
 _to_string = to_string
-# : untyped: more than 10000 nodes
 of_nat f64 1
 # = 1.000000e+0
 
 # Scientific rendering of of_nat outputs (sanity check).
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 to_string_scientific 4 (of_nat f32 1)
 # = "1.0000e+0"
 to_string_scientific 4 (of_nat f32 2)
@@ -1050,7 +942,6 @@ to_string_scientific 6 (of_nat f32 1000000)
 
 # floor / ceil / round on integers, halves, and out-of-range values.
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 floor (zero     f32 false)
 # = 0
 floor _one_f32
@@ -1101,7 +992,6 @@ floor (of_nat f64 1000000000)
 # === Multiplication ===
 
 _to_string = to_string
-# : untyped: more than 10000 nodes
 
 # NaN and infinity propagation.
 mul (nan f32)             _one_f32
@@ -1149,7 +1039,6 @@ mul _neg_one_f32 _two_f32
 
 # Magnitude sanity via decimal rendering.
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 to_string (mul _two_f32           (of_nat f32 3))     # 6
 # = "6.000000e+0"
 to_string (mul (of_nat f32 12)    _half_f32)          # 6
@@ -1163,7 +1052,6 @@ to_string (mul _min_subnormal_f32 _half_f32)          # underflow -> 0
 
 # NaN propagation.
 _to_string = to_string
-# : untyped: more than 10000 nodes
 div (nan f32) _one_f32
 # = NaN
 div _one_f32  (nan f32)
@@ -1198,7 +1086,6 @@ div _neg_one_f32     _two_f32
 # = -5.000000e-1
 
 _to_string = String.to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 to_string (div (of_nat f32 1)   (of_nat f32 3))   # 1/3
 # = "3.333333e-1"
 to_string (div (of_nat f32 22)  (of_nat f32 7))   # ~pi
@@ -1209,7 +1096,6 @@ to_string (div _max_finite_f32  _half_f32)        # overflow -> infinity
 # === Ordering ===
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 is_lt _one_f32                  _two_f32
 # = true
@@ -1267,7 +1153,6 @@ gt_zero (nan f32)
 # === Integer power ===
 
 _to_string = to_string
-# : untyped: more than 10000 nodes
 pow_int _two_f32      0
 # = 1.000000e+0
 pow_int _two_f32      1
@@ -1288,7 +1173,6 @@ pow_int (zero f32 false) 5
 # Math.log, printed with toExponential(4) — so each can be checked in a JS
 # console.
 _to_string = to_string_scientific 4
-# : untyped: more than 10000 nodes
 
 # exp: identities, integer points, signed zero/inf passthrough.
 exp (zero f32 false)            # 1

@@ -15,19 +15,14 @@
 
 # ── The strip ────────────────────────────────────────────────────────────────
 side = 25
-# : 3056 (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))
 _clock = 18
-# : 2C36 (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))
 _data = 19
-# : 3056 (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) △)))))
 _led = 25
-# : 3056 (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) △)))))
 
 # The pins as SIO outputs: FUNCSEL 5, pads at their reset value but no longer
 # isolated (ISO) — 4 mA, pull-down, Schmitt — and output enabled. The control
 # registers are addressed from the clock pin's, the lowest.
 _pins = [_clock; _data; _led]
-# : 89B6 (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) △))))) (△ (△ … …) …))
 _gpio_out = List.concat_list
   [ Pico.arm_ldr_to Pico.R0 "=gpio_ctrl"; Pico.arm_movs Pico.R1 5
   ; List.concat_map (\p Pico.arm_str_offset Pico.R1 Pico.R0 (Nat.mul 8 (Nat.sub p _clock))) _pins
@@ -37,7 +32,6 @@ _gpio_out = List.concat_list
   ; Pico.arm_movs Pico.R1 (Nat.sum (List.map (\p Nat.pow2 (Nat.sub p _clock)) _pins)); Pico.arm_lsls Pico.R1 Pico.R1 _clock
   ; Pico.arm_str_offset Pico.R1 Pico.R0 56                 # GPIO_OE_SET
   ]
-# : untyped: more than 10000 nodes
 
 # The strip's drivers light an LED in proportion to its value, the eye does
 # not: a channel at 154 shows as about 60% where a screen would show 30%, so
@@ -51,17 +45,12 @@ _gpio_out = List.concat_list
 # built by additions alone.
 _gamma_thresholds = (fix $ \self List.match (\_ \_ []) (\_ \rest \t \d △ t (self rest (Nat.add t d) (Nat.add d 132651000))))
   (List.range 255) 16581375 132651000
-# : untyped: more than 10000 nodes
 _gamma_reach = \x fix $ \self \k \ts List.match (\k △ k ts) (\t \rest \k
     Bool.match (\k △ k ts) (\k self (Nat.succ k) rest) (Nat.is_lte t x) k) ts k
-# : 6895 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _gamma_walk = fix $ \self \k \ts List.match [] (\v \rest
     Pair.match (\k \ts △ k (self k ts rest)) (_gamma_reach (Nat.mul 4 (Nat.pow v 5)) k ts))
-# : 044C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _gamma = _gamma_walk 0 _gamma_thresholds (List.range 256)
-# : 4262 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _corrected = List.map (\c List.nth_or 0 c _gamma)
-# : 21C6 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 List.join " " $ List.map (compose (List.join ",") (List.map Nat.to_string)) $ List.map _corrected [[255; 154; 60]; [10; 95; 25]; [64; 32; 0]; [255; 255; 255]; [0; 0; 0]]
 # = 255,72,7 0,22,1 8,1,0 255,255,255 0,0,0
 
@@ -93,7 +82,6 @@ _color = List.concat_list
   ; Pico.arm_mov Pico.R0 Pico.R1
   ; Pico.arm_pop [Pico.R4; Pico.R5; Pico.PC]
   ]
-# : untyped: more than 10000 nodes
 
 # gamma(r0) -> r0: 0xRRGGBB, each channel through _gamma; r1-r3 clobbered.
 _gamma_word = List.concat_list
@@ -104,7 +92,6 @@ _gamma_word = List.concat_list
   ; Pico.arm_mov Pico.R0 Pico.R1
   ; Pico.arm_bx Pico.LR
   ]
-# : untyped: more than 10000 nodes
 
 # Every pixel into the target frame, in the chain's order. The stage is
 # applied a coordinate at a time, [stage t] once a frame, that to y once a row,
@@ -116,10 +103,8 @@ _gamma_word = List.concat_list
 # way, r6 t. The stack holds [stage t], then [stage t y], where the collector
 # sees them, then where the next pixel goes, then the stage.
 _mark = \offset List.concat (Pico.arm_adr Pico.R0 "state") (Pico.arm_str_offset Pico.R7 Pico.R0 offset)
-# : untyped: more than 10000 nodes
 _back_to = \offset List.concat_list
   [Pico.arm_adr Pico.R0 "state"; Pico.arm_ldr_offset Pico.R7 Pico.R0 offset]
-# : untyped: more than 10000 nodes
 _render = List.concat_list
   [ Pico.arm_adr Pico.R0 "state"; Pico.arm_ldr_offset Pico.R7 Pico.R0 0   # last frame's trees are all garbage
   ; Pico.arm_movs Pico.R0 0; Pico.arm_str_sp Pico.R0 0; Pico.arm_str_sp Pico.R0 4            # no stale roots
@@ -143,14 +128,12 @@ _render = List.concat_list
   ; Pico.arm_adds Pico.R5 1; Pico.arm_cmp_imm Pico.R5 side; Pico.arm_bne_to "pixel"
   ; Pico.arm_subs Pico.R4 1; Pico.arm_bcs_to "row"
   ]
-# : untyped: more than 10000 nodes
 
 # What is shown out to the strip, gamma corrected, 24 bits per LED, red's most significant first: a
 # bit is taken on the clock's rising edge, and a clock held low for 500 µs
 # latches the chain. Each delay iteration takes at least two cycles, so at
 # 150 MHz a half bit is at least 0.5 µs and the latch at least 870 µs.
 _delay = \rd \n List.concat_list [Pico.arm_movs rd n; Pico.arm_subs rd 1; Pico.arm_bne_up 2]
-# : EE4A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 _send = List.concat_list
   [ Pico.label "send"
   ; Pico.arm_push [Pico.LR]
@@ -177,7 +160,6 @@ _send = List.concat_list
   ; Pico.set_single_bit Pico.R3 _led; Pico.arm_str_offset Pico.R3 Pico.R2 40   # the onboard LED toggles once per frame
   ; Pico.arm_pop [Pico.PC]
   ]
-# : untyped: more than 10000 nodes
 
 # Power draw that jumps from one frame to the next can upset a marginal supply,
 # so what is shown moves toward the target by at most [step] a frame sent (8
@@ -194,7 +176,6 @@ _send = List.concat_list
 # fast things change is the program's to say — a picture that should hold
 # still for a while is one t does not change for a while.
 _byte = \s \a List.concat_list [Pico.arm_mov s a; Pico.arm_lsrs_reg s Pico.R5; Pico.arm_uxtb s s]   # s = channel r5 of a
-# : untyped: more than 10000 nodes
 _slew = List.concat_list
   [ Pico.label "slew"
   ; Pico.arm_push [Pico.R6]
@@ -241,7 +222,6 @@ _slew = List.concat_list
   ; Pico.arm_cmp_imm Pico.R7 0; Pico.arm_bne_to "slew_pixel"
   ; Pico.arm_pop [Pico.R6]; Pico.arm_b_to "send"
   ]
-# : untyped: more than 10000 nodes
 
 # ── The button ───────────────────────────────────────────────────────────────
 # BOOTSEL switches shows. The button pulls the flash's chip select low, so it
@@ -262,7 +242,6 @@ _darken = \buffer List.concat_list
   [ Pico.arm_ldr_to Pico.R0 buffer; Pico.arm_movs Pico.R1 0; Pico.arm_movs Pico.R2 side; Pico.arm_muls Pico.R2 Pico.R2
   ; Pico.arm_stmia Pico.R0 [Pico.R1]; Pico.arm_subs Pico.R2 1; Pico.arm_bne_up 4
   ]
-# : untyped: more than 10000 nodes
 _bootsel = List.concat_list
   [ Pico.label "bootsel"
   ; Pico.arm_ldr_to Pico.R0 "=qspi_ss_ctrl"; Pico.arm_ldr_offset Pico.R1 Pico.R0 0
@@ -273,7 +252,6 @@ _bootsel = List.concat_list
   ; Pico.arm_lsls Pico.R3 Pico.R3 5                                                            # QSPI_CSN into carry
   ; Pico.arm_bx Pico.LR
   ]
-# : untyped: more than 10000 nodes
 _button = \count List.concat_list
   [ Pico.label "button"
   ; Pico.arm_push [Pico.R0; Pico.R1; Pico.R2; Pico.R3; Pico.LR]
@@ -292,17 +270,13 @@ _button = \count List.concat_list
   ; Pico.arm_ldr_to Pico.R0 "=flash"; Pico.arm_ldr_offset Pico.R1 Pico.R0 0; Pico.arm_mov Pico.SP Pico.R1               # the vector table's stack
   ; Pico.arm_ldr_offset Pico.R0 Pico.R0 4; Pico.arm_bx Pico.R0                                           # and reset vector
   ]
-# : untyped: more than 10000 nodes
 
 # ── The firmware ─────────────────────────────────────────────────────────────
 _const = \l \items List.concat (Pico.label l) items
-# : AFCF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 _hex_word = compose Pico.word Nat.from_hex
-# : EB47 (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ … …))) …))) …))) …)
 # The pictures shown and to be shown, one word per LED in chain order, at the
 # top of SRAM; below them the heap.
 _heap_end = Nat.sub (Nat.from_hex "20082000") (Nat.mul 8 (Nat.mul side side))
-# : F8BF (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ … …)))))))
 _pool = \shows
   let (List.length (Pair.fst (Asm.image 8 16 shows))) $ \n
   List.concat_list
@@ -330,7 +304,6 @@ _pool = \shows
       (\a \leaf Pair.match (\bytes \root List.concat (Asm.u32 root) bytes) (Asm.image leaf (Nat.add a 4) shows))
       "leaf"]
   ]
-# : untyped: more than 10000 nodes
 
 # [settle] keeps sending frames until the picture is reached before the next t:
 # for a program that takes far longer to work a picture out than to send one,
@@ -410,7 +383,6 @@ _machine = \shows let (List.length shows) $ \count Asm.assemble Pico.machine_bas
   ; Pico.collect
   ; _pool shows
   ]
-# : untyped: more than 10000 nodes
 
 # A show: a program, t counting frames, and how the machine shows it — whether
 # it settles, and the step it slews by — and how many frames a second, in
@@ -419,13 +391,9 @@ _machine = \shows let (List.length shows) $ \count Asm.assemble Pico.machine_bas
 # then to t, y and x: [show_staged] takes such a program, the others one that
 # needs no stage.
 show_staged = \step \fps \program △ (△ false step) (△ fps program)
-# : 3715 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 show_slewing = \step \fps \program show_staged step fps (\_ program)
-# : E3D3 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 show = show_slewing 8
-# : B15C (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 show_settled = \fps \program △ (△ true 8) (△ fps (\_ program))
-# : 7800 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △) (△ △ (△ △ …))))))))) …)
 
 # [tc_firmware shows]: one machine with all of [shows] in its image. The loader
 # copies it to SRAM, last word first, and runs it there; it takes the show the
@@ -444,7 +412,6 @@ tc_firmware = \shows
   ; _const "=size" $ Pico.word (List.length machine)
   ; Pico.label "machine"; [Asm.Bytes machine]
   ]
-# : untyped: more than 10000 nodes
 
 # ── Checking it ──────────────────────────────────────────────────────────────
 # What the board shows, as text to check a simulation against: [frames show n]
@@ -452,9 +419,7 @@ tc_firmware = \shows
 # one frame closer to the image of f t, f the show's program, or as many as it
 # takes to reach it, if the show settles.
 _coords = List.range side
-# : 2971 (△ △ (△ (△ (△ △) △) (△ (△ △ (△ (△ △) △)) (△ (△ … …) …))))
 _image = \f \t let (f t) $ \ft List.map (\y let (ft y) $ \fty List.map (\x let (fty x) $ \c List.map (\i Asm.byte (List.nth_or 0 i c)) [0; 1; 2]) _coords) _coords
-# : 39F9 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 # A pixel a step closer, as _slew has it. The recursions get self as an
 # argument: evaluation is eager, so anything a branch could compute without
 # it would be computed whichever branch is taken.
@@ -465,35 +430,26 @@ _line = \step \s \t
       List.zip_with (\s \t let (Nat.shr 16 (Nat.mul (Nat.diff s t) r)) $ \m Bool.match (Nat.sub s m) (Nat.add s m) (Nat.is_lte s t)) s t)
     (\_ t)
     (Nat.is_lte d step) d
-# : untyped: more than 10000 nodes
 _toward = \step \s \t
   let (List.zip_with Nat.min s t) $ \m
   let (_line step s m) $ \n
   Bool.match n (_line step m t) (equal n m)
-# : untyped: more than 10000 nodes
 # Red to green a step of 128 at a time, frame by frame:
 let (\s _toward 128 s [0; 255; 0]) $ \go let (go [255; 0; 0]) $ \a let (go a) $ \b
   List.join " " $ List.map (compose (List.join ",") (List.map Nat.to_string)) [a; b; go b]
 # = 127,0,0 0,128,0 0,255,0
 _step = \step List.zip_with (List.zip_with (_toward step))
-# : untyped: more than 10000 nodes
 # n frames toward target, settling or not, then the rest of them by [rest]
 _chase = \settle \step \target \rest fix $ \self \shown \n Nat.match (\_ []) (\m \shown
     let (_step step shown target) $ \next
     △ next (Bool.match rest self (Bool.and settle (Bool.not (equal next target))) next m)) n shown
-# : untyped: more than 10000 nodes
 _frames = \settle \step \f fix $ \self \shown \n \t Nat.match (\_ [])
   (\_ \t _chase settle step (_image f t) (\shown \n self shown n (Nat.succ t)) shown n) n t
-# : untyped: more than 10000 nodes
 _black = List.repeat side $ List.repeat side [0; 0; 0]
-# : CDF1 (△ (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ △ (△ △ …))) …)) …)
 _frame_text = \frame List.concat_map (\row
   List.concat_list ["  "; List.join " " (List.map (compose (List.concat_map Nat.byte_to_hex) _corrected) row); "\n"]) frame
-# : untyped: more than 10000 nodes
 _frames_text = \settle \step \f \n List.concat_map _frame_text (△ _black (_frames settle step f _black (Nat.pred n) 0))
-# : untyped: more than 10000 nodes
 frames = \show \n Pair.match (\how \paced Pair.match (\settle \step _frames_text settle step (Pair.snd paced 0) n) how) show
-# : untyped: more than 10000 nodes
 
 # [preview show n]: the show's first n frames as an animated SVG, each the image
 # of its program for that t, played at the show's pace — the pictures the
@@ -501,15 +457,12 @@ frames = \show \n Pair.match (\how \paced Pair.match (\settle \step _frames_text
 # LEDs. An LED is a circle whose fill steps through the colours it changes to,
 # at the frames it changes at.
 _pv_hex = \c List.concat_list ["#"; List.concat_map Nat.byte_to_hex c]
-# : 81F4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 _pv_key = \n \k let (Nat.to_string (Nat.div (Nat.mul k 10000) n)) $ \d       # k/n, to 4 places
   Bool.match (List.concat_list ["0."; List.concat_list (List.repeat (Nat.sub 4 (List.length d)) "0"); d]) "0" (Nat.is_zero k)
-# : untyped: more than 10000 nodes
 # An LED's colours, each with its key time, where they change.
 _pv_changes = \keys \cs List.reverse $ List.foldl (\l \kc
     triage [kc] _ (\last \_ Bool.match (△ kc l) l (equal (Pair.snd last) (Pair.snd kc))) l)
   [] (List.zip_with △ keys cs)
-# : CB43 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ …)) …))))))) …)
 _pv_led = \keys \dur \yx \cs
   let (List.map (Pair.match (\k \c △ k (_pv_hex c))) (_pv_changes keys cs)) $ \changes
   Pair.match (\y \x Xml.element "circle" [△ "cx" x; △ "cy" y; △ "r" "4"; △ "fill" (Pair.snd (List.head_or △ changes))]
@@ -518,10 +471,8 @@ _pv_led = \keys \dur \yx \cs
          △ "keyTimes" (List.join ";" (List.map Pair.fst changes));
          △ "values" (List.join ";" (List.map Pair.snd changes))] []])
       (List.drop 1 changes) changes)) yx
-# : untyped: more than 10000 nodes
 # An LED's centre, as written: cx or cy.
 _pv_at = List.map (\v Nat.to_string (Nat.add 5 (Nat.mul 10 v))) _coords
-# : FA97 (△ (△ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))) …) …)
 # The n key times and the centres are written once, and an LED's colours are
 # compared as bytes and written out only where they change: per LED per frame,
 # that work was most of what an SVG took.
@@ -535,16 +486,13 @@ preview = \show \n
     (△ (Svg.background "#000") (List.concat_list (List.zip_with (\yx \cs ["\n"; _pv_led keys dur yx cs])
       (List.concat_map (\y List.map (△ y) _pv_at) _pv_at)
       (List.foldr (List.zip_with △) (List.repeat (Nat.mul side side) []) frames))))
-# : untyped: more than 10000 nodes
 List.join " " $ List.map (_pv_key 7) [0; 1; 6]
 # = 0 0.1428 0.8571
 
 # The files a demo ends with: [svg name n show], n frames of the show as above,
 # and [flash name shows], the image to copy onto the board in BOOTSEL mode.
 svg = \name \n \show △ (△ name "image/svg+xml") (preview show n)
-# : untyped: more than 10000 nodes
 flash = \name \shows △ (△ name "application/octet-stream") (Pico.uf2 (tc_firmware shows))
-# : untyped: more than 10000 nodes
 
 # ── In a browser ─────────────────────────────────────────────────────────────
 # [viewer shows], what tc_firmware makes of [shows], as a web page that
@@ -563,7 +511,6 @@ _viewer_style = "
     button:focus-visible{outline:2px solid #6fd1bd;outline-offset:3px}
     label{font:600 13px system-ui,sans-serif;letter-spacing:.08em}
     output{color:#8a949e;font-variant-numeric:tabular-nums}"
-# : untyped: more than 10000 nodes
 _viewer_worker = "
   const L = { u: null, v: null }, T = { u: L, v: null };
   let programs, stages;
@@ -610,7 +557,6 @@ _viewer_worker = "
     if (!stages[i]) stages[i] = apply(programs[i], nat(i));
     postMessage({ show: i, t: e.data.t, frame: frame(stages[i], e.data.t) });
   };"
-# : untyped: more than 10000 nodes
 _viewer_script = \shows \root List.concat_list ["
   const fps = ["; List.join ", " (List.map (\show Nat.to_string (Pair.fst (Pair.snd show))) shows); "];
   const hex = document.getElementById('image').textContent, root = "; Nat.to_string root; ";
@@ -638,7 +584,6 @@ _viewer_script = \shows \root List.concat_list ["
   };
   document.querySelector('button').onclick = () => choose(current + 1);
   begin(); choose(0); requestAnimationFrame(tick);"]
-# : untyped: more than 10000 nodes
 viewer = \shows Pair.match (\bytes \root Html.page "Pico" _viewer_style
     [Xml.element "canvas" [△ "width" "500"; △ "height" "500"] [""];
      Xml.element "nav" []
@@ -648,4 +593,3 @@ viewer = \shows Pair.match (\bytes \root Html.page "Pico" _viewer_style
      Xml.element "script" [△ "type" "text/plain"; △ "id" "worker"] [_viewer_worker];
      Xml.element "script" [] [_viewer_script shows root]])
   (Asm.image 8 16 (List.map (\show Pair.snd (Pair.snd show)) shows))
-# : untyped: more than 10000 nodes

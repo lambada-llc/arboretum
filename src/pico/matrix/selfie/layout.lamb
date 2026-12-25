@@ -7,37 +7,27 @@
 # column, neighbouring rows included. The walk's state is △ g n: n the need so
 # far, g how far below it the overlap is now.
 _up = Pair.match $ \g \n △ (△ (Pair.create 0 (Snat.succ n)) (\g Pair.create g n)) _ g
-# : E677 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …))))) …))
 _down = Pair.match $ \g \n Pair.create (Snat.succ g) n
-# : 83B7 (△ (△ △ △) (△ (△ (△ △ △)) △))
 # [_step ud ra s lb]: s after a row; rises count before falls, so that
 # neighbouring rows are compared too.
 _step = \ud \ra \s \lb
   (\a \b △ (△ (\s a (b s)) (\_ \s b (a s))) _ (ra (\_ false) (\_ true) false) s) (ud lb) (ud ra)
-# : E248 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # A fork's k: the least with 2k ≥ need + 2, shared from the list 1 … 256.
 _half = fix $ \h △ (△ Pair.fst (\p \ks △ (△ (Pair.fst (Pair.snd ks)) (\q h q (Pair.snd ks))) _ p)) _
-# : A201 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _ks_step = Pair.match $ \v \l Pair.create (triage _ id _ v) (List.cons v l)
-# : DE3D (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 _ks = \iter \church (\n Pair.snd (church n _ks_step _ (Pair.create n []))) (iter 0 256 Snat.succ)
-# : A32B (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …)))) …))))) …))) …)
 # One walk down both children's outlines finds the need and merges them; where
 # one ends, the other's edge takes over its side.
 _nm_end = \iter \dec \church \s \f (\k Pair.create k (f (church k dec _ (church k dec _ 0)))) (_half (Pair.snd s) (_ks iter church))
-# : A413 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 # [_jsum s f g j]: s plus the sum of x − y over j's △ x y.
 _jsum = \s \f \g fix (\r triage s _ (\p \l Pair.match (\x \y x f g (y g f (r l))) p))
-# : 830B (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 # Only the longer outline goes on.
 _nm_over = \ud \inc \dec \church \fin \e \j \rest \mk \s fin (ud e s) (\m2k List.cons (mk (church (e inc dec (_jsum m2k inc dec j)))) rest)
-# : 05A1 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 # Both go on: the left edge from the left child, the right from the right.
 _nm_next = \ud \w \jl \jr \ca \la \ra \hb \cb \s Pair.match (\lb \rb
     Pair.match (\k \rows Pair.create k (List.cons (Pair.create la rb) rows))
       (w (_step ud ra s lb) (List.cons (Pair.create lb la) jl) (List.cons (Pair.create ra rb) jr) ca cb))
   hb
-# : 278D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 # The walk, [w s jl jr ca cb]: state s, the moves so far on each side, and the
 # rows still to come.
 _nm = \iter \inc \dec \church (\ud
@@ -49,11 +39,9 @@ _nm = \iter \inc \dec \church (\ud
       ca cb s)
     (_nm_over ud inc dec church fin))
   (_nm_end iter dec church)) (\x x _up _down)
-# : CEA8 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 lay = \iter \inc \dec \church
   (\nm \diag fix $ \r △ (△ (Pair.create [] []) (\c Pair.match (\a \rows Pair.create a (List.cons (Pair.create Pico.Matrix.Selfie.zero Pico.Matrix.Selfie.zero) rows)) (r c)))
     (\a \b Pair.match (\aa \ca Pair.match (\ab \cb
       Pair.match (\k \rows Pair.create (Pair.create (Pair.create aa ab) k) (diag k rows)) (nm (Pair.create 0 0) [] [] ca cb))
       (r b)) (r a)))
   (_nm iter inc dec church) (\k church k (List.cons (Pair.create const const)) _)
-# : 9A05 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)

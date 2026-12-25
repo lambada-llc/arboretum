@@ -122,13 +122,9 @@ Term = _leaf | _var n | _app f x
 # [_extends v w] — "w names a part the splitting of v produced" — is exactly
 # "v is a proper suffix of w". Fresh Snat variables get one-element names.
 _extends = \v fix $ \self triage false (\_ false) (\_ \tl Bool.or (equal tl v) (self tl))
-# : 2002 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _part = \i \v △ i v
-# : 0001 △
 _fresh = \g [g]
-# : 1283 (△ (△ △) (△ △ △))
 _input = _fresh Snat.zero
-# : 0732 (△ △ △)
 
 # The abstract Snat: a multiset of atoms — [_one] a literal successor, [_sz v]
 # the size of tree variable v, [_val v] the value of Snat variable v.
@@ -146,11 +142,8 @@ Atom = _one | _sz v | _val v | _res r
 #   _val := △ △ v
 #   _res := △ (△ △) r
 _atom4 = Atom_match
-# : E847 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _res_var = _atom4 Option.none (\_ Option.none) (\_ Option.none) Option.some
-# : C6BC (△ (△ △ (△ △ △)) (△ (△ (△ △ △) (△ △ △)) △))
 _has_res = \e List.any (\a Option.match false (\_ true) (_res_var a)) e
-# : 8CF7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Tree variables minted by [_gen_tree] carry their accounting in their name: a
 # fork head that no part- or counter-name has, then the list of part variables
@@ -160,28 +153,21 @@ _has_res = \e List.any (\a Option.match false (\_ true) (_res_var a)) e
 # split variable: disjoint proper parts never add up to the whole tree, so the
 # node count still strictly decreases and the induction stays well-founded.
 _gname = \parts △ (△ △ △) parts
-# : 0934 (△ (△ △ △))
 _gparts = triage Option.none (\_ Option.none)
   (\hd \tl triage Option.none (\_ Option.none) (\_ \_ Option.some tl) hd)
-# : 784D (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …))
 _disjoint = fix $ \self List.match true (\hd \tl Bool.and
   (List.all (\o Bool.not (Bool.or (equal hd o) (Bool.or (_extends hd o) (_extends o hd)))) tl)
   (self tl))
-# : 8644 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _below = \v \w Bool.match
   (Option.match false (\parts Bool.and (Bool.not (List.is_empty parts))
     (Bool.and (List.all (_extends v) parts) (_disjoint parts))) (_gparts w))
   true
   (_extends v w)
-# : FEEF (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 _remove = \x fix $ \self List.match Option.none
   (\hd \tl Bool.match (Option.map (△ hd) (self tl)) (Option.some tl) (equal hd x))
-# : 2A43 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _minus = \f \e List.foldl (\acc \x Option.bind (_remove x) acc) (Option.some e) f
-# : C674 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …))) …))) …))))) …)
 _spec_eq = \a \b Option.match false List.is_empty $ _minus a b
-# : A237 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ (△ (△ △) △) …)) …)))))) …)
 
 # Search combinators that stop at the first answer. List.any and List.all force
 # every element under eager reduction, and each element here is a whole subproof;
@@ -189,9 +175,7 @@ _spec_eq = \a \b Option.match false List.is_empty $ _minus a b
 # earlier ones leave the question open.
 _first = \f fix $ \self List.match Option.none
   (\hd \tl Option.match self (\x \_ Option.some x) (f hd) tl)
-# : 1399 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _all = \f fix $ \self List.match true (\hd \tl Bool.match (\_ false) self (f hd) tl)
-# : CA58 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # Delay a call until its branch is taken. Eager reduction evaluates an
 # application the moment none of its parts is an unbound variable, so a call
@@ -200,53 +184,43 @@ _all = \f fix $ \self List.match true (\hd \tl Bool.match (\_ false) self (f hd)
 # [_at u f] is [f], with u woven in as that variable: [_at u f a b] costs two
 # extra rule applications and computes nothing until u is bound.
 _at = \u \f f
-# : 16A3 (△ △ (△ (△ (△ △)) △))
 
 # First-order matching: pattern variables bind to subterms of the target.
 _capture = \n \t \s Option.match
   (Option.some $ △ (△ n t) s)
   (\prev Bool.match Option.none (Option.some s) (equal prev t))
   (List.lookup n s)
-# : 8933 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _match = fix $ \self \p \t \s triage
   (triage (Option.some s) (\_ Option.none) (\_ \_ Option.none) t)
   (\n _capture n t s)
   (\pf \px triage Option.none (\_ Option.none)
      (\tf \tx Option.match Option.none (\s2 self px tx s2) $ self pf tf s) t)
   p
-# : 67B2 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Hypotheses: [△ state (△ spec split_variable)].
 # The instance must send the split variable strictly below itself; that is the
 # measure that makes reuse an induction hypothesis rather than a circular claim.
 _image = \s \v Option.bind (triage Option.none (\w Option.some w) (\_ \_ Option.none)) $ List.lookup v s
-# : 8DE5 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ (△ △ △) (△ … …))) …)))))) …)
 _rename = \s _atom4 (Option.some _one) (\v Option.map _sz $ _image s v)
   (\v Option.map _val $ _image s v) (\r Option.map _res $ _image s r)
-# : 206B (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))) …)) …)) …)
 _fold = \a \t Pair.let a $ \state \r Pair.let r $ \spec \v
   Option.bind (\s Option.bind
     (\w Bool.match Option.none (Option.sequence $ List.map (_rename s) spec) $ _below v w)
     (_image s v))
     (_match state t [])
-# : C267 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Generalization: a subterm a hypothesis proves is a known Snat. Every caller
 # folds a hypothesis whose split variable must land on a variable, so a closed
 # subterm is never an instance: it is left out, and nothing under it is walked.
 _closedq = fix $ \self triage true (\_ false) (\f \x Bool.and (self f) (self x))
-# : 0A2E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _subterms = \t (fix $ \self \t \acc triage acc (\_ acc)
   (\f \x let (\u \l Bool.match (\l △ u (self u l)) (\l l) (_closedq u) l) $ \keep
     keep f $ keep x acc) t) t []
-# : 270B (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 _replace = \needle \v fix $ \self \t
   Bool.match (triage △ (\a △ a) (\f \x △ (self f) (self x)) t) v (equal t needle)
-# : C4ED (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 _generalize = \g \asms \e \s
   _first (\c _first (\a Option.bind (\f Option.map
     (\rest △ (_replace c (_var g) s) (△ (_val g) rest)) $ _minus f e) $ _fold a c) asms) (_subterms s)
-# : untyped: more than 10000 nodes
 
 # Generalization for the size measure: a subterm a hypothesis proves evaluates
 # to a known-size chain — its renamed spec is a core of part sizes over ⟨b⟩ —
@@ -275,27 +249,22 @@ _gen_tree = \asms \e \s
     Option.match (attempt [_one] (_fold a (_app △ c))) Option.some
       (attempt [] (_fold a c)))
     asms) (_subterms s)
-# : untyped: more than 10000 nodes
 
 # Case split: every tree is one of three shapes, every Snat one of two.
 _stem = \w _app △ (_var w)
-# : 480C (△ (△ (△ △ (△ △))) △)
 _shapes = \v let (_part Snat.zero v) $ \a let (_part Snat.one v) $ \b Bool.match
   [ △ △ []; △ (_stem a) [_one; _val a] ]
   [ △ △ [_one]
   ; △ (_stem a) [_one; _sz a]
   ; △ (_app (_stem a) (_var b)) [_one; _sz a; _sz b] ]
-# : 5C54 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 
 _cases = \recurse \s \v \rest _all
   (Pair.match $ \shape \atoms recurse (List.concat atoms rest) (Quoted.instantiate_eq v shape s))
-# : DBFF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _split = \recurse \e \s \v Option.match
   (\recurse Option.match (\_ false)
     (\rest \recurse _cases recurse s v rest $ _shapes v false) (_remove (_val v) e) recurse)
   (\rest \recurse _cases recurse s v rest $ _shapes v true)
   (_remove (_sz v) e) recurse
-# : 0C22 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))) …))))) …)
 
 # The single-△-argument positions down a state's right application spine,
 # each returned as the whole state with that occurrence replaced by [_var r]:
@@ -303,7 +272,6 @@ _split = \recurse \e \s \v Option.match
 _rgen_sites = \r fix $ \self triage [] (\_ []) (\f \x
   List.concat (triage [△ f (_var r)] (\_ []) (\_ \_ []) x)
     (List.map (△ f) (self x)))
-# : 3A7A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # ── REL: fold up to co-reduction with a paid difference ──────────────────────
 # The record pair's step hands the loop itself in as its accumulator, so its
@@ -377,29 +345,22 @@ _rgen_sites = \r fix $ \self triage [] (\_ []) (\f \x
 # the states these anchors describe never normalize.
 
 _cbudget = Snat.from_nat 2000
-# : B082 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _contish = \x Option.bind (Pair.match $ \t \b Option.match
     (Bool.match Option.none (Option.some t) (_closedq t)) (\_ Option.none) b)
   (Quoted.head_normalize _cbudget x)
-# : untyped: more than 10000 nodes
 # Replace every argument down a state's spine that reduces blocker-free to a
 # closed value by that value: a redex's parametric reduct, so the state's
 # meaning is unchanged and spellings from different routes meet.
 _seat_norm = fix $ \self triage △ (\n _var n)
   (\f \x _app (self f) (Option.match x id (_contish x)))
-# : untyped: more than 10000 nodes
 _stemq = triage Option.none (\_ Option.none)
   (\f \x triage (Option.some x) (\_ Option.none) (\_ \_ Option.none) f)
-# : F30D (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …))))) …))
 _spinel = \t (fix $ \self \t \acc triage (△ △ acc) (\n △ (_var n) acc)
   (\f \x self f (△ x acc)) t) t []
-# : 4602 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 _unspine = List.foldl _app
-# : 8415 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _split_at_var = \x \args (fix $ \self \pre List.match Option.none (\hd \tl
   Bool.match (\u _at u self (△ hd pre) tl) (\u Option.some (△ (List.reverse pre) tl))
     (equal hd (_var x)) △)) [] args
-# : 45ED (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …)))))) …))) …)) …)
 # The trailing (tree, seat) pairs, seats normalized: C between, △ to close.
 _tailn = \kv fix $ \self List.match Option.none (\v \tl List.match Option.none (\seat \tl2
   Option.bind (\cv List.match
@@ -407,14 +368,11 @@ _tailn = \kv fix $ \self List.match Option.none (\v \tl List.match Option.none (
       (\h2 \t2 Bool.match Option.none (Option.map (\r △ v (△ kv r)) (self tl2)) (equal cv kv))
       tl2)
     (_contish seat)) tl)
-# : untyped: more than 10000 nodes
 _usemark = [Snat.from_nat 10; Snat.from_nat 10]
-# : 60E3 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)))))))))) (△ (△ (△ (△ …))) …))
 # The anchor: △(P·x·C·T) and C·T as complete states, and the anchor key P·◇·C.
 _use_pack = \hd \pre \x \c \tn Option.some (△
   (_app △ (_unspine hd (List.concat pre (△ (_var x) (△ c tn)))))
   (△ (_unspine c tn) (_unspine hd (List.concat pre [_var _usemark; c]))))
-# : 285A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _rel_use_scan = \s \x Pair.let (_spinel s) $ \hd \args
   Bool.match Option.none
     (Option.bind (Pair.match $ \pre \rest
@@ -428,7 +386,6 @@ _rel_use_scan = \s \x Pair.let (_spinel s) $ \hd \args
         (List.all _closedq pre))
       (_split_at_var x args))
     (triage true (\_ false) (\_ \_ false) hd)
-# : untyped: more than 10000 nodes
 # REL proof nodes, a small language of their own: [△ tag payload] with
 #   0 SAME   1 FOLD (a pair hypothesis)   2 CASE (△ v kids)
 #   3 USE (△ x (△ obligation continuation))   4 IH (an obligation closed by
@@ -437,11 +394,9 @@ _rel_use_scan = \s \x Pair.let (_spinel s) $ \hd \args
 #   7 USEP2 (△ x (△ obligationL (△ obligationR continuation)), both sides
 #   anchored at the shared x)
 _rpf = \tag \payload △ tag payload
-# : 0001 △
 # One co-normalization round: both sides to value and blocker, stems aligned.
 # Answers [△ state (△ blocker (△ state2 (△ blocker2 F)))], none on a budget.
 _rstrips = Snat.from_nat 40
-# : 5051 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _rel_norm2 = \nfx fix $ \self \sfu \s \b \df
   Snat.match Option.none (\sfu
   Option.bind (Pair.match $ \sv \sb
@@ -456,7 +411,6 @@ _rel_norm2 = \nfx fix $ \self \sfu \s \b \df
       (_stemq sv) △)
     (nfx b))
   (nfx s)) sfu
-# : 515F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _rel_fold_try = \rasms \sn \bn \df _first (\h Pair.let h $ \hs \r Pair.let r $ \hb \r2
   Pair.let r2 $ \hf \v
   Option.bind (\s1 Option.bind (\s2
@@ -467,13 +421,9 @@ _rel_fold_try = \rasms \sn \bn \df _first (\h Pair.let h $ \hs \r Pair.let r $ \
       (_image s2 v))
     (_match hb bn s1))
   (_match hs sn [])) rasms
-# : untyped: more than 10000 nodes
 _relsize = 6000
-# : 7A5E (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ …) …)))))))
 _reldepth = Snat.from_nat 7
-# : 0E0F (△ (△ (△ (△ (△ (△ (△ △)))))))
 _relwork = Snat.from_nat 400
-# : 234E (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 # USE, always answering [△ fuel2 result] so what a failed attempt spent is
 # spent for the split that follows it too.
 _rel_try_use = \selfr \fuel \sn \bn \sb \df \rasms \obls \depth
@@ -500,9 +450,7 @@ _rel_try_use = \selfr \fuel \sn \bn \sb \df \rasms \obls \depth
         (_rel_use_scan sn x) u2)
       (_remove (_sz x) df) u)
     sb △
-# : untyped: more than 10000 nodes
 _kindq = List.match false (\h \tl Bool.or (equal h (Snat.from_nat 11)) (equal h (Snat.from_nat 12)))
-# : 3536 (△ (△ △ △) (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ …)) …)) …)))
 # The split: the variable the left side waits on when the difference owes its
 # size, else the variable both sides wait on, the difference untouched — case
 # exhaustion needs no atom. The goal pair enters the hypotheses either way.
@@ -530,7 +478,6 @@ _rel_split = \selfr \nfx \fuel \sn \bn \sb \bb \df \rasms \obls \depth
         (\_ Option.some x)
         (_remove (_sz x) df))
       sb) △) depth △
-# : 3E97 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …))))))) …))
 
 # USE∀: the anchor P·x·seat, its obligation stated over an opaque seat ĉ and
 # an opaque r̂ for the prefix's carried copies of x. Two anchors are the same
@@ -538,11 +485,8 @@ _rel_split = \selfr \nfx \fuel \sn \bn \sb \bb \df \rasms \obls \depth
 # for kind — matched in one pass where keys are compared, which no goal pays
 # for unless it holds anchors to compare against.
 _bij_fwd = \n _first (Pair.match $ \n2 \m2 Bool.match Option.none (Option.some m2) (equal n2 n))
-# : 8FBC (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …))) …))) …)
 _bij_bwdq = \m List.any (Pair.match $ \n2 \m2 equal m2 m)
-# : C9D8 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 _khead = List.match △ (\h \tl h)
-# : 41CE (△ (△ △ △) (△ △))
 # One matched pair of variable names: opaque names must pair bijectively,
 # kind kept; any other name must be the same name. Answers [△ ok pairs].
 _pk_name = \n \m \env Bool.match
@@ -554,7 +498,6 @@ _pk_name = \n \m \env Bool.match
         (_bij_fwd n env))
       (Bool.and (_kindq m) (equal (_khead n) (_khead m))))
     (_kindq n)
-# : CA40 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _pk_walk = fix $ \self \t \u \env triage
     (△ (triage true (\_ false) (\_ \_ false) u) env)
     (\n triage (△ false env) (\m _pk_name n m env) (\_ \_ △ false env) u)
@@ -562,9 +505,7 @@ _pk_walk = fix $ \self \t \u \env triage
       Pair.let (self f g env) $ \ok \env2
       Bool.match (△ false env2) (\u2 _at u2 self a b env2) ok △) u)
     t
-# : 421E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _pk_eq = \p \q Pair.fst (_pk_walk p q [])
-# : A97C (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △))))))) (△ (△ …) …))
 # Answers [△ seat (△ prefix-reversed head)]: the seat for the rewrite and the
 # raw anchor pieces. The obligation's sides and the anchor key are built from
 # the pieces only once the gates below ask for them — built here, every goal
@@ -582,9 +523,7 @@ _rel_usep_scan = \s \x Pair.let (_spinel s) $ \hd \args
         rev u2)
       (List.reverse args) u)
     (triage true (\_ false) (\_ \_ false) hd)) △
-# : EC1D (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _containsv = \n fix $ \self triage false (\m equal m n) (\f \a Bool.or (self f) (self a))
-# : AE4E (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 # Spawn or close a USE∀ obligation: by the family's induction hypothesis at a
 # strictly smaller x, else proven fresh with this anchor in progress; a cycle
 # at the same x, or a seat carrying this anchor's own ĉ (its instantiation
@@ -594,15 +533,12 @@ _containsv = \n fix $ \self triage false (\m equal m n) (\f \a Bool.or (self f) 
 # allowance, so however obligations nest the total work stays what the
 # outermost goal was given.
 _oblwork = Snat.from_nat 60
-# : 7879 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _charge = fix $ \self \n \fuel Snat.match (Option.some fuel) (\n2
   Snat.match Option.none (\f2 self n2 f2) fuel) n
-# : D343 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Every legitimate spawn sits near the top of its proof — a try's first
 # anchors, and the family handoffs inside obligations, whose own depth is
 # fresh — so a failing descent's deep re-anchors never each buy a search.
 _oblmin = Snat.from_nat 3
-# : 0607 (△ (△ (△ △)))
 # The induction hypothesis closes at any depth; only a fresh spawn is
 # depth-gated. A goal with no anchors in progress and no spawn depth left is
 # refused before the key or the obligation's sides are built.
@@ -610,24 +546,18 @@ _oblmin = Snat.from_nat 3
 # whose proof anchors again at the same x mints different identities, so the
 # circularity guard fires only on a seat carrying this very anchor's ĉ.
 _obl_cn = \k \x △ (Snat.from_nat 11) (△ k x)
-# : B646 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))) …)
 _obl_lvl = fix $ \self List.match Snat.zero (\h \tl Snat.succ (self tl))
-# : 6D5C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _obl_gate = \obls \depth
   List.match (Option.match false (\_ true) (_charge _oblmin depth)) (\h \tl true) obls
-# : A084 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …)
 # The anchor key and the obligation's subject, from the raw pieces: [△ key subject].
 _obl_parts = \raw \x \k Pair.let raw $ \seat \r1 Pair.let r1 $ \prer \hd
   let (List.map (Quoted.instantiate_eq x (_var (△ (Snat.from_nat 12) (△ k x)))) (List.reverse prer)) $ \pre
   △ (_unspine hd (List.concat pre [_var _usemark]))
     (_app △ (_unspine hd (List.concat pre [_var x; _var (_obl_cn k x)])))
-# : 7A3D (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _obl_ihq = \pk \x List.any (Pair.match $ \pk2 \x2 Bool.and (_pk_eq pk2 pk) (_extends x2 x))
-# : 7ECF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))))) …)
 _obl_cycq = \pk \x \k \obls \seat Bool.or
   (List.any (Pair.match $ \pk2 \x2 Bool.and (equal x2 x) (_pk_eq pk2 pk)) obls)
   (_containsv (_obl_cn k x) seat)
-# : 6EE2 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # The sub-proof draws on the caller's budget, up to the allowance: what it
 # leaves comes back to the caller, so however obligations nest the total
 # work stays what the outermost goal was given.
@@ -638,7 +568,6 @@ _obl_spawn = \selfr \fuel \wrapped \x \k \pk \obls
     (\rest \u Pair.let (_at u selfr _oblwork wrapped (_var (_obl_cn k x)) [_sz x] []
         (△ (△ pk x) obls) _reldepth) $ \rem \oblopt △ (Snat.add rest rem) oblopt)
     (_charge _oblwork fuel) △
-# : 757A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 # The induction hypothesis closes at any depth; only a fresh spawn is
 # depth-gated. A goal with no anchors in progress and no spawn depth left is
 # refused before the key or the obligation's sides are built.
@@ -657,7 +586,6 @@ _rel_oblp = \selfr \fuel \raw \x \obls \depth
     (\u △ fuel (Option.some (_rpf (Snat.from_nat 4) △)))
     (_obl_ihq pk x obls) △)
   (_obl_gate obls depth) △
-# : untyped: more than 10000 nodes
 # USE∀², both sides anchored at the shared blocked variable: the |x| − 1
 # payments cancel and the difference passes untouched to the seat pair.
 _rel_try_usep2 = \selfr \lz \fuel \sn \bn \sb \bb \df \rasms \obls \depth
@@ -683,7 +611,6 @@ _rel_try_usep2 = \selfr \lz \fuel \sn \bn \sb \bb \df \rasms \obls \depth
         bb △)
       sb △)
     lz △
-# : untyped: more than 10000 nodes
 # USE∀ plain: pay |x|, the spare stem landing on b as in USE.
 _rel_try_usep = \selfr \lz \fuel \sn \bn \sb \df \rasms \obls \depth
   Bool.match (\u △ fuel Option.none) (\u
@@ -700,7 +627,6 @@ _rel_try_usep = \selfr \lz \fuel \sn \bn \sb \df \rasms \obls \depth
         (_remove (_sz x) df) △)
       sb △)
     lz △
-# : untyped: more than 10000 nodes
 # USE∀ wrapped: s = △(P·x·seat) costs |x| with no spare stem — the stem the
 # strip loop could not pay is the obligation's own wrapper.
 _rel_try_usepw = \selfr \nfx \lz \fuel \sn \bn \df \rasms \obls \depth
@@ -723,7 +649,6 @@ _rel_try_usepw = \selfr \nfx \lz \fuel \sn \bn \df \rasms \obls \depth
         (nfx inner) △)
       (_stemq sn) △)
     lz △
-# : untyped: more than 10000 nodes
 # The eager judgment's dispatch is the shipped one, chosen once when _rel is
 # built: the seat-polymorphic stages must not even be constructed on its
 # goals — building their closures per goal is a cost the eager prover's
@@ -733,7 +658,6 @@ _rel_use_or_split_e = \selfr \nfx \fuel \sn \bn \sb \bb \df \rasms \obls \depth
   Option.match (\u _at u _rel_split selfr nfx fuel2 sn bn sb bb df rasms obls depth)
     (\pf \u △ fuel2 (Option.some pf))
     useopt △
-# : untyped: more than 10000 nodes
 _rel_use_or_split = \selfr \nfx \fuel \sn \bn \sb \bb \df \rasms \obls \depth
   Pair.let (_rel_try_use selfr fuel sn bn sb df rasms obls depth) $ \fuel2 \useopt
   Option.match (\u
@@ -759,7 +683,6 @@ _rel_use_or_split = \selfr \nfx \fuel \sn \bn \sb \bb \df \rasms \obls \depth
       (List.match (Option.match false (\_ true) (_charge _oblmin depth)) (\h \tl true) obls) u)
     (\pf \u △ fuel2 (Option.some pf))
     useopt △
-# : untyped: more than 10000 nodes
 # _rel nfx fuel q b F rasms obls depth — always [△ fuel2 result], the spent
 # fuel returned through failures too, so the work one attempt may do is
 # bounded whether or not its branches close.
@@ -775,7 +698,6 @@ _stem_blocker = fix $ \self \d \t Snat.match Option.none (\d2
       Option.match (\u _at u self d2 xv) (\bk \u Option.some bk) xb △)
     (Quoted.head_normalize _cbudget x))
   (_stemq t)) d
-# : untyped: more than 10000 nodes
 _rel = \nfx \lz fix $ \selfr \fuel \q \b \df \rasms \obls \depth
   Snat.match (△ △ Option.none) (\fuel
   Option.match (\u △ fuel Option.none) (\nr \u
@@ -798,14 +720,11 @@ _rel = \nfx \lz fix $ \selfr \fuel \q \b \df \rasms \obls \depth
         (Bool.and (List.is_empty df) (equal sn bn)) △))
       (Nat.is_lte (size sv) _relsize) △))
     (_rel_norm2 nfx _rstrips q b df) △) fuel
-# : untyped: more than 10000 nodes
 # One hypothesis, one paid difference: σ sends the hypothesis's only variable
 # — its split variable — to a tree variable the goal's spec owes, strictly
 # below it, and REL pays the rest. Answers [△ w proof].
 _only_var = \v fix $ \self triage true (\n equal n v) (\f \x Bool.and (self f) (self x))
-# : AF03 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _tree_atom = _atom4 Option.none Option.some (\_ Option.none) (\_ Option.none)
-# : C6BC (△ (△ △ △) (△ (△ (△ △ △) (△ △ (△ △ △))) △))
 _rel_try1 = \nfx \lz \q \e \hst \spec \v
   (Bool.match (\u Option.none) (\u
     _at u _first (\at2 Option.match Option.none (\w
@@ -818,21 +737,18 @@ _rel_try1 = \nfx \lz \q \e \hst \spec \v
           (_below v w)) △)
         (_tree_atom at2)) e)
     (Bool.and (Bool.not (_closedq hst)) (_only_var v hst))) △
-# : untyped: more than 10000 nodes
 _rel_stage_e = \nf \q \asms \e
   (Bool.match
     (\u Option.match false (\_ true) $ _at u _first (\a Pair.let a $ \hst \r
       Pair.let r $ \spec \v _at v _rel_try1 nf false q e hst spec v) asms)
     (\u false)
     (_has_res e)) △
-# : untyped: more than 10000 nodes
 
 # The prover. Every branch that can recurse is handed `self` only once it is
 # taken: under eager reduction a recursive call fires as soon as its arguments
 # are bound, whether or not its branch was selected, so an unguarded `self` here
 # would unfold the whole search space rather than the path the proof takes.
 _depth = Snat.from_nat 6
-# : 0C0D (△ (△ (△ (△ (△ (△ △))))))
 _prove = \nf fix $ \self \depth \g \asms \e \q
   Option.match (\_ false) (Pair.match $ \s \blocked \self       # NORMALIZE
     # SPLIT, held back until a branch below asks for it. The goal being split
@@ -879,7 +795,6 @@ _prove = \nf fix $ \self \depth \g \asms \e \q
       (List.any (\a Option.match false (_spec_eq e) $ _fold a s) asms)
       self)
   (nf q) self
-# : untyped: more than 10000 nodes
 
 # The two reduction orders, as the two normalizers the prover runs on. Both
 # normalize all the way down and both answer [none] rather than not returning,
@@ -888,22 +803,16 @@ _prove = \nf fix $ \self \depth \g \asms \e \q
 # is confluent — so running the lazy one over the eager one's result is not more
 # reduction, only the blocker read off it.
 _budget = Snat.from_nat 1000            # rule applications, eagerly
-# : D83A (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _head_budget = Snat.from_nat 40000      # head reductions, in normal order
-# : 
 _lazily = Quoted.normalize_lazy _head_budget
-# : untyped: more than 10000 nodes
 _eagerly = \q Option.bind _lazily $ Quoted.normalize_eager _budget q
-# : untyped: more than 10000 nodes
 
 _certify = \nf \p _prove nf _depth Snat.one [] [_sz _input] $ _app (Reflect.quote p) (_var _input)
-# : untyped: more than 10000 nodes
 
 # computes_size_eagerly p — [computes_size] and more: [p t] terminates in
 # every reduction order. False means "not certifiable here" as before, and now
 # covers running out of budget too, which is what makes this one total.
 computes_size_eagerly = _certify _eagerly
-# : untyped: more than 10000 nodes
 
 # ── The lazy certifier ────────────────────────────────────────────────────────
 # Everything below is [computes_size]: the prover above, extended until the
@@ -1004,51 +913,30 @@ Atomx = _one | _sz v | _val v | _starx k | _resx r
 #   _starx := △ (△ △) k
 #   _resx := △ (△ △ △) r
 _atomx = Atomx_match
-# : 1A43 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _is_star = _atomx false (\_ false) (\_ false) (\_ true) (\_ false)
-# : 1918 (△ (△ △ (△ △ △)) (△ (△ (△ △ △) (△ △ (△ △ (△ …)))) …))
 _is_res = _atomx false (\_ false) (\_ false) (\_ false) (\_ true)
-# : 16FA (△ (△ △ (△ △ △)) (△ (△ (△ △ △) (△ △ (△ △ △))) …))
 _star_name = _atomx Option.none (\_ Option.none) (\_ Option.none) (\k Option.some k) (\_ Option.none)
-# : DC4F (△ (△ △ (△ △ △)) (△ (△ (△ △ △) (△ △ △)) (△ △ …)))
 _core = List.filter (\a Bool.not (_is_star a))
-# : A0B0 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _stars = List.filter _is_star
-# : 2020 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _has_resx = List.any _is_res
-# : 9C20 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _atom_var = _atomx Option.none Option.some Option.some Option.none Option.none
-# : C693 (△ (△ △ △) (△ (△ △ (△ △ △)) (△ △ (△ △ △))))
 
 # Fresh names carry the proof path, so every star and hypothesis id minted
 # anywhere in the tree is globally distinct; the leading Snat says what kind
 # of name it is, and no tree variable starts above one (parts prepend 0 or 1).
 _n3 = Snat.succ Snat.two
-# : 0607 (△ (△ (△ △)))
 _n4 = Snat.succ _n3
-# : 0809 (△ (△ (△ (△ △))))
 _n5 = Snat.succ _n4
-# : 0A0B (△ (△ (△ (△ (△ △)))))
 _n6 = Snat.succ _n5
-# : 0C0D (△ (△ (△ (△ (△ (△ △))))))
 _n7 = Snat.succ _n6
-# : 0E0F (△ (△ (△ (△ (△ (△ (△ △)))))))
 _n8 = Snat.succ _n7
-# : 1011 (△ (△ (△ (△ (△ (△ (△ (△ △))))))))
 _n9 = Snat.succ _n8
-# : 1213 (△ (△ (△ (△ (△ (△ (△ (△ (△ △)))))))))
 _n10 = Snat.succ _n9
-# : 1415 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △))))))))))
 _n11 = Snat.succ _n10
-# : 1617 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)))))))))))
 _genname = \p △ Snat.two p
-# : 0607 (△ (△ (△ △)))
 _jname = \i \p △ _n3 (△ i p)
-# : 9546 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ △))))))))) △)
 _starname = \p △ _n4 p
-# : 0A0B (△ (△ (△ (△ (△ △)))))
 _resname = \p △ _n5 p
-# : 0C0D (△ (△ (△ (△ (△ (△ △))))))
 
 # Hypotheses: [△ state (△ spec (△ split_variable id))].
 # [_foldx] matches a hypothesis against a state: the split variable must land
@@ -1061,7 +949,6 @@ _resname = \p △ _n5 p
 # must land on a variable.
 _renamex = \s _atomx (Option.some _one) (\v Option.map _sz $ _image s v)
   (\v Option.map _val $ _image s v) (\_ Option.none) (\v Option.map _resx $ _image s v)
-# : 4D4E (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))) …)) …)) …)) …)
 _foldx = \a \t Pair.let a $ \state \r Pair.let r $ \spec \r2 Pair.let r2 $ \v \hid
   Option.bind (\s Option.bind
     (\w Bool.match Option.none
@@ -1070,20 +957,17 @@ _foldx = \a \t Pair.let a $ \state \r Pair.let r $ \spec \r2 Pair.let r2 $ \v \h
       (_below v w))
     (_image s v))
     (_match state t [])
-# : 00B2 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Proof nodes: [△ tag payload], tag an Snat.
 #   0 zero   1 value   2 peel   3 split   4 fold   5 generalize
 #   6 abstract   7 cut   8 end-of-phase   9 rgen   10 gen-tree   11 rel-fold
 _pf = \tag \payload △ tag payload
-# : 0001 △
 # Handlers take the payload; picking one costs only the tag walk.
 _pf_case = \p \z \va \pe \sp \fo \ge \ab \cu \st \rg \gt \rl Pair.let p $ \tag \pay
   (Snat.match z (\t1 Snat.match va (\t2 Snat.match pe
   (\t3 Snat.match sp (\t4 Snat.match fo (\t5 Snat.match ge
   (\t6 Snat.match ab (\t7 Snat.match cu (\t8 Snat.match st
   (\t9 Snat.match rg (\t10 Snat.match gt (\_ rl) t10) t9) t8) t7) t6) t5) t4) t3) t2) t1) tag) pay
-# : 15BF (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # The states a phase ends in: every tag-8 leaf naming this tail. An abstract
 # (or generalize) node proved its subtree for fresh variables standing for
@@ -1103,7 +987,6 @@ _ends = \star fix $ \self \p _pf_case p
   (Pair.match $ \_ self)
   (Pair.match $ \_ self)
   (\_ [])
-# : A796 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # ── ABSTRACT: induction strengthening ────────────────────────────────────────
 # Walk hypothesis state and goal state in parallel, collecting every variable
@@ -1118,13 +1001,11 @@ _collect = fix $ \self \p \t \path \acc triage
     (\tf \tx self px tx (△ false path) $ self pf tf (△ true path) acc)
     t)
   p
-# : AD83 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _replace_at = fix $ \self \path \sub \t List.match sub
   (\hd \tl triage △ (\a △ a)
     (\f \x (Bool.match (\_ △ f (self tl sub x)) (\_ △ (self tl sub f) x) hd) △) t)
   path
-# : F65C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # The lag junk of one state against a hypothesis a fold could use: positions
 # where the split variable captured anything but its strictly-smaller image.
@@ -1136,17 +1017,12 @@ _replace_at = fix $ \self \path \sub \t List.match sub
 # plus its arguments'. The junk cap is calibrated in this metric — the lag a
 # machine carries is two to seven nodes of value, whatever that costs to spell.
 _psize = fix $ \self triage 1 (\_ 1) (\f \x Nat.add (self f) (self x))
-# : 5314 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _small = \t Nat.is_lte (_psize t) 12
-# : EC7E (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)) …))) …)) …)
 _compat = \e \spec Bool.and
   (equal (List.length (_core spec)) (List.length (_core e)))
   (equal (List.is_empty (_stars spec)) (List.is_empty (_stars e)))
-# : D4A2 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _is_below_var = \w \t triage false (\u _extends w u) (\_ \_ false) t
-# : B7ED (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) (△ △)))) (△ (△ (△ … …)) …))) …)
 _worth = \t triage true (\_ false) (\_ \_ true) t
-# : AD26 (△ (△ (△ △) (△ △ △)) (△ △ (△ △ (△ △))))
 _junk_of = \w \caps \hards
   let (List.map Pair.snd (List.filter (Pair.match $ \n \_ equal n w) caps)) $ \wcaps
   Option.bind (\_
@@ -1156,7 +1032,6 @@ _junk_of = \w \caps \hards
       (Bool.and (Bool.not (List.is_empty junk)) (Nat.is_lte (List.length junk) 4))
       (List.all (Pair.match $ \_ _small) junk)) △))
     (_first (Pair.match $ \_ \t Bool.match Option.none (Option.some t) (_is_below_var w t)) wcaps)
-# : 41D9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 # Replace each distinct junk subterm with one fresh opaque variable. Nothing
 # can ever case on those variables — splitting needs the variable in the spec
@@ -1181,19 +1056,16 @@ _abstractx = \path \asms \e \s
         (_junk_of v caps hards))
       (_compat e spec) △))
     asms
-# : untyped: more than 10000 nodes
 
 # ── CUT: the tail ────────────────────────────────────────────────────────────
 # Which variable is the machine working on now? Leaf every other spec variable
 # and count emissions until it blocks on v: the subject in hand blocks
 # earliest. A bounded probe, for candidate order only.
 _pbudget = Snat.from_nat 2000
-# : B082 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _nf_probe = \q (Option.match
   (\u _at u Quoted.head_normalize _pbudget q)
   (\r \_ Option.some r)
   (Quoted.normalize_lazy _pbudget q)) △
-# : untyped: more than 10000 nodes
 _rank = \e \s \v
   let (List.foldr (\a \q Option.match q
         (\w Bool.match (Quoted.instantiate_eq w △ q) q (equal w v))
@@ -1214,13 +1086,10 @@ _rank = \e \s \v
             bopt) u3)
           (Nat.is_lte (size r) 4000)) u2)
       (_at fuel2 _nf_probe q) fuel2) fuel) (Snat.from_nat 25) Snat.zero q0
-# : untyped: more than 10000 nodes
 _insert_ranked = \x fix $ \self List.match [x]
   (\hd \tl (Bool.match (\tl2 △ hd (self tl2)) (\tl2 △ x (△ hd tl2))
     (Snat.is_lt (Pair.fst x) (Pair.fst hd))) tl)
-# : E618 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _sort_ranked = fix $ \self List.match [] (\hd \tl _insert_ranked hd (self tl))
-# : 3BFA (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Partition the spec around v: its own atoms (and the 1s) stay in the phase,
 # the rest is what the phase's end states will owe.
@@ -1229,17 +1098,13 @@ _sort_ranked = fix $ \self List.match [] (\hd \tl _insert_ranked hd (self tl))
 # everything else — the tail included — is what the phase's ends will owe.
 _keeps = \v \a Option.match (equal a _one)
   (\w Bool.or (equal w v) (_extends v w)) (_atom_var a)
-# : 8302 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _partition = \v \e △ (List.filter (_keeps v) e) (List.filter (\a Bool.not (_keeps v a)) e)
-# : 2D1C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 
 _dedupe = fix $ \self List.match []
   (\hd \tl (Bool.match (\tl2 △ hd (self tl2)) (\tl2 self tl2) (List.any (equal hd) tl)) tl)
-# : E35B (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _dedupe_first = fix $ \self \seen List.match []
   (\hd \tl (Bool.match (\tl2 △ hd (_at tl2 self (△ hd seen) tl2)) (\tl2 _at tl2 self seen tl2)
     (List.any (equal hd) seen)) tl)
-# : 4F30 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Map a fallible prover over a list with an index, first failure aborting; the
 # tail travels through the branch as its argument, so a later element is only
@@ -1247,7 +1112,6 @@ _dedupe_first = fix $ \self \seen List.match []
 _mapxi = \f fix $ \self \i List.match (Option.some [])
   (\hd \tl Option.match (\tl2 Option.none)
     (\r \tl2 Option.map (△ r) (_at tl2 self (Snat.succ i) tl2)) (f i hd) tl)
-# : F131 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # GENERALIZE, against star-free hypothesis instances only.
 _generalizex = \g \asms \e \s
@@ -1257,7 +1121,6 @@ _generalizex = \g \asms \e \s
       (\_ \_ Option.none)
       (\_ \_ \_ Option.none)
       (Pair.fst r2)) △) $ _foldx a c) asms) (_subterms s)
-# : untyped: more than 10000 nodes
 
 # Try alternatives in order. Each element is a function of a throwaway
 # argument, applied only when its turn comes, and the recursion into the tail
@@ -1265,7 +1128,6 @@ _generalizex = \g \asms \e \s
 # eager reduction runs while the branch is still being built.
 _try = fix $ \self \u List.match Option.none (\hd \tl
   (triage (\u2 self u2 tl) (\x \_ Option.some x) (\_ \_ \_ Option.none) (hd u)) △)
-# : E6A4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # The prover. Each rule lives in its own top-level definition; [_at] and the
 # argument-threading inside each rule keep every recursive call out of reach
@@ -1279,11 +1141,9 @@ _stg_fold = \gstar \asms \e \s _first (\a Option.bind (Pair.match $ \core \r2
       (_spec_eq (_core e) core) △))
     (equal (Option.match false (\_ true) staropt) (Option.match false (\_ true) gstar)) △))
   (_foldx a s)) asms
-# : untyped: more than 10000 nodes
 _stg_star = \e \s List.match Option.none (\hd \tl (Bool.match (\_ Option.none) (\_
     Option.match Option.none (\st Option.some (_pf _n8 (△ st s))) (_star_name hd))
     (Bool.and (_is_star hd) (List.is_empty tl)) △)) e
-# : 10E3 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))))) …)
 _stg_cut_cand = \selfp \depth \path \asms \e \s \rv Pair.let rv $ \_ \v
   Pair.let (_partition v e) $ \keep \cut
   (Bool.match (\u2 Option.none) (\u2
@@ -1301,7 +1161,6 @@ _stg_cut_cand = \selfp \depth \path \asms \e \s \rv Pair.let rv $ \_ \v
       u2)
     (Bool.and (Bool.not (List.is_empty (_core cut))) (Bool.not (List.is_empty (_core keep)))))
   △
-# : untyped: more than 10000 nodes
 _stg_cut = \selfp \depth \path \asms \e \s \blocked
   (Bool.match (\u2 Option.none) (\u2
     let (List.take 3 $ _dedupe_first []
@@ -1313,7 +1172,6 @@ _stg_cut = \selfp \depth \path \asms \e \s \blocked
         (\tl2 [△ Snat.zero c1])
         (List.is_empty tl)) tl) cands))
     (Bool.and (Bool.not (_has_resx e)) (Nat.is_lte 2 (List.length (_core e))))) △
-# : untyped: more than 10000 nodes
 _stg_abs = \selfp \depth \path \ca \asms \e \s
   (Bool.match (\u2 (Bool.match (\u3 Option.none) (\u3
     Option.match (\u4 Option.none) (\cand \u4
@@ -1324,7 +1182,6 @@ _stg_abs = \selfp \depth \path \ca \asms \e \s
       u3) ca) u2)
     (\u2 Option.none)
     (Bool.or (List.is_empty asms) (_has_resx e))) △
-# : untyped: more than 10000 nodes
 _split_at = \selfp \depth \path \asms \e \s \v
   Snat.match Option.none (\d
     let (△ s (△ e (△ v path))) $ \hyp
@@ -1339,14 +1196,12 @@ _split_at = \selfp \depth \path \asms \e \s \v
         (\rest \u2 _at u2 go rest (_shapes v true))
         (_remove (_sz v) e) △))
     depth
-# : 11D1 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))) …)
 _stg_split = \selfp \depth \path \asms \e \s \blocked
   Option.match
     (\u2 _at u2 _first (\a Option.match (\u3 Option.none)
       (\v \u3 _at u3 _split_at selfp depth path asms e s v) (_atom_var a) a) e)
     (\v \u2 _at u2 _split_at selfp depth path asms e s v)
     blocked △
-# : untyped: more than 10000 nodes
 
 # RGEN, ported from the eager prover: when the split fails on a plain goal —
 # no assumptions yet, no tail of either kind — an accumulator seed down the
@@ -1359,15 +1214,12 @@ _stg_split = \selfp \depth \path \asms \e \s \blocked
 # form is △ with no blocker — a reduction that inspected no variable, so it
 # reaches △ under every instantiation and r := △ still recovers the goal.
 _sbudget = Snat.from_nat 100
-# : C8C9 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _seedish = \x Option.match false (Pair.match $ \t \b
     Option.match (triage true (\_ false) (\_ \_ false) t) (\_ false) b)
   (Quoted.head_normalize _sbudget x)
-# : untyped: more than 10000 nodes
 _rgen_sitesx = \r fix $ \self triage [] (\_ []) (\f \x
   List.concat (Bool.match [] [△ f (_var r)] (_seedish x))
     (List.map (△ f) (self x)))
-# : untyped: more than 10000 nodes
 _stg_split2 = \selfp \depth \path \asms \e \s \blocked
   Option.match
     (\u2 (Bool.match (\u3 Option.none) (\u3
@@ -1379,7 +1231,6 @@ _stg_split2 = \selfp \depth \path \asms \e \s \blocked
           (Bool.and (List.is_empty (_stars e)) (Bool.not (_has_resx e))))) u2)
     (\pf \u2 Option.some pf)
     (_stg_split selfp depth path asms e s blocked) △
-# : untyped: more than 10000 nodes
 
 _stg_read = \selfp \depth \path \asms \e \s \blocked
   triage
@@ -1397,7 +1248,6 @@ _stg_read = \selfp \depth \path \asms \e \s \blocked
         (\g2 \g3 \u3 _at u3 _stg_split2 selfp depth path asms e s blocked) ff) u2)
       f) △)
     s
-# : untyped: more than 10000 nodes
 
 # The full normal form is tried on a small budget and the head normal form is
 # the fallback on the big one. A lazy machine's states have no normal form at
@@ -1406,12 +1256,10 @@ _stg_read = \selfp \depth \path \asms \e \s \blocked
 # cheap is what keeps this prover's costs at reading pace. Successful
 # normalizations across every program certified here stay under 800 steps.
 _nf_budget = Snat.from_nat 2000
-# : B082 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _lazilyx = \q (Option.match
   (\u _at u Quoted.head_normalize _head_budget q)
   (\r \_ Option.some r)
   (Quoted.normalize_lazy _nf_budget q)) △
-# : untyped: more than 10000 nodes
 
 # GEN-TREE, ported from the eager prover: a subterm a hypothesis proves
 # evaluates to a known-size chain — part sizes stacked over a residual —
@@ -1427,9 +1275,7 @@ _lazilyx = \q (Option.match
 # judgment to instantiate — which also keeps it out of every phase, since a
 # spec never carries both tails.
 _norm_t = \q Option.map Pair.fst (_lazilyx q)
-# : untyped: more than 10000 nodes
 _resvarx = _atomx Option.none (\_ Option.none) (\_ Option.none) (\_ Option.none) Option.some
-# : 0DC7 (△ (△ △ (△ △ △)) (△ (△ (△ △ △) (△ △ (△ △ △))) …))
 _foldxn = \a \t Pair.let a $ \state \r Pair.let r $ \spec \r2 Pair.let r2 $ \v \hid
   (Bool.match (\u
     Option.bind (\sN Option.bind (\tN
@@ -1442,7 +1288,6 @@ _foldxn = \a \t Pair.let a $ \state \r Pair.let r $ \spec \r2 Pair.let r2 $ \v \
       (_at sN _norm_t t)) (_at u _norm_t state))
     (\u Option.none)
     (List.any _is_star spec)) △
-# : untyped: more than 10000 nodes
 _stg_gentree = \selfp \depth \path \asms \e \s
   (Bool.match (\u2 Option.none) (\u2
     _at u2 _first (\c _first (\a
@@ -1468,7 +1313,6 @@ _stg_gentree = \selfp \depth \path \asms \e \s
     (Bool.and (_has_resx e)
       (Bool.and (List.is_empty (_stars e))
         (List.any (\a2 Pair.let a2 $ \st2 \r5 Pair.let r5 $ \sp2 \_ _has_resx sp2) asms)))) △
-# : untyped: more than 10000 nodes
 
 # REL-FOLD, under the lazy judgment: the same shared [_rel], on this
 # prover's reduction with a smaller full-form budget — a REL state that has
@@ -1479,12 +1323,10 @@ _stg_gentree = \selfp \depth \path \asms \e \s
 # by REL — nor misread: the shared renamer speaks the eager prover's four
 # atoms, and this judgment's ⟨★⟩ and ⟨r⟩ are not among them.
 _rel_nfb = Snat.from_nat 300
-# : 5A77 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _rel_lazily = \q (Option.match
   (\u _at u Quoted.head_normalize _head_budget q)
   (\r \_ Option.some r)
   (Quoted.normalize_lazy _rel_nfb q)) △
-# : untyped: more than 10000 nodes
 _stg_relfold = \q \asms \e
   (Bool.match (\u2 Option.none) (\u2
     _at u2 _first (\a Pair.let a $ \hst \r Pair.let r $ \spec \r2 Pair.let r2 $ \v \hid
@@ -1494,12 +1336,9 @@ _stg_relfold = \q \asms \e
         (Bool.and (List.is_empty (_stars spec)) (Bool.not (_has_resx spec)))) △)
       asms)
     (Bool.and (List.is_empty (_stars e)) (Bool.not (_has_resx e)))) △
-# : untyped: more than 10000 nodes
 
 _depthx = Snat.from_nat 5
-# : 0A0B (△ (△ (△ (△ (△ △)))))
 _sizecap = 20000
-# : 8080 (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ △ (△ … …))))))))
 _provex = fix $ \selfp \q \depth \path \ca \asms \e
   Option.match (\_ Option.none) (Pair.match $ \s \blocked \selfp
   (Bool.match (\_ \_ Option.none) (\_ \selfp
@@ -1528,7 +1367,6 @@ _provex = fix $ \selfp \q \depth \path \ca \asms \e
     selfp)
   (Nat.is_lte (size s) _sizecap) △ selfp))
   (_lazilyx q) selfp
-# : untyped: more than 10000 nodes
 
 # ── The borrow check ─────────────────────────────────────────────────────────
 # A fold that bridged two tails borrowed its hypothesis's end states for a
@@ -1548,7 +1386,6 @@ _walk_cuts = fix $ \self \p _pf_case p (\_ []) (\_ []) self
   (Pair.match $ \_ self)
   (Pair.match $ \_ self)
   (\_ [])
-# : 019A (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _walk_splits = fix $ \self \p _pf_case p (\_ []) (\_ []) self
   (Pair.match $ \vp \kids △ (△ (Pair.snd vp) (_pf _n3 (△ vp kids)))
     (List.concat_list (List.map self kids)))
@@ -1561,7 +1398,6 @@ _walk_splits = fix $ \self \p _pf_case p (\_ []) (\_ []) self
   (Pair.match $ \_ self)
   (Pair.match $ \_ self)
   (\_ [])
-# : 49AF (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _walk_borrows = fix $ \self \p _pf_case p (\_ []) (\_ []) self
   (Pair.match $ \_ \kids List.concat_list (List.map self kids))
   (Option.match [] (\c [c]))
@@ -1573,7 +1409,6 @@ _walk_borrows = fix $ \self \p _pf_case p (\_ []) (\_ []) self
   (Pair.match $ \_ self)
   (Pair.match $ \_ self)
   (\_ [])
-# : F33C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _validate = \proof
   let (_walk_cuts proof) $ \cuts
@@ -1587,7 +1422,6 @@ _validate = \proof
         (List.lookup hid splits))
       (List.lookup gs cuts))
     (_walk_borrows proof)
-# : untyped: more than 10000 nodes
 
 # ── Rendering ────────────────────────────────────────────────────────────────
 # A certificate as one rule per line, children indented under their rule. A
@@ -1616,7 +1450,6 @@ _names_in = fix $ \self \p _pf_case p
   (Pair.match $ \r \sub △ r (self sub))
   (Pair.match $ \nc \sub Pair.let nc $ \gn \_ △ gn (self sub))
   (\_ [])
-# : 6466 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Assign the generated names their display names, a counter per kind. A
 # minted GEN-TREE name leads with a fork where every other kind leads with
@@ -1636,12 +1469,10 @@ _num_step = \env \cg \cj \ck \cr \cG \n
         (Snat.is_lt hd Snat.two))
       (\a2 \b2 \u2 △ (△ (△ n (List.concat "G" (Nat.to_source cG))) env) (△ cg (△ cj (△ ck (△ cr (Nat.add cG 1))))))
       hd) △) n
-# : untyped: more than 10000 nodes
 _number_names = \names Pair.fst $ List.foldl (\acc \n Pair.let acc $ \env \cnt
     Pair.let cnt $ \cg \r2 Pair.let r2 $ \cj \r3 Pair.let r3 $ \ck \r4 Pair.let r4 $ \cr \cG
     Option.match (_num_step env cg cj ck cr cG n) (\_ acc) (List.lookup n env))
   (△ [] (△ 1 (△ 1 (△ 1 (△ 1 1))))) names
-# : untyped: more than 10000 nodes
 
 _render_name = \env \n Option.match
   (List.match "t" (\hd \tl
@@ -1660,16 +1491,13 @@ _render_name = \env \n Option.match
       hd)) n)
   id
   (List.lookup n env)
-# : untyped: more than 10000 nodes
 _render_atom = \env _atomx "1"
   (\v List.concat "|" (List.concat (_render_name env v) "|"))
   (_render_name env)
   (\k List.concat "*" (_render_name env k))
   (\r List.concat "<" (List.concat (_render_name env r) ">"))
-# : untyped: more than 10000 nodes
 _render_spec = \env \e List.concat "["
   (List.concat (List.join "," (List.map (_render_atom env) e)) "]")
-# : untyped: more than 10000 nodes
 
 # A REL derivation, one co-reduction rule per line: SAME both sides met,
 # FOLD a pair hypothesis closed an instance, CASE a split of the variable
@@ -1697,7 +1525,6 @@ _render_rel = \env fix $ \self \ind \p Pair.let p $ \tag \pay
        △ (List.concat ind (List.concat "USEP2 " (_render_name env x)))
          (List.concat (self ind2 ol) (List.concat (self ind2 og) (self ind2 cont))))
    t6) t5) t4) t3) t2) t1) tag) pay
-# : untyped: more than 10000 nodes
 
 # render pf — the proof tree, one rule per line, indented by depth. Each node
 # contributes its list of lines, prefixed by the indentation it was handed;
@@ -1729,19 +1556,16 @@ render = \pf let (_number_names (_names_in pf)) $ \env
   (Pair.match $ \w \sub
     △ (List.concat ind (List.concat "REL " (_render_name env w)))
       (_render_rel env ind2 sub))) "" pf
-# : untyped: more than 10000 nodes
 
 # certify_size p — the proof that p returns its argument's node count, as an
 # Snat, for every tree, under normal-order evaluation; or none.
 certify_size = \p
   Option.bind (\pf Bool.match (\_ Option.none) (\_ Option.some pf) (_validate pf) △)
     (_provex (_app (Reflect.quote p) (_var _input)) _depthx [Snat.one] true [] [_sz _input])
-# : untyped: more than 10000 nodes
 
 # computes_size p — true only if p returns the node count of its argument, as
 # an Snat, for every tree. False means "not certifiable here", not "not size".
 computes_size = \p Option.match false (\_ true) (certify_size p)
-# : untyped: more than 10000 nodes
 
 
 

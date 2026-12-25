@@ -5,21 +5,14 @@ is_alpha_char =
   Fn.p_and (Nat.is_lte 95) $ Fn.p_not $
   Fn.p_and (Nat.is_lte 123) $ Fn.p_not $
             Nat.is_lte 128
-# : BA5B (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ △ △)) (△ … …)) …))) …)) …)) …)
 is_alphanum_char = Fn.p_or is_alpha_char Char.is_digit
-# : 51CC (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ … …)) …))) …)) …)) …)
 is_identifier_char = Fn.p_or is_alphanum_char (equal '.')
-# : EE49 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ … …)) …))) …)) …)) …)
 
 is_alpha_char = Memo.precompute_alt Memo.gen_ascii true is_alpha_char
-# : 6049 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 is_alphanum_char = Memo.precompute_alt Memo.gen_ascii true is_alphanum_char
-# : E483 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 is_identifier_char = Memo.precompute_alt Memo.gen_ascii true is_identifier_char
-# : D093 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 is_alpha_char 'A'
 # = true
 is_alpha_char 'x'
@@ -30,7 +23,6 @@ is_alpha_char '{'
 # = false
 
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 Bench.run [is_alpha_char; '=']
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  0 0 0  7  5  6 |   0  18
@@ -52,24 +44,18 @@ Bench.run [is_alpha_char; '3']
 # the table is two leaves' worth of structure. [alt] plays the classifier
 # table's fallback role for bytes >= 128.
 _scan_stop = \h \self \t △ [] (△ h t)
-# : D0F1 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) …))
 _scan_go = \h \self \t Pair.match (\taken \rest △ (△ h taken) rest) (self self t)
-# : 1AF5 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _mk_scanner = \alt \pred
     let (Memo.precompute_alt Memo.gen_ascii (Bool.match _scan_stop _scan_go alt) (\c Bool.match _scan_stop _scan_go (pred c))) $ \tab
     self_apply $ \self \l List.match
         (\_self △ [] [])
         (\h \t \self tab h h self t)
         l self
-# : 748D (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 
 _scan_digits = _mk_scanner false Char.is_digit
-# : untyped: more than 10000 nodes
 parse_nat = Parser.map Nat.from_string__fastest $ Parser.seq_pair Parser.one _scan_digits
-# : untyped: more than 10000 nodes
 
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 Bench.run [Nat.is_lte 64; 'x']
 # = oh |  0a  0b   1   2 3a 3b 3c | alc red
 #    5 | 109 168 287 282 14 13 13 | 277 609
@@ -78,7 +64,6 @@ Bench.run [is_alpha_char; 'x']
 #    0 |  0  0 0 0  8  4  7 |   0  19
 
 fail = "fail"
-# : 6F79 (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) …)))))) …)
 
 # special chars
 Special_char = Schar_paren_open
@@ -139,20 +124,14 @@ Token = Token_special_char schar     # schar
 # on long dotted names but loses ~40 flat on the 1-character identifiers
 # that dominate real programs. All measured; don't retry.)
 _is_dot = Memo.precompute_alt Memo.gen_ascii_low false (equal_const '.')
-# : E690 (△ (△ △ (△ △ △)) (△ (△ (△ (△ △ (△ △ △)) (△ (△ … …) …)) …) …))
 # The walk is stored triage eliminators with the knot threaded last: a
 # character costs the dot lookup, one rule on its answer, and the continue
 # case — the promotion path re-conses only when a dot is actually seen.
 _lh_next = \rest \cand \self self rest cand self
-# : 91EF (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _lh_promote = triage (\cand \_self cand) _ (\c2 \r2 \_cand \self self (△ c2 r2) c2 self)
-# : E2AC (△ (△ (△ △) △) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ … …)))
 _lh_elim = triage (\cand \_self cand) _ (\c \rest triage _lh_next (\_ _lh_promote) _ (_is_dot c) rest)
-# : 9F80 (△ (△ (△ △) △) (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ … …))) …) …) …))) …))
 _local_head = List.match _ (\c \rest _lh_elim rest c _lh_elim)
-# : ADA5 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …))) …))
 token_identifier = \name Bool.match Token_identifier Token_identifier_adt (Char.is_uppercase__fastest (_local_head name)) name
-# : untyped: more than 10000 nodes
 
 # Only reached via the first-char dispatch table, which fires this parser only
 # when the leading byte is is_alpha_char (true for bytes >= 128 too). The head is
@@ -160,19 +139,15 @@ token_identifier = \name Bool.match Token_identifier Token_identifier_adt (Char.
 # the name comes from one scanner walk, with the seq_pair/map combinator
 # plumbing folded away.
 _scan_identifier = _mk_scanner true is_identifier_char
-# : untyped: more than 10000 nodes
 _parse_identifier_token = List.match Parser.fail_result $ \c \rest
     Pair.match (\nm \r2 Parser.return (token_identifier (△ c nm)) r2) (_scan_identifier rest)
-# : untyped: more than 10000 nodes
 
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 Bench.run [_parse_identifier_token; "compiler_tokenize"]
 # = oh |  0a  0b   1   2  3a  3b  3c | alc  red
 #    3 | 409 512 859 874 251 134 282 | 921 2400
 
 parse_char_map = \map List.match Parser.fail_result $ \head \tail Option.match Parser.fail_result (\v Parser.return v tail) $ Map.to_func map head
-# : 9B7C (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ …))))) …))
 
 # :: Parser Token
 parse_special_char = parse_char_map
@@ -190,9 +165,7 @@ parse_special_char = parse_char_map
             '{': Schar_curly_open;
             '}': Schar_curly_close;
         }
-# : refused
 _is_quot = equal_const '"'
-# : 5774 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ … …)) …))) …))
 # Escape sequences, JSON's simple ones and only those. Anything else after a
 # backslash has no meaning here and fails the parse: reading it as the character
 # itself would turn a mistyped escape into a silent one.
@@ -204,11 +177,9 @@ _parse_escaped_char = parse_char_map
             't': 9;
             'r': 13;
         }
-# : 216B (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …))) …))
 # What a string body holds verbatim — everything but the closing delimiter and
 # the backslash that opens an escape.
 _scan_str_chars = _mk_scanner true $ Fn.p_not $ Fn.p_or _is_quot (equal_const '\')
-# : untyped: more than 10000 nodes
 # The body of a string literal, escapes decoded, paired with how many of them
 # there were. That count is the one thing the decoded value cannot answer for
 # itself — a newline in it may have been spelled [\n] or written out — and
@@ -226,24 +197,18 @@ _parse_str_body = fix $ \self Parser.compose_dep _scan_str_chars $ \chunk \rest
             (\chunk \rest \tl \self Parser.return (△ chunk 0) rest)
             (_is_quot c) chunk rest tl self
     ) rest
-# : untyped: more than 10000 nodes
 # The first-char dispatch only routes here once the opening delimiter has
 # already matched, so the opener is consumed with [one] rather than checked
 # a second time. The closing-delimiter satisfy stays — it is a real check.
 parse_str  = Parser.map (Pair.match Token_const_str) (Parser.seq_snd Parser.one (Parser.seq_fst _parse_str_body (Parser.satisfy _is_quot)))
-# : untyped: more than 10000 nodes
 _is_quot = equal_const '''
-# : 3B67 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ … …)) …))) …))
 parse_char  = Parser.map Token_const_nat (Parser.seq_snd Parser.one (Parser.seq_fst Parser.one (Parser.satisfy _is_quot)))
-# : 1BD7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ △ …)))))) …)
 parse_nat  = Parser.map Token_const_nat parse_nat
-# : untyped: more than 10000 nodes
 
 # Pick the value of the first (predicate, value) pair whose predicate accepts [x],
 # falling back to [default] when none match.
 _first_matching = \default \cases \x
   List.foldr (\case \rest Bool.match rest (Pair.snd case) (Pair.fst case x)) default cases
-# : FBAB (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))) …)
 
 # First-char dispatch: each token kind starts with a disjoint set of characters,
 # so instead of trying every sub-parser in turn (re-running failing ones), peek at
@@ -254,7 +219,6 @@ _first_matching = \default \cases \x
 # A backslash opens a lambda — or, followed by '=', is the [\=] operator: one
 # look at the next character decides, so only lambdas pay for it.
 _is_equals = equal_const '='
-# : 5D26 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ … …)) …))) …))
 _parse_backslash = List.match Parser.fail_result $ \_c \rest List.match
     (Parser.return (Token_special_char Schar_backslash) [])
     (\c2 \rest2 Bool.match
@@ -262,7 +226,6 @@ _parse_backslash = List.match Parser.fail_result $ \_c \rest List.match
         (\_rest Parser.return (Token_special_char Schar_scott_equals) rest2)
         (_is_equals c2) rest)
     rest
-# : 6A14 (△ (△ △ △) (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …) …)))) …)) …)))
 _parse_token_dispatch = Memo.precompute_alt Memo.gen_ascii _parse_identifier_token $
   _first_matching (Parser.map Token_special_char parse_special_char)
     [ △ is_alpha_char     _parse_identifier_token
@@ -271,14 +234,12 @@ _parse_token_dispatch = Memo.precompute_alt Memo.gen_ascii _parse_identifier_tok
     ; △ (equal_const ''') parse_char
     ; △ (equal_const '\') _parse_backslash
     ]
-# : untyped: more than 10000 nodes
 
 # Drop the remainder of a comment: everything to the newline goes, the newline
 # itself included (one more gap character either way).
 _skip_comment =
     let (Memo.precompute_alt Memo.gen_ascii_low (\self \t self self t) (\c Bool.match (\self \t self self t) (\_self \t t) (Char.is_newline c))) $ \tab
     self_apply $ \self \l List.match (\_self []) (\h \t \self tab h self t) l self
-# : untyped: more than 10000 nodes
 
 # The tokenizer is one loop over the input: each character costs a single
 # trie walk that lands directly in the branch to run — whitespace skips,
@@ -289,24 +250,20 @@ _skip_comment =
 # [some] of the tokens, a failed token is [none] — no [many] wrapper or
 # final consumed-it-all check around it.
 _is_hash = equal_const '#'
-# : D2A6 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ … …)) …))) …))
 _tok_token = \self \c \rest Parser.match_result none
     (\tok \rest2 Option.map (△ tok) (self self rest2))
     (_parse_token_dispatch c (△ c rest))
-# : untyped: more than 10000 nodes
 _tok_dispatch = Memo.precompute_alt Memo.gen_ascii _tok_token $ \c
     Bool.match
       (Bool.match _tok_token (\self \_c \rest self self (_skip_comment rest)) (_is_hash c))
       (\self \_c \rest self self rest)
       (Char.is_whitespace__fastest c)
-# : untyped: more than 10000 nodes
 
 # str => Token list option
 compiler_tokenize = self_apply $ \self \input List.match
     (\_self some [])
     (\c \rest \self _tok_dispatch c self c rest)
     input self
-# : untyped: more than 10000 nodes
 
 # Position tracking for tokens
 _token_text_len = Token_match
@@ -315,7 +272,6 @@ _token_text_len = Token_match
     List.length
     (\value \escapes Nat.add escapes $ Nat.add 2 $ List.length value)
     (\value List.length $ Nat.to_string value)
-# : D742 (△ (△ △ (△ (△ (△ (△ △) △) (△ (△ (△ (△ △) △) (△ … …)) …)) …)) …)
 
 # The gap between tokens is whitespace and comments — the same classes the
 # tokenizer's gap dispatch skips — so counting it walks the same three-way
@@ -329,7 +285,6 @@ _count_leading_ws = fix $ \self List.match 0 (\h \t
         (_is_hash h) t)
       (\t Nat.succ (self t))
       (Char.is_whitespace__fastest h) t)
-# : D7C4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _annotate_positions = fix $ \self \pos \str \tokens List.match [] (\tok \rest
     let (_count_leading_ws str) $ \ws
@@ -338,10 +293,8 @@ _annotate_positions = fix $ \self \pos \str \tokens List.match [] (\tok \rest
     let (Nat.add start len) $ \end
     △ (△ (△ start end) tok) (self end (List.drop (Nat.add ws len) str) rest)
   ) tokens
-# : untyped: more than 10000 nodes
 
 compiler_tokenize_positioned = \s Option.map (_annotate_positions 0 s) $ compiler_tokenize s
-# : untyped: more than 10000 nodes
 
 
 Syntax_tree = Syntax_identifier name                        # string
@@ -374,7 +327,6 @@ Syntax_tree = Syntax_identifier name                        # string
 # for [compose_dep]'s [match_result] to immediately tear it back apart into
 # [cp head tail]. Consume the head token directly instead, skipping that round-trip.
 _one_then = List.match Parser.fail_result
-# : 0934 (△ (△ △ △))
 
 parse_abs_tail = \e
     _one_then
@@ -384,7 +336,6 @@ parse_abs_tail = \e
                 e
             )
             Parser.fail)
-# : 7993 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 
 # Each caller knows the expected special char statically, so match the parsed
 # schar with that constructor's *_Dispatch — a walk down its tag's bits that
@@ -394,33 +345,21 @@ parse_schar = \schar_dispatch
         (Token_special_char_Dispatch
             (\schar schar_dispatch (Parser.return id) Parser.fail schar)
             Parser.fail)
-# : E377 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 
 parse_identifier = _one_then
         (Token_identifier_Dispatch Parser.return Parser.fail)
-# : F737 (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ … …)) …)))
 parse_identifier_adt = _one_then
         (Token_identifier_adt_Dispatch Parser.return Parser.fail)
-# : 899A (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ (△ △ …) …) …)))
 _any_identifier = \fail Token_match (\_ fail) Parser.return Parser.return (\_ \_ fail) (\_ fail)
-# : 075B (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …)) …)) …)) …)) …)
 parse_identifier_any = _one_then (_any_identifier Parser.fail)
-# : 4E15 (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) (△ (△ △ (△ … …)) …)))
 
 parse_paren_close = parse_schar Schar_paren_close_Dispatch
-# : 36B3 (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ (△ … …)) …) …)) …)) …))
 parse_sqbracket_close = parse_schar Schar_sqbracket_close_Dispatch
-# : 41A1 (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_curly_close = parse_schar Schar_curly_close_Dispatch
-# : 1F65 (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_separator = parse_schar Schar_separator_Dispatch
-# : 29EA (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_colon = parse_schar Schar_colon_Dispatch
-# : CFFD (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_equals = parse_schar Schar_equals_Dispatch
-# : 93EA (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 parse_pipe = parse_schar Schar_pipe_Dispatch
-# : 7A2B (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ …) …) …)) …)) …))
 
 
 parse_list_tail = \e Parser.seq_fst
@@ -437,10 +376,8 @@ parse_list_tail = \e Parser.seq_fst
                         )
                     )
                     (Parser.either parse_sqbracket_close (Parser.seq_fst parse_separator parse_sqbracket_close))
-# : DA0C (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 parse_map_elem = \e Parser.compose_dep e (\k Parser.either (Parser.seq_snd parse_colon (Parser.map (△ k) e)) (Parser.return $ △ k Syntax_const_null))
-# : B66A (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))))) …)) …)
 parse_map_tail = \e Parser.seq_fst
                     (Parser.map
                         (\list Syntax_map list)
@@ -455,7 +392,6 @@ parse_map_tail = \e Parser.seq_fst
                         )
                     )
                     (Parser.either parse_curly_close (Parser.seq_fst parse_separator parse_curly_close))
-# : 2588 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 # (Replacing the assignment lookahead with a next-token peek that dispatches
 # straight on Schar_equals was measured and loses ~2.5x on a bare identifier:
@@ -466,27 +402,21 @@ parse_map_tail = \e Parser.seq_fst
 parse_assign_tail = \literal \e Parser.map
                         (\body Syntax_assignment literal body)
                         (Parser.seq_snd parse_equals e)
-# : 81DB (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 parse_adt_variant = Parser.seq_pair
                             parse_identifier_any
                             (Parser.many parse_identifier)
-# : 9F2E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 _adt_variants = Parser.seq_pair parse_adt_variant (Parser.many (Parser.seq_snd parse_pipe parse_adt_variant))
-# : 9F8C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 # `Name = variants` or `Name \= variants`: the token after the name picks the
 # encoding the declaration asks for — [\=] the lambda-shaped one — in one
 # elimination of its schar, and anything else (a bare constructor reference,
 # the common case) fails here at the same cost the equals probe had.
 _adt_arm = \scott \literal Parser.map (\list Syntax_adt literal list scott) _adt_variants
-# : A54C (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _adt_no = \_literal Parser.fail
-# : 0E63 (△ △ (△ △ △))
 parse_adt_tail = \literal \_e _one_then
     (\tok \rest Token_special_char_Dispatch
         (\schar Special_char_match _adt_no _adt_no _adt_no (_adt_arm false) _adt_no _adt_no _adt_no _adt_no _adt_no _adt_no _adt_no _adt_no (_adt_arm true) schar)
         _adt_no tok literal rest)
-# : 724D (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))
 
 # The recursive parser [e] is applied *after* the token dispatch, so each
 # handler takes its own [e]. This keeps [parse__expr e] cheap to instantiate:
@@ -525,7 +455,6 @@ parse__expr = \e
             (\value \e Parser.return $ Syntax_const_nat value)
             token e
         )
-# : 95D5 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ … …) …))))) …))
 
 # After the last atom of an expression: a [$ e] tail grafts one further
 # application onto the accumulated expression; any other head — peeked, not
@@ -542,7 +471,6 @@ _expr_tail = \e \acc \input List.match
           (\_e \acc \tok \rest △ acc (△ tok rest))
           tok e acc tok rest)
     input e acc
-# : B8AF (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …)) …))) …)
 # expr := atom+ [$ e]. The atoms fold into a left-nested application as they
 # parse — no operand list, no emptiness test, no re-fold — and the first
 # failed atom parse hands over to [_expr_tail]. An expression with no atom at
@@ -557,7 +485,6 @@ _parse_expr_body = \e
       Parser.fail_result
       (\first \remaining loop first remaining)
       (atom input)
-# : AE72 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 # Two unroll levels: [fix]'s wait delays all combinator construction until input
 # arrives, so a plain [fix _parse_expr_body] rebuilds the pipeline on every call.
 # Applying the body twice outside the fix lets the build pre-reduce the two
@@ -565,87 +492,58 @@ _parse_expr_body = \e
 # (parenthesized/list/map/$-tail), covering common inputs; only deeper
 # recursions pay per call.
 parse_expr = _parse_expr_body (_parse_expr_body (fix _parse_expr_body))
-# : untyped: more than 10000 nodes
 
 parse_exprs = Parser.many parse_expr
-# : untyped: more than 10000 nodes
 
 # Token list => Syntax_tree list option
 compiler_parse = Parser.value_if_consumed parse_exprs
-# : untyped: more than 10000 nodes
 
 # Span-aware parser operating on positioned token lists
 # Each positioned token is △ (△ start end) token
 _last = \l List.foldl (\_ \x x) (List.head_or _ l) l
-# : 66C5 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …))) …)) …)
 _ptok_start = \ptok Pair.fst (Pair.fst ptok)
-# : 9864 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △)))
 _ptok_end = \ptok Pair.snd (Pair.fst ptok)
-# : 4E3F (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 
 # Consume one positioned token, return raw token value
 _pone = List.match Parser.fail_result (\h \t Parser.return (Pair.snd h) t)
-# : DA24 (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ △ △) (△ △ (△ … …)))))
 
 _pschar = \schar_dispatch Parser.compose_dep _pone
     (Token_special_char_Dispatch (\schar schar_dispatch (Parser.return id) Parser.fail schar) Parser.fail)
-# : 7C58 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))) …)
 _pparen_close = _pschar Schar_paren_close_Dispatch
-# : 0A09 (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _psqbracket_close = _pschar Schar_sqbracket_close_Dispatch
-# : 039C (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pcurly_close = _pschar Schar_curly_close_Dispatch
-# : A353 (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pseparator = _pschar Schar_separator_Dispatch
-# : 337D (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pcolon = _pschar Schar_colon_Dispatch
-# : F64A (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pequals = _pschar Schar_equals_Dispatch
-# : A3B3 (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _ppipe = _pschar Schar_pipe_Dispatch
-# : C96E (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pdollar = _pschar Schar_dollar_Dispatch
-# : 6059 (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pscott_equals = _pschar Schar_scott_equals_Dispatch
-# : F394 (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ (△ (△ △ △) …) …)) …)))) …)
 _pidentifier = Parser.compose_dep _pone (Token_identifier_Dispatch Parser.return Parser.fail)
-# : 59DC (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) …)))) …)
 _pidentifier_adt = Parser.compose_dep _pone (Token_identifier_adt_Dispatch Parser.return Parser.fail)
-# : 48CD (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) …)))) …)
 _pidentifier_any = Parser.compose_dep _pone (_any_identifier Parser.fail)
-# : 84C4 (△ (△ (△ △ (△ (△ △ △) (△ (△ △ (△ △ (△ △ △))) …)))) …)
 
 _pabs_tail = \e Parser.compose_dep _pone
     (Token_identifier_Dispatch (\literal Parser.map (\rese [Syntax_abs literal rese]) e) Parser.fail)
-# : CDD6 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))) …)
 _plist_tail = \e Parser.seq_fst
     (Parser.map (\list [Syntax_list list])
         (Parser.either (Parser.seq_pair e (Parser.many $ Parser.seq_snd _pseparator e)) (Parser.return [])))
     (Parser.either _psqbracket_close (Parser.seq_fst _pseparator _psqbracket_close))
-# : A926 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _pmap_elem = \e Parser.compose_dep e (\k Parser.either (Parser.seq_snd _pcolon (Parser.map (△ k) e)) (Parser.return $ △ k Syntax_const_null))
-# : 2B17 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))))) …)) …)
 _pmap_tail = \e Parser.seq_fst
     (Parser.map (\list [Syntax_map list])
         (Parser.either (Parser.seq_pair (_pmap_elem e) (Parser.many $ Parser.seq_snd _pseparator (_pmap_elem e))) (Parser.return [])))
     (Parser.either _pcurly_close (Parser.seq_fst _pseparator _pcurly_close))
-# : 5468 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _passign_tail = \literal \e Parser.map (\body [Syntax_assignment literal body]) (Parser.seq_snd _pequals e)
-# : 6842 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _padt_variant = Parser.seq_pair _pidentifier_any (Parser.many _pidentifier)
-# : 9876 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 _padt_variants = Parser.seq_pair _padt_variant (Parser.many (Parser.seq_snd _ppipe _padt_variant))
-# : 47F1 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 _padt_tail = \literal \e Parser.either
     (Parser.map (\list [Syntax_adt literal list false]) (Parser.seq_snd _pequals _padt_variants))
     (Parser.map (\list [Syntax_adt literal list true]) (Parser.seq_snd _pscott_equals _padt_variants))
-# : 81EA (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))
 
 # Spanned atom parser: wraps each atom result with its source span. As in
 # [parse__expr], the handlers take the recursive parser [e] last, so the
 # eliminations over them are closed and reduce to their trees once.
 _pfail = \_e Parser.fail
-# : 0E63 (△ △ (△ △ △))
 _p__expr = \e \ptoks
   let (List.match 0 (\h \_ _ptok_start h) ptoks) $ \start
   Parser.match_result Parser.fail_result (\items \remaining
@@ -665,7 +563,6 @@ _p__expr = \e \ptoks
       (\value \_e Parser.return $ [Syntax_const_nat value])
       token e
   ) ptoks)
-# : untyped: more than 10000 nodes
 
 _p_expr = fix $ \e \ptoks
   let (List.match 0 (\h \_ _ptok_start h) ptoks) $ \start
@@ -681,17 +578,12 @@ _p_expr = fix $ \e \ptoks
     let (_ptok_end $ _last $ List.take consumed_n ptoks) $ \end
     Parser.return (Syntax_spanned start end syntax) remaining
   ) (inner_parser ptoks)
-# : untyped: more than 10000 nodes
 
 _p_exprs = Parser.many _p_expr
-# : untyped: more than 10000 nodes
 _compiler_parse_spanned = Parser.value_if_consumed _p_exprs
-# : untyped: more than 10000 nodes
 
 space = △ ' '
-# : 3149 (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))
 newline = △ 10
-# : 2707 (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))
 
 # A lowered definition holds its expression as an *emitter* — there is no
 # expression tree between lowering and emission. An emitter, applied to a
@@ -709,11 +601,8 @@ Native_stmt = Native_assignment literal o  # str * emitter
 #   Native_shown := △ (△ △) o
 
 _dT = Dlist.cons ':' (Dlist.single 't')
-# : 720F (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))))) …)
 _dListEmpty = _dT
-# : 720F (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))))) …)
 _dTrue = Dlist.cons ':' (Dlist.single 'k')
-# : 762F (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))))) …)
 # A cons cell is [△ head tail], and a DAG line applies one name to at most two
 # others, so spelling one takes two lines: the stem [△ head], then that stem
 # applied to the tail. For the bits of a nat the head is a boolean, so there are
@@ -722,9 +611,7 @@ _dTrue = Dlist.cons ':' (Dlist.single 'k')
 # Naming them once turns every bit of every literal into one line instead of two,
 # and leaves [_dag_nat] with no scratch name left to allocate.
 _dConsFalse = _dTrue
-# : 762F (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))))) …)
 _dConsTrue = Dlist.from_list ":ct"
-# : 0854 (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))))) …)
 # Every bit line applies a stem to the name's own previous value, so after a
 # seed line binds the name to [:i :t] (the leaf, by way of an application — a
 # two-token alias line would declare the scratch name an export), the lines
@@ -736,13 +623,9 @@ _dConsTrue = Dlist.from_list ":ct"
 # step that applies [line] to the bit, with no pair state and no per-bit
 # line construction.
 _dI = Dlist.cons ':' (Dlist.single 'i')
-# : 720F (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ … …)))))))) …)
 _dSegConsFalse = Dlist.cons ' ' (Dlist.snoc _dConsFalse ' ')
-# : E06D (△ (△ (△ △ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …))))))))) …)
 _dSegConsTrue = Dlist.cons ' ' (Dlist.snoc _dConsTrue ' ')
-# : 9120 (△ (△ (△ △ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …))))))))) …)
 _dSegSeed = Dlist.cons ' ' (Dlist.snoc (Dlist.append _dI (Dlist.cons ' ' _dT)) 10)
-# : 0CCB (△ (△ (△ △ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …))))))))) …)
 _dag_nat = \fresh_res \n List.match
         (△ id _dListEmpty)
         (\_ \_
@@ -755,7 +638,6 @@ _dag_nat = \fresh_res \n List.match
               n)
             fresh_res)
         n
-# : EFEA (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # A string's elements are nats rather than bits, so its cons stems are not part
 # of the two-stem economy above — but a *run* of the same character shares one:
 # the scratch name [fresh_helper] holds the stem of the most recently emitted
@@ -768,7 +650,6 @@ _dag_nat = \fresh_res \n List.match
 # (△ (△ dag rhs) recognizer), and both outcomes take it as trailing arguments
 # so a repeat builds none of the emit path's work.
 _char_rec = Memo.precompute_alt Memo.gen_ascii (\_ false) equal_const
-# : untyped: more than 10000 nodes
 # Like the bit lines above, every cons line is the same [res helper res] after
 # an alias line seeds [res] with [:t], so it too is prebuilt once per literal
 # and the fold state is just (△ dag recognizer).
@@ -788,7 +669,6 @@ _dag_str_step = \fresh_res \fresh_helper
         △ (\tl dag $ line_cons $ tl) prev)
       (prev_rec n)
       n dag prev_rec
-# : untyped: more than 10000 nodes
 
 # Scratch names are indexed by the emission depth rather than drawn from a
 # global counter: a node at depth d is emitted under [_ename d], its left child
@@ -801,7 +681,6 @@ _dag_str_step = \fresh_res \fresh_helper
 # later definition of the same name only ever shadows a value that has already
 # been consumed.
 _ename = Nat.to_bits_dstring
-# : FC46 (△ (△ (△ (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ …) …))))))) …) …)
 # A span never changes what a node emits — it adds one alias line binding
 # the span-suffixed name to the node's own, and references go through the
 # alias: indirection the DAG hash-conses away, so every span-bearing
@@ -820,51 +699,36 @@ _equote_nat = \n \d
   let (_ename d) $ \fresh_res
   Pair.let (_dag_nat fresh_res n) $ \dag \result_name
     \pair pair dag result_name
-# : E948 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 _equote_str = \s \d
   let (_ename d) $ \fresh_res
   let (_ename (Nat.succ d)) $ \fresh_helper
   Pair.let (List.foldr (_dag_str_step fresh_res fresh_helper) (△ (\tl fresh_res $ _dSegSeed tl) (\_ false)) s) $ \dag \_prev_rec
     \pair pair dag fresh_res
-# : untyped: more than 10000 nodes
 quote_nat = \n let (_equote_nat n) $ \em △ em (△ false em)
-# : 9FBE (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 quote_str = \s let (_equote_str s) $ \em △ em (△ false em)
-# : untyped: more than 10000 nodes
 
 
 _span_suffix = \start \end \tl Dlist.from_list "::" $ Dlist.from_list (Nat.to_string start) $ Dlist.single ',' $ Dlist.from_list (Nat.to_string end) $ tl
-# : 708F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 
 # The emitter core. A leaf contributes no lines and names itself; an
 # application emits its left child at this depth, its right child one deeper,
 # and binds this depth's name to the pair of their names.
 _emk_leaf = \literal let (Dlist.from_list literal) $ \nm \d \pair pair Dlist.empty nm
-# : AA81 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 _eI = _emk_leaf ":i"
-# : AE0A (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ …)) …)))) …))
 _eK = _emk_leaf ":k"
-# : D266 (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ …)) …)))) …))
 _eB = _emk_leaf ":b"
-# : 89AE (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ …)) …)))) …))
 _eC = _emk_leaf ":c"
-# : AE0A (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ …)) …)))) …))
 _eS = _emk_leaf ":s"
-# : D266 (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ …)) …)))) …))
 _eapp = \l \r \d
     l d $ \dagL \nameL
     r (Nat.succ d) $ \dagR \nameR
     let (_ename d) $ \x
     \pair pair (\tl dagL $ dagR $ x$space$nameL$space$nameR$newline $ tl) x
-# : 9ED1 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _eT = _eapp _eC _eI
-# : 7BF2 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …))) …)
 _eR = _eapp _eC _eC
-# : 7BF2 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …))) …)
 # The identifier form of the triple. Suffixed names always contain "::", so
 # an alias line — two tokens — can never look like an export declaration.
 _kdleaf = \literal let (_emk_leaf literal) $ \em △ em (△ false em)
-# : 9646 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 # A span wraps a term by aliasing what its original emitter emits — a
 # spanned child's plain entry carries its own alias lines, so compositions
 # never look at spans at all — killing the variable mark and keeping the
@@ -873,10 +737,8 @@ _kdleaf = \literal let (_emk_leaf literal) $ \em △ em (△ false em)
 _ealias = \em \sfx \d em d $ \dag \nm
     let (Dlist.append nm sfx) $ \x
     \pair pair (\tl dag $ x$space$nm$newline $ tl) x
-# : 4AA2 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _espan = \start \end \dd Pair.let (Pair.snd dd) $ \_iv \orig
     △ (_ealias orig (_span_suffix start end)) (△ false orig)
-# : 78CD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)))))) …)
 
 # SYNTAX => NATIVE
 # Abstraction elimination after Kiselyov ("lambda to SKI, semantically",
@@ -901,36 +763,25 @@ _espan = \start \end \dd Pair.let (Pair.snd dd) $ \_iv \orig
 # structure left to inspect; it is set by [_kvar0] alone and cleared by every
 # composition. [_kd*] are the leaf combinators as such triples.
 _kdI = _kdleaf ":i"
-# : 7DB6 (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ …) …)))) …)) …)
 _kdK = _kdleaf ":k"
-# : 2499 (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ …) …)))) …)) …)
 _kdB = _kdleaf ":b"
-# : D6D3 (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ …) …)))) …)) …)
 _kdC = _kdleaf ":c"
-# : 7DB6 (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ …) …)))) …)) …)
 _kdS = _kdleaf ":s"
-# : 2499 (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ …) …)))) …)) …)
 _kea = \dx \dy
     let (_eapp (Pair.fst dx) (Pair.fst dy)) $ \ap
     △ ap (△ false ap)
-# : C15F (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _kdT = _kea _kdC _kdI
-# : FE89 (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ …))) …))) …) …)
 _kdR = _kea _kdC _kdC
-# : FE89 (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ …))) …))) …) …)
 # An annotated term is [△ bools triple]; [_kvarn m] is the variable at De
 # Bruijn index m.
 _kvar0 = △ [true] (△ _eI (△ true _eI))
-# : E5FD (△ (△ (△ △) △) (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …))
 _kvarn = fix $ \self \m Nat.match _kvar0 (\pred Pair.let (self pred) $ \g \d △ (△ false g) d) m
-# : 3D94 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Is (true:h, d) exactly ([true], the bare variable)? The eta rules contract
 # those on sight; the mark travels with d, so the test is a field read.
 _k_is_var = \h \d List.match
     (\d Pair.fst (Pair.snd d))
     (\_ \_ \_ false)
     h d
-# : 407A (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) …)) …) …)
 # The combining operator, following the eta-optimized rule table literally.
 # The closed-left case is the combiner's inner loop — every :s/:b/:c rule and
 # every K-composition in [_kabs] spawns one — so it is its own tight
@@ -942,45 +793,28 @@ _k_is_var = \h \d List.match
 # [_kc0E] is called as (g2, d1, d2, knot), the full combiner [_kcE] as
 # (g1, g2, d1, d2, knot).
 _kc0F = \h2 \d1 \d2 \k k h2 d1 d2 k
-# : 0E00 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 _kc0TB = \h2 \d1 \d2 \k k h2 (_kea _kdB d1) d2 k
-# : 4E56 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 _kc0TV = \_h2 \d1 \_d2 \_k d1
-# : 513F (△ △ (△ (△ (△ △ (△ △))) (△ △)))
 _kc0T = \h2 \d1 \d2 \k triage _kc0TB (\_ _kc0TV) _ (_k_is_var h2 d2) h2 d1 d2 k
-# : DC41 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _kc0E = triage (\d1 \d2 \_k _kea d1 d2) _ (\b2 \h2 triage _kc0F (\_ _kc0T) _ b2 h2)
-# : 132D (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ …)) …)) …) …)
 _kcFF = \h2 \h1 \d1 \d2 \k k h1 h2 d1 d2 k
-# : 141F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _kcFTB = \h2 \h1 \d1 \d2 \k k h1 h2 (_kc0E h1 _kdB d1 _kc0E) d2 k
-# : C6B9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _kcFTV = \_h2 \_h1 \d1 \_d2 \_k d1
-# : 5870 (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ △))))
 _kcFT = \h2 \h1 \d1 \d2 \k triage _kcFTB (\_ _kcFTV) _ (_k_is_var h2 d2) h2 h1 d1 d2 k
-# : 4342 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 _kcFE = triage
     (\h1 \d1 \d2 \k k h1 [] d1 d2 k)
     _
     (\b2 \h2 triage _kcFF (\_ _kcFT) _ b2 h2)
-# : 756B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …)) …)))))) …) …) …)
 _kcTnR = \h1 \d1 \d2 \_k _kc0E h1 (_kea _kdR d2) d1 _kc0E
-# : 9B7E (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △))))))))) (△ (△ …) …))
 _kcTnT = \_h1 \_d1 \d2 \_k _kea _kdT d2
-# : 540F (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ …)) …)) …))))
 _kcTFC = \h2 \h1 \d1 \d2 \k k h1 h2 (_kc0E h1 _kdC d1 _kc0E) d2 k
-# : 6D9C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _kcTFT = \h2 \_h1 \_d1 \d2 \_k _kc0E h2 _kdT d2 _kc0E
-# : 7AA4 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))
 _kcTF = \h2 \h1 \d1 \d2 \k triage _kcTFC (\_ _kcTFT) _ (_k_is_var h1 d1) h2 h1 d1 d2 k
-# : untyped: more than 10000 nodes
 _kcTS = \h2 \h1 \d1 \d2 \k k h1 h2 (_kc0E h1 _kdS d1 _kc0E) d2 k
-# : 147F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _kcTE = triage
     (\h1 \d1 \d2 \k triage _kcTnR (\_ _kcTnT) _ (_k_is_var h1 d1) h1 d1 d2 k)
     _
     (\b2 \h2 triage _kcTF (\_ _kcTS) _ b2 h2)
-# : untyped: more than 10000 nodes
 _kcE = triage
     (\g2 \d1 \d2 \_k _kc0E g2 d1 d2 _kc0E)
     _
@@ -988,37 +822,24 @@ _kcE = triage
         (\h1 \g2 \d1 \d2 \k _kcFE g2 h1 d1 d2 k)
         (\_ \h1 \g2 \d1 \d2 \k _kcTE g2 h1 d1 d2 k)
         _ b1 h1)
-# : untyped: more than 10000 nodes
 # Pointwise-or of two bool lists, the unmatched tail passing through.
 _kor = fix $ \self \a \b List.match b
     (\x \xs List.match (△ x xs) (\y \ys △ (Bool.or x y) (self xs ys)) b) a
-# : 66C8 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Applications of closed terms to closed terms — all of a program with no
 # binder in sight, and most subterms even under one — skip the combiner and
 # the or entirely, and the annotated pairs are torn apart by the same stored
 # eliminators as everything else.
 _kapE2c = triage (\d2 \d1 △ [] (_kea d1 d2)) _ (\b2 \h2 \d2 \d1 △ (△ b2 h2) (_kc0E (△ b2 h2) d1 d2 _kc0E))
-# : 40C6 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ …)) …)) …) …)
 _kapEc = triage _ _ (\g2 \d2 \d1 _kapE2c g2 d2 d1)
-# : 8091 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) …) …) …))
 _kapEo = triage _ _ (\g2 \d2 \b1 \h1 \d1 △ (_kor (△ b1 h1) g2) (_kcE (△ b1 h1) g2 d1 d2 _kcE))
-# : untyped: more than 10000 nodes
 _kapE1 = triage (\d1 \p2 _kapEc p2 d1) _ (\b1 \h1 \d1 \p2 _kapEo p2 b1 h1 d1)
-# : untyped: more than 10000 nodes
 _kapE = triage _ _ (\g1 \d1 \p2 _kapE1 g1 d1 p2)
-# : untyped: more than 10000 nodes
 _kapp = \p1 \p2 _kapE p1 p2
-# : untyped: more than 10000 nodes
 _kabsF = \t \d △ t (_kc0E t _kdK d _kc0E)
-# : 09B9 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _kabsT = \t \d △ t d
-# : 0001 △
 _kabsE1 = triage (\d △ [] (_kea _kdK d)) _ (\b \t triage _kabsF (\_ _kabsT) _ b t)
-# : 38E2 (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)) …) …)
 _kabsE = triage _ _ (\g \d _kabsE1 g d)
-# : 78AD (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ …) …)) …)) …) …))
 _kabs = \p _kabsE p
-# : 78AD (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ …) …)) …)) …) …))
 # The environment holds, per binder, its name's characters mapped through
 # the prelude of prebuilt per-character recognizers — pennies to build off
 # the [_char_rec] table — so a lookup's comparison runs one recognizer per
@@ -1030,56 +851,37 @@ _kabs = \p _kabsE p
 # a table whose out-of-range fallback is the "high" answer (a subtraction-
 # based comparison was measured at ~780 steps per character).
 _khigh = Memo.precompute_alt Memo.gen_ascii true (\_ false)
-# : FF31 (△ (△ △ (△ △ (△ △))) (△ (△ (△ (△ △ (△ △ (△ △))) …) …) …))
 _krec = \literal List.map (\c Bool.match _char_rec equal_const (_khigh c) c) literal
-# : untyped: more than 10000 nodes
 _krr_go = \r2 \recs2 \self self recs2 r2 self
-# : DB23 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _krr_no = \_r2 \_recs2 \_self false
-# : 1594 (△ △ (△ △ (△ △ △)))
 _krr2 = triage (\_rc \_recs2 \_self false) _
     (\c2 \r2 \rc \recs2 \self triage _krr_no (\_ _krr_go) _ (rc c2) r2 recs2 self)
-# : 11E0 (△ (△ (△ △ (△ △ (△ △ △))) △) (△ (△ (△ △ (△ (△ …) …))) …))
 _krrE = triage (\name \_self triage true _ (\_h \_t false) name) _
     (\rc \recs2 \name \self _krr2 name rc recs2 self)
-# : 2129 (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ △) △) (△ △ (△ … …)))) …) …)
 # A name no binder in scope binds is closed, as a closed term written in its
 # place is: it stays [] rather than gaining a false per binder it was looked
 # up past, which would route it through the per-level rules instead.
 _klkW = triage _ _ (\g \d △ (triage [] _ (\_ \_ △ false g) g) d)
-# : 7E62 (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ …))) …)) …)))
 _klkMiss = \es \name \self _klkW (self es name self)
-# : 3E6F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))))))))) …)
 _klkE = triage (\name \_self △ [] (_kdleaf name)) _
     (\recs \es \name \self triage _klkMiss (\_ (\_es \_name \_self _kvar0)) _ (_krrE recs name _krrE) es name self)
-# : 1297 (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ …) …))) …) …)
 # Level zero is unrolled so the empty environment — every identifier of
 # every top-level expression — never routes the recursion knot it will not
 # use.
 _klkMiss0 = \es \name _klkW (_klkE es name _klkE)
-# : F7C0 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ …)) …))))))) …)
 _klkE0 = triage (\name △ [] (_kdleaf name)) _
     (\recs \es \name triage _klkMiss0 (\_ (\_es \_name _kvar0)) _ (_krrE recs name _krrE) es name)
-# : 613F (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)) …) …)
 _klookup = \name \env _klkE0 env name
-# : F31B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ △))) (△ (△ …) …)) …) …))))) …)
 _knilT = △ [] (_kdleaf ":t")
-# : 84E7 (△ △ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ …))) …)) …))
 _knilMapSet = △ [] (_kdleaf "Map.set")
-# : 0138 (△ △ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ …))) …)) …))
 # The compound handlers are named so [syntax_to_native]'s top-level dispatch
 # can call them directly on the fields it already has, instead of rebuilding
 # the node it just took apart only for [_klower] to dispatch on it again.
 _klow_list = \list \this \env List.foldr (\item \acc _kapp (_kapp _knilT (this this item env)) acc) _knilT list
-# : untyped: more than 10000 nodes
 _klow_map = \kvlist \this \env List.foldr (\item \acc _kapp (Pair.match (\k \v _kapp (_kapp _knilMapSet (this this k env)) (this this v env)) item) acc) _knilT kvlist
-# : untyped: more than 10000 nodes
 _klow_abs = \literal \body \this \env _kabs (this this body (△ (_krec literal) env))
-# : untyped: more than 10000 nodes
 _klow_app = \o1 \o2 \this \env _kapp (this this o1 env) (this this o2 env)
-# : untyped: more than 10000 nodes
 _klow_span = \start \end \inner \this \env Pair.let (this this inner env) $ \g \d △ g (_espan start end d)
-# : 4C14 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)))))) …)
 _klower_open = \this \syntax
     Syntax_tree_match
         (\name \this \env _klookup name env)
@@ -1094,11 +896,8 @@ _klower_open = \this \syntax
         (\_type_name \_pairs \_scott \this \env △ [] (△ fail (△ false fail)))
         _klow_span
         syntax this
-# : untyped: more than 10000 nodes
 _klower = self_apply _klower_open
-# : untyped: more than 10000 nodes
 _syntax_to_native = \syntax Pair.fst $ Pair.snd $ _klower syntax []
-# : untyped: more than 10000 nodes
 
 # ADT constructors and dispatchers are the Kiselyov pass's own output on two
 # fixed families of shapes, so instead of running the machinery per
@@ -1129,9 +928,7 @@ _syntax_to_native = \syntax Pair.fst $ Pair.snd $ _klower syntax []
 # weakenings (:b^(k+1) :k) then i weakenings (:b^k :k); k = 0 selectors feel
 # the combiner's eta cuts and are :i or a :k chain.
 _ebn = \p \x Fn.pow p (_eapp _eB) x
-# : 07F7 (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …)) …)) …)) …)
 _ector_dchain = fix $ \self \j Nat.match _eI (\jp _eapp (_ebn jp _eC) (self jp)) j
-# : 7EF8 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _ector = \i \n \k Nat.match
     (\i \n \_k let (Nat.sub (Nat.pred n) i) $ \m0
         Fn.pow i (_eapp _eK) $ Nat.match
@@ -1143,30 +940,22 @@ _ector = \i \n \k Nat.match
         Fn.pow (Nat.sub (Nat.pred n) i) (_eapp (_ebn (Nat.succ k) _eK)) $
         _ector_dchain k)
     k i n k
-# : untyped: more than 10000 nodes
 _kctor_oracle = \i \n \k
     let (List.foldl (\acc \idx _kapp acc (_kvarn idx))
          (_kvarn (Nat.sub (Nat.pred n) i))
          (List.map (Nat.add n) (List.reverse (List.range k)))) $ \spine
     Pair.fst $ Pair.snd $ Fn.pow (Nat.add n k) _kabs spine
-# : untyped: more than 10000 nodes
 # Dispatcher for variant [index]: \f \alt \x  x b_0..b_{n-1} with b_i = f and
 # b_j = \y1..y_mj alt — the four-state machine over which of x, alt and f the
 # accumulated term mentions so far, each state and branch kind (the hit f, or
 # a miss of arity m dropping to alt through [_edrop m]) determining the exact
 # combinator wrap, eta cuts included.
 _edrop = \m Nat.match _eI (\mp Fn.pow mp (_eapp (_eapp _eB _eK)) _eK) m
-# : 62C9 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ … …)))) …)) …) …)
 _ebc = \dd _eapp (_eapp _eB _eC) dd
-# : A0E5 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …)) …))) …))))) …)
 _kS1 = \a \b \c \d a
-# : 9219 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ △)))
 _kS2 = \a \b \c \d b
-# : 513F (△ △ (△ (△ (△ △ (△ △))) (△ △)))
 _kS3 = \a \b \c \d c
-# : 1065 (△ △ (△ △ (△ △)))
 _kS4 = \a \b \c \d d
-# : 2505 (△ △ (△ △ (△ △ (△ (△ (△ △)) △))))
 _edispatch = \index \items
     Pair.let (List.foldl (\st \item Pair.let st $ \state \dd Bool.match
         (\item \state \dd
@@ -1187,7 +976,6 @@ _edispatch = \index \items
         (equal index (Pair.snd item)) item state dd)
       (△ _kS1 _eI) items) $ \state \dd
     state _ _ (_eapp (_eapp _eB _eK) dd) dd
-# : untyped: more than 10000 nodes
 _kdispatch_oracle = \index \items
     let (List.foldl (\acc \item _kapp acc (Bool.match
             (\item let (List.length (Pair.snd (Pair.fst item))) $ \m
@@ -1197,19 +985,16 @@ _kdispatch_oracle = \index \items
          _kvar0
          items) $ \spine
     Pair.fst $ Pair.snd $ Fn.pow 3 _kabs spine
-# : untyped: more than 10000 nodes
 _syntax_emit_adt_variant = \items \n \index \args \name
     [
         Native_assignment name (_ector index n (List.length args));
         Native_assignment (List.concat name "_Dispatch") (_edispatch index items)
     ]
-# : untyped: more than 10000 nodes
 _syntax_emit_adt = \type_name \items
         let (List.length items) $ \n
         List.concat_map
         (Pair.match (\pair \index _syntax_emit_adt_variant items n index (Pair.snd pair) (Pair.fst pair)))
         items
-# : untyped: more than 10000 nodes
 
 # The tree-shaped encoding, for a declaration spelled [=]. A value is a tree
 # whose shape, read by triage, names its variant. The three shapes a triage
@@ -1238,36 +1023,24 @@ _syntax_emit_adt = \type_name \items
 # above like user code: declarations are rare enough that no closed form has
 # to be kept in step with the combiner's rules for them.
 _tapp = Syntax_app
-# : C180 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) △)
 _tleaf = Syntax_const_null
-# : 0001 △
 # Binders are named by index — a digit string is no identifier a source can
 # spell, so nothing a handler or field refers to can be captured.
 _tid = \j Syntax_identifier (Nat.to_string j)
-# : E9A3 (△ (△ (△ △ △)) (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ … …)) …))) …)) …)) …))
 _tK = Syntax_identifier ":k"
-# : 37AF (△ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ … …)))))) …))
 _tB = Syntax_identifier ":b"
-# : EEE8 (△ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ … …)))))) …))
 _tabs = \names \body List.foldr (\name Syntax_abs (Nat.to_string name)) body names
-# : 52F5 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 _tKn = \n Fn.pow n (_tapp _tK)
-# : 54B5 (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …)) …)) …)) …)
 _ttriage2 = \l \s _tapp _tleaf (_tapp (_tapp _tleaf l) s)
-# : C898 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △)))) …)))))) …)
 _ttriage = \l \s \f _tapp (_ttriage2 l s) f
-# : 9949 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 # [△ (△ △ △)]: applied to a handler and a fork, hands the fork's halves to the
 # handler — a triage whose leaf and stem cases are never taken.
 _tTF = _ttriage2 _tleaf _tleaf
-# : D51E (△ (△ △ △) (△ △ (△ (△ △ △) (△ (△ (△ △ △) (△ … …)) …))))
 # The splitter for 2 + m right-nested fields: feeds the handler the first and
 # splits the rest into what that returns.
 _tsplit = fix $ \self \m Nat.match _tTF (\mp _tapp (_tapp _tB _tTF) (_tapp _tB (self mp))) m
-# : 2270 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Fields [a1..ak] right-nested, the leaf for none and the field itself for one.
 _tpayload = fix $ \self List.match _tleaf (\hd \tl List.match hd (\_ \_ _tapp (_tapp _tleaf hd) (self tl)) tl)
-# : E72D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # The slot kinds, 0 leaf, 1 stem, 2 fork, number the children a terminal's
 # payload has to fill. A variant's payload in a slot of a kind, and what a
@@ -1276,16 +1049,11 @@ _tpayload = fix $ \self List.match _tleaf (\hd \tl List.match hd (\_ \_ _tapp (_
 # is already a child of its own.
 _tpack_f = List.match (_tapp (_tapp _tleaf _tleaf) _tleaf)
     (\hd \tl List.match (_tapp (_tapp _tleaf _tleaf) hd) (\_ \_ _tapp (_tapp _tleaf hd) (_tpayload tl)) tl)
-# : 26C2 (△ (△ (△ (△ △ △) (△ (△ (△ △ △) (△ △ △)) △)) △) …)
 _tpack = \kind \fs Nat.match _tleaf (\kp Nat.match (_tapp _tleaf (_tpayload fs)) (\_ _tpack_f fs) kp) kind
-# : 6B4F (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …)))) …))) …))))) …)
 _tunpack_s = \k \h Nat.match (_tapp _tK h) (\kp Nat.match h (\m _tapp (_tsplit m) h) kp) k
-# : 683F (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …)) …))))) …)
 _tunpack_f = \k \h Nat.match (_tKn 2 h)
     (\kp Nat.match (_tapp _tK h) (\kpp Nat.match h (\m _tapp (_tapp _tB (_tsplit m)) h) kpp) kp) k
-# : 936F (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …)) …))))) …)
 _tunpack = \kind Nat.match (\_k \h h) (\kp Nat.match _tunpack_s (\_ _tunpack_f) kp) kind
-# : 41A0 (△ (△ (△ △ (△ (△ (△ △)) △)) △) (△ (△ (△ △ (△ (△ …)))) …))
 
 # A node is [△ (△ leaf stem) fork] over slots; a variant is its index with
 # its arity. At the root a subtrie holds the codes of the rest of the variants
@@ -1296,33 +1064,25 @@ Shape_slot = Slot_none | Slot_term variant | Slot_sub node
 #   Slot_term := △ variant
 #   Slot_sub := △ △ node
 _tnullary = \v Nat.is_zero (Pair.snd v)
-# : 9C9F (△ (△ (△ △ (△ (△ (△ △) △) (△ △ (△ △ △))))) (△ (△ … …) …))
 _tdrop_first = \p fix $ \self List.match [] (\hd \tl Bool.match (△ hd (self tl)) tl (p hd))
-# : C0E9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _thalves = \vs let (Nat.div (Nat.succ (List.length vs)) 2) $ \n1 △ (List.take n1 vs) (List.drop n1 vs)
-# : 083C (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 _tterm = List.match Slot_none (\v \_ Slot_term v)
-# : 87D7 (△ (△ △ △) (△ (△ (△ △ (△ △))) △))
 # Codes: three or fewer variants fill a node, more put the first at the leaf
 # and split the rest in halves over the stem and fork, a half of one variant
 # being a terminal.
 _tcsub = \self \vs List.match Slot_none (\v \rest List.match (Slot_term v) (\_ \_ Slot_sub (self vs)) rest) vs
-# : C1E7 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _tcodes = fix $ \self \vs
     Pair.let (Bool.match
         (\rest Pair.let (_thalves rest) $ \a \b △ (_tcsub self a) (_tcsub self b))
         (\rest △ (_tterm rest) (_tterm (List.drop 1 rest)))
         (Nat.is_lte (List.length vs) 3) (List.drop 1 vs)) $ \s \f
     △ (△ (_tterm vs) s) f
-# : E82B (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # The root: a nullary variant as the leaf; of the rest, one at the stem and one
 # as the fork when that is all of them — the fork to the one with more fields,
 # the later one on a tie — else the first at the stem and the others coded in
 # the fork, or all of them coded under the stem when none has a field.
 _tone = \a Bool.match (△ (Slot_term a) Slot_none) (△ Slot_none (Slot_term a)) (Nat.is_gte (Pair.snd a) 2)
-# : 1345 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 _ttwo = \a \b Bool.match (△ (Slot_term b) (Slot_term a)) (△ (Slot_term a) (Slot_term b)) (Nat.is_gte (Pair.snd b) (Pair.snd a))
-# : 1354 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ (△ …) …)) …))) …)
 _tassign = \vs
     let (List.filter _tnullary vs) $ \zs
     let (List.match vs (\_ \_ _tdrop_first _tnullary vs) zs) $ \rest
@@ -1334,46 +1094,36 @@ _tassign = \vs
         (\rest List.match (△ Slot_none Slot_none) (\a \tl List.match (_tone a) (\b \_ _ttwo a b) tl) rest)
         (Nat.is_lte (List.length rest) 2) rest) $ \s \f
     △ (△ (_tterm zs) s) f
-# : untyped: more than 10000 nodes
 # Every coded variant with its code, by walking the paths: [wrap] rebuilds the
 # code above the node.
 _tcodevalues = fix $ \self \wrap \node Pair.let node $ \ls \f Pair.let ls $ \l \s
     let (\kind \cont Shape_slot_match [] (\v [△ (Pair.fst v) (wrap (_tpack kind []))]) (\sub self (\c wrap (cont c)) sub)) $ \slot
     List.concat_list [slot 0 id l; slot 1 (_tapp _tleaf) s; slot 2 (_tapp (_tapp _tleaf _tleaf)) f]
-# : B8FA (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Every variant with the syntax of its value given its fields.
 _tcoded = \value \codes List.map (Pair.match $ \i \code △ i (value code)) (_tcodevalues id codes)
-# : 061E (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _tvalues = \node Pair.let node $ \ls \f Pair.let ls $ \l \s
     let (\kind \coded Shape_slot_match [] (\v [△ (Pair.fst v) (_tpack kind)]) (_tcoded coded)) $ \slot
     List.concat_list
       [ slot 0 (\_code \_fs _tleaf) l
       ; slot 1 (\code \_fs _tapp _tleaf code) s
       ; slot 2 (\code \fs _tapp (_tapp _tleaf code) (_tpayload fs)) f ]
-# : C651 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) (△ △))) (△ △ …))
 _tcontains = \i \codes List.any (\p equal (Pair.fst p) i) (_tcodevalues id codes)
-# : AE12 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 # Constructor for variant i with k fields: \a1..ak its value.
 _tvalue = \node \i Option.get_or (\_ _tleaf) (List.lookup i (_tvalues node))
-# : 41E7 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ …)) …)) …)))))) …)
 _tctor = \node \i \k let (List.range k) $ \fields
     _tabs fields (_tvalue node i (List.map _tid fields))
-# : untyped: more than 10000 nodes
 # What a declaration shows under its line: each variant's value with its fields
 # by name, spelled as a tree — so the encoding the compiler chose is in the
 # source, and a change to it shows up in review.
 _tparen = \nested \text Bool.match text (List.concat_list ["("; text; ")"]) nested
-# : 9CA2 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …)) …))))) …)
 # The tree comes first so that each recursive call is on a child bound inside
 # its branch: a call that took only the flag would be lifted out of the branch
 # and, evaluated eagerly, unfold forever.
 _tshow = fix $ \self \t \nested Syntax_tree_match id "△" _ _ _ _ (\_ \_ _)
     (\f \x _tparen nested (List.concat_list [self f false; " "; self x true]))
     (\_ \_ _) (\_ \_ \_ _) (\_ \_ \_ _) t
-# : 3E3A (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _tencoding = \node \pairs List.join "\n" $ List.mapi (\pair \i Pair.let pair $ \name \args
     List.concat_list [name; " := "; _tshow (_tvalue node i (List.map Syntax_identifier args)) false]) pairs
-# : 58C1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 # The eliminator over a code trie, a triage per node that ends on [term v]
 # applied to the payload: [term] receives it after the code, so a terminal at
 # the stem or fork drops the leaves the code spelled there, and a subtrie
@@ -1383,9 +1133,7 @@ _tcode_elim = \term \sub fix $ \self \node Pair.let node $ \ls \f Pair.let ls $ 
     _ttriage (Shape_slot_match _tleaf (term 0) (sub 0 self) l)
              (Shape_slot_match _tleaf (term 1) (sub 1 self) s)
              (Shape_slot_match _tleaf (term 2) (sub 2 self) f)
-# : 20C6 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 _tcsub_elim = \kind \self \node _tKn (Nat.pred kind) (self node)
-# : 4814 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) …)
 # The eliminator over the root: a triage whose stem and fork cases may be a
 # code trie's — the stem's bare, [bare] its terminals and subtries, the fork's
 # followed by the payload, [code] its.
@@ -1393,7 +1141,6 @@ _tnode = \term \bare \code \node Pair.let node $ \ls \f Pair.let ls $ \l \s
     _ttriage (Shape_slot_match _tleaf (term 0) (\_ _tleaf) l)
              (Shape_slot_match _tleaf (term 1) (Pair.match _tcode_elim bare) s)
              (Shape_slot_match _tleaf (term 2) (Pair.match _tcode_elim code) f)
-# : 3CDE (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 # [_tmatch node n] is \h0 … \h_{n-1} \x; [_tdispatch node i] is \f \alt \x,
 # hitting variant i's handler and dropping every other variant — a whole
 # subtrie without i at one stroke — to alt.
@@ -1402,33 +1149,26 @@ _tmatch = \node \n _tabs (List.range n) $ _tnode
     (△ (\kind \v _tKn kind (_tid (Pair.fst v))) _tcsub_elim)
     (△ (\kind \v _tKn kind (_tunpack_s (Pair.snd v) (_tid (Pair.fst v)))) _tcsub_elim)
     node
-# : untyped: more than 10000 nodes
 _tmiss = \n _tKn n (_tid 1)
-# : EA24 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)) …)) …)) …)) …)
 # A miss in a code trie: alt under as many binders as the slot's handler takes
 # — [extra] more than the kind for the payload that follows a code.
 _tcode_dispatch = \i \extra \hit △
     (\kind \v Bool.match (_tmiss (Nat.add extra kind)) (_tKn kind (hit (Pair.snd v))) (equal (Pair.fst v) i))
     (\kind \self \node Bool.match (\node _tmiss (Nat.add extra kind)) (\node _tcsub_elim kind self node) (_tcontains i node) node)
-# : F927 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _tdispatch = \node \i _tabs [0; 1] $ _tnode
     (\kind \v Bool.match (_tmiss kind) (_tunpack kind (Pair.snd v) (_tid 0)) (equal (Pair.fst v) i))
     (_tcode_dispatch i 0 (\_k _tid 0))
     (_tcode_dispatch i 1 (\k _tunpack_s k (_tid 0)))
     node
-# : untyped: more than 10000 nodes
 # The same eliminator over the lambda-shaped encoding, so a type can change
 # encoding without its uses changing with it: \h0 … \h_{n-1} \x x h0 … h_{n-1}.
 # Like that encoding's constructors and dispatchers it is a closed form of n —
 # the spine folds to M_1 = :c :i, M_n = (:b^(n-1) :c) M_(n-1) — held to the
 # pass's answer on the lambda term, [_smatch], by a grid test near the end.
 _ematch = \n (fix $ \self \m Nat.match _eT (\mp _eapp (_ebn m _eC) (self mp)) m) (Nat.pred n)
-# : 6BD6 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 _smatch = \n let (List.range n) $ \hs
     _tabs (List.concat hs [n]) $ List.foldl (\acc \h _tapp acc (_tid h)) (_tid n) hs
-# : untyped: more than 10000 nodes
 _tmatch_name = \type_name List.concat type_name "_match"
-# : 64A4 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))))) …)) …)
 _syntax_emit_tree_adt = \type_name \pairs
     let (_tassign (List.mapi (\pair \i △ i (List.length (Pair.snd pair))) pairs)) $ \node
     List.concat
@@ -1438,11 +1178,9 @@ _syntax_emit_tree_adt = \type_name \pairs
         (List.mapi △ pairs))
       [ Native_assignment (_tmatch_name type_name) (_syntax_to_native (_tmatch node (List.length pairs)))
       ; Native_shown (_equote_str (_tencoding node pairs)) ]
-# : untyped: more than 10000 nodes
 _syntax_emit_scott_adt = \type_name \pairs
     List.concat (_syntax_emit_adt type_name (List.mapi △ pairs))
       [Native_assignment (_tmatch_name type_name) (_ematch (List.length pairs))]
-# : untyped: more than 10000 nodes
 
 # Top-level identifiers and constants skip the abstraction pass entirely: no
 # binder can be in scope, so their lowered form is the plain emitter itself,
@@ -1452,15 +1190,11 @@ _syntax_emit_scott_adt = \type_name \pairs
 # empty environment — the fields are already in hand, so no node is rebuilt
 # and nothing dispatches twice.
 _native_expr_of = \annotated [Native_expr (Pair.fst (Pair.snd annotated))]
-# : 56E2 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) (△ (△ (△ … …)) …)))) …)
 _native_null = [Native_expr (_emk_leaf ":t")]
-# : 0116 (△ (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ …))) …))) …)
 _native_def = \name \o [Native_assignment name (_syntax_to_native o)]
-# : untyped: more than 10000 nodes
 # [scott] records how the declaration was spelled: [\=] asks for the
 # lambda-shaped encoding, [=] gets the tree-shaped one.
 _native_adt = \type_name \pairs \scott Bool.match _syntax_emit_tree_adt _syntax_emit_scott_adt scott type_name pairs
-# : untyped: more than 10000 nodes
 # The lowered statement under a stack of spans, if it is one. The spanned
 # parser wraps whatever it parses, a definition included — and a definition is
 # not an expression: lowered as one it is nothing.
@@ -1471,7 +1205,6 @@ _statement_under = fix $ \self \syntax Syntax_tree_match
     (\type_name \pairs \scott \_self Option.some $ _native_adt type_name pairs scott)
     (\_ \_ \inner \self self inner)
     syntax self
-# : untyped: more than 10000 nodes
 
 syntax_to_native = Syntax_tree_match
         (\name       [Native_expr (_emk_leaf name)])
@@ -1489,7 +1222,6 @@ syntax_to_native = Syntax_tree_match
         (\start \end \inner Option.get_or
             (_native_expr_of (_klow_span start end inner _klower_open []))
             (_statement_under inner))
-# : untyped: more than 10000 nodes
 
 # The combinator labels a compiled chunk refers to, as the combinators they
 # are, serialized — so each is defined once, as the readable thing, and the DAG
@@ -1511,11 +1243,9 @@ prelude = List.concat_map
   # [△ true], the cons stem every set bit of every literal is built from
   ; △ ":ct" (△ (△ △))
   ]
-# : 507F (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ …) …)))))) …)
 
 # Syntax list => Native list option
 _compiler_lower = \synts some $ List.concat_map syntax_to_native synts
-# : untyped: more than 10000 nodes
 
 # How a bare expression's value is written is the caller's: a statement ends
 # on its name, alone on a line; a file names it after its line first (see
@@ -1526,7 +1256,6 @@ _compiler_lower = \synts some $ List.concat_map syntax_to_native synts
 _native_value = \value_line \em
      em 0 $ \res \l
       \tl res $ value_line l tl
-# : D3AF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …))))) …))) …)
 _native_to_ddag = \value_line \shown Native_stmt_match
    (\literal \em
      em 0 $ \res \l
@@ -1534,13 +1263,10 @@ _native_to_ddag = \value_line \shown Native_stmt_match
    )
    (_native_value value_line)
    shown
-# : BC3C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ … …)))))))) …))) …)
 
 native_def_to_ddag = _native_to_ddag (\l \tl l $ newline $ tl) (\_em id)
-# : CA46 (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ …))) …))) …))) …)
 
 compiler_emit_dag = \natives List.foldr native_def_to_ddag "" natives
-# : D774 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 compile_to_dag = \s
     Option.get_or ""
@@ -1548,7 +1274,6 @@ compile_to_dag = \s
         $ Option.bind _compiler_lower
         $ Option.bind compiler_parse
         $ compiler_tokenize s)
-# : untyped: more than 10000 nodes
 
 compile_to_dag_with_spans = \s
     Option.get_or ""
@@ -1556,7 +1281,6 @@ compile_to_dag_with_spans = \s
         $ Option.bind _compiler_lower
         $ Option.bind _compiler_parse_spanned
         $ compiler_tokenize_positioned s)
-# : untyped: more than 10000 nodes
 
 # A source file is statements laid out by indentation: a line that starts at
 # column 0 starts one, and the indented lines below it continue it. Blank lines
@@ -1570,9 +1294,7 @@ compile_to_dag_with_spans = \s
 # is not code is skipped where it stands, and a statement's text is copied out
 # of the source piece by piece, a piece being lines that follow one another.
 _is_lf = equal_const 10
-# : 2EEF (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ △) (△ … …)) …))) …))
 _is_indent = Fn.p_or (equal_const ' ') (equal_const 9)
-# : 3C57 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ … …)) …))) …)) …)) …)
 
 # The input after its first line, the newline included; [] when it has none.
 # Two reductions a character: the list's triage, and the character's branch —
@@ -1586,19 +1308,14 @@ _is_indent = Fn.p_or (equal_const ' ') (equal_const 9)
 # is this tree's normal form): a different tree here compiles the same, only
 # without the jet, until that file is regenerated and the proof re-checked.
 skip_line = self_apply $ \self triage △ _ (\c Bool.match (\self self self) (\_self \t t) (_is_lf c) self)
-# : 995B (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …) …) …))) …)) …))
 
 # The input from its next code line on. A blank line costs what a character of
 # [skip_line] does, a comment line one [skip_line]; a code line's branch is the
 # stem [△ c], which put back on the tail is the input it was taken from.
 _nc_code = \c \_self △ c
-# : 480C (△ (△ (△ △ (△ △))) △)
 _nc_blank = \_c \self self self
-# : A346 (△ △ (△ (△ (△ (△ (△ △)) △)) (△ (△ (△ △)) △)))
 _nc_comment = \_c \self \t self self (skip_line t)
-# : E313 (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))) …)) …))
 _next_code = self_apply $ \self triage △ _ (\c Bool.match (Bool.match _nc_code _nc_comment (_is_hash c)) _nc_blank (_is_lf c) c self)
-# : EA6E (△ (△ △ △) (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)) …)) …))
 
 # A statement's text from where one of its pieces starts: the line and each
 # indented line right after it, joined by newlines, and then [tail], which the
@@ -1607,26 +1324,18 @@ _next_code = self_apply $ \self triage △ _ (\c Bool.match (Bool.match _nc_code
 # here. A character is five reductions, and the loop that ends a statement's
 # text, closed over [], is the same one for every statement.
 _piece_char = \c \self \t △ c (self self t)
-# : 9C22 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _piece_on = \self \t △ 10 (self self t)
-# : 5038 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ (△ △) (△ △ …))))))))) …)
 _piece_off = \self \_t self self []
-# : 13D5 (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ … …))) …))
 _piece_newline = \_c \self \t triage _piece_off _ (\c \_ Bool.match _piece_off _piece_on (_is_indent c)) t self t
-# : 04A7 (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ …) …))) …))
 _piece = \tail self_apply $ \self triage tail _ (\c Bool.match _piece_char _piece_newline (_is_lf c) c self)
-# : 9AAC (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ (△ (△ △)) △)))) …)
 
 # A statement's text from its pieces, last first: each copied onto what the
 # ones after it make. Over the sources here this costs less than List.foldl
 # does, most statements being one piece, and less than a loop that holds the
 # text so far before the pieces left.
 _text_step = \p \ps \self \text self self ps (_piece (△ 10 text) p)
-# : 6391 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 _text_loop = self_apply $ \self triage (\text text) _ (\p \ps _text_step p ps self)
-# : 1C7D (△ (△ (△ (△ (△ △)) △) △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 _statement_text = triage [] _ (\p \ps _text_loop ps (_piece [] p))
-# : 7C06 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ … …) …))))) …))) …))
 
 # One line at a time, with the statement being read pending as its pieces and
 # the code lines so far. An indented line counts and goes on; any other closes
@@ -1638,23 +1347,15 @@ _statement_text = triage [] _ (\p \ps _text_loop ps (_piece [] p))
 # before its branch is chosen; the knot comes before the state the branches
 # pass on, which measured cheaper than after it.
 _st_end = \_self \ps \n [△ n (_statement_text ps)]
-# : 9BA3 (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)) …))) …))
 _st_more = \_c \t \self \ps \n self (skip_line t) self ps (Nat.succ n)
-# : BC07 (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …)) …)))))) …))
 _st_new = \c \t \self \ps \n △ (△ n (_statement_text ps)) (self (skip_line t) self [△ c t] (Nat.succ n))
-# : 5D40 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 _st_piece = \c \t \self \ps \n _st_more c t self (△ (△ c t) ps) n
-# : A90E (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _st_after_gap = triage _st_end _ (\c Bool.match _st_new _st_piece (_is_indent c) c)
-# : CFD9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …))) …)) …) …)
 _st_gap = \c \t \self \ps \n _st_after_gap (_next_code (△ c t)) self ps n
-# : untyped: more than 10000 nodes
 _statementsE = triage _st_end _ (\c Bool.match (Bool.match (Bool.match _st_new _st_more (_is_indent c)) _st_gap (_is_hash c)) _st_gap (_is_lf c) c)
-# : untyped: more than 10000 nodes
 
 # str => (nat * str) list: each statement's text, with the code line it ends on
 statements = \s triage [] _ (\c \t _statementsE (skip_line t) _statementsE [△ c t] 1) (_next_code s)
-# : untyped: more than 10000 nodes
 
 # A whole source file: each statement compiled on its own, in turn — it is a
 # map, and nothing but the order the results are written in joins them. A bare
@@ -1685,10 +1386,8 @@ compile_file = \s List.foldr
         (Option.bind _compiler_lower $ Option.bind compiler_parse $ compiler_tokenize text))
     ""
     (statements s)
-# : untyped: more than 10000 nodes
 
 _to_string = \l List.join " | " $ List.map (\st Pair.let st $ \n \t List.concat_list [Nat.to_string n; ": "; t]) l
-# : 6463 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 statements "a = 1\n\n# prose\n  b\nc\n\td\n  # not prose\ne = f\n"
 # = 2: a = 1
 #     b | 5: c
@@ -1705,7 +1404,6 @@ statements "a =\n  b\n# c\n\n  d\n\t\ne"
 #   	 | 5: e
 
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 compile_file "x = △\n\n# a test\nx\n"
 # = x △
 #   :def.1 x
@@ -1749,10 +1447,8 @@ compile_to_dag_bench = \s
     "Lower:    "; Nat.to_string n_lower; "\n";
     "Emit:     "; Nat.to_string n_emit; "\n";
   ]
-# : untyped: more than 10000 nodes
 
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 compile_to_dag_bench "x"
 # = Tokenize: 220
 #   Parse:    239
@@ -1868,32 +1564,26 @@ _compiler_env =
   Map.pmap_set "△" △ $
   Map.pmap_set "Map.set" Map.set $
   Map.empty
-# : 0291 (△ △ (△ △ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ … …)) …) …)) …) …)) …)))
 
 dag_to_val = Serialize.from_dag_with_env _compiler_env
-# : untyped: more than 10000 nodes
 
 # Source text to the value it denotes: the prelude and the chunk, read together,
 # which is what any caller of compile_to_dag has to assemble.
 compile = \s dag_to_val $ Dlist.from_list prelude (compile_to_dag s)
-# : untyped: more than 10000 nodes
 
 # End to end: source text in, the value it denotes out. Each group renders with
 # whatever the programs under it evaluate to.
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 compile "123"
 # = 123
 
 _to_string = List.to_source Nat.to_source
-# : E43F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 compile "[65,123,65]"
 # = [65; 123; 65]
 compile "[65,123,65,]"
 # = [65; 123; 65]
 
 _to_string = Serialize.to_source
-# : 0FCC (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 compile "\\x x"
 # = (△ (△ (△ △)) △)
 # A binder above ASCII exercises the identifier comparison paths for bytes
@@ -1906,7 +1596,6 @@ compile "\\△ \\y △ y"
 # The classic combinators come back as themselves — the lowered form of each
 # of these is the single prelude combinator, not an encoding of it.
 _to_string = Serialize.to_source
-# : 0FCC (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 compile "\\a \\b a"
 # = (△ △)
 compile "\\a \\b \\c a c (b c)"
@@ -1921,7 +1610,6 @@ compile "\\f \\x \\y f y x"
 # generated definition can be fetched and exercised — a value of each variant
 # through T_match, dispatch hit and miss, and a nullary variant.
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 let (compile "T2 = Ca x | Cb x y") $ \env Map.pmap_get "T2_match" env (\v v) (\v \w w) (Map.pmap_get "Ca" env 42)
 # = 42
 let (compile "T2 = Ca x | Cb x y") $ \env Map.pmap_get "T2_match" env (\v v) (\v \w w) (Map.pmap_get "Cb" env 1 2)
@@ -1942,9 +1630,7 @@ let (compile "N0 = Z | S x") $ \env Map.pmap_get "N0_match" env 7 (\v v) (Map.pm
 # a tag that is a prefix of another — and a three-field variant the nested
 # payload split.
 _t5 = compile "T5 = A | B x | C x y | D x y z | E"
-# : untyped: more than 10000 nodes
 _t5_match = Map.pmap_get "T5_match" _t5 10 (\x x) (\x \y Nat.add x y) (\x \y \z Nat.mul z (Nat.add x y)) 50
-# : 29B9 (△ (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))) (△ (△ (△ …)) …)) …)
 _t5_match (Map.pmap_get "A" _t5)
 # = 10
 _t5_match (Map.pmap_get "B" _t5 11)
@@ -1971,33 +1657,26 @@ _adt_decl = \src let (△ "" []) $ \none
     Syntax_tree_match (\_ none) none (\_ none) (\_ none) (\_ none) (\_ none) (\_ \_ none) (\_ \_ none) (\_ \_ none)
         (\type_name \pairs \_scott △ type_name pairs) (\_ \_ \_ none)
         (List.head_or Syntax_const_null (Option.get_or [] (Option.bind compiler_parse (compiler_tokenize src))))
-# : untyped: more than 10000 nodes
 _adt_paren = \atomic \self \t Bool.match (\t List.concat_list ["("; self t; ")"]) self (atomic t) t
-# : A51D (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _adt_render = \names
     let (List.map (\n △ n n) names) $ \table
     let (\t Bool.or (triage true (\_ false) (\_ \_ false) t) (Option.match false (\_ true) (List.lookup t table))) $ \atomic
     fix $ \self \t Option.get_or
         (triage "△" (\u List.concat "△ " (_adt_paren atomic self u)) (\u \v List.concat_list ["△ "; _adt_paren atomic self u; " "; _adt_paren atomic self v]) t)
         (List.lookup t table)
-# : 7F95 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 _adt_line = \env \name \args List.concat_list
     [name; " := "; _adt_render args (List.foldl (\f \arg f arg) (Map.pmap_get name env) args)]
-# : E69B (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 # The constructors' lines are what the declaration shows under its own line in
 # a file, which the compiler reads off the syntax it builds the values from
 # rather than off the values: where the two disagree, that is said first.
 _adt_shown = \src dag_to_val $ Dlist.from_list prelude (compile_file src)
-# : untyped: more than 10000 nodes
 _adt_show = \src Pair.let (_adt_decl src) $ \type_name \pairs
     let (compile src) $ \env
     let (List.join "\n" (List.map (Pair.match $ _adt_line env) pairs)) $ \values
     List.concat_list
       [ Bool.match "the declaration shows otherwise:\n" "" (equal values (_adt_shown src))
       ; values; "\n"; _adt_line env (_tmatch_name type_name) (List.map Pair.fst pairs) ]
-# : untyped: more than 10000 nodes
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 # The three shapes hold three variants outright: a nullary one is the leaf,
 # one sits under a stem, one is a fork. These are the core's own Bool,
 # Option, List and Pair, and their eliminators are the triage they are
@@ -2061,7 +1740,6 @@ _adt_show "Maybe = nothing | just x"
 # [\=] declares the same type with the lambda-shaped encoding — a value is a
 # function of one continuation per variant — and gets the same T_match over it.
 _to_string = Nat.to_source
-# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 let (compile "T2 \\= Ca x | Cb x y") $ \env Map.pmap_get "Cb" env 1 2 (\v v) (\v \w w)
 # = 2
 let (compile "T2 \\= Ca x | Cb x y") $ \env Map.pmap_get "Cb_Dispatch" env (\v \w w) 9 (Map.pmap_get "Cb" env 1 2)
@@ -2083,7 +1761,6 @@ _token_text_len (Token_special_char Schar_scott_equals)
 # running on the equivalent lambda term, over every shape up to four variants
 # and three arguments.
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 List.all (\t Pair.let t $ \inn \k Pair.let inn $ \i \n
         equal (compiler_emit_dag [Native_expr (_ector i n k)])
               (compiler_emit_dag [Native_expr (_kctor_oracle i n k)]))
@@ -2092,7 +1769,6 @@ List.all (\t Pair.let t $ \inn \k Pair.let inn $ \i \n
 # And the dispatcher text, over every combination of up to three variants with
 # arities up to two and every hit position.
 _arity_vectors = fix $ \self \n Nat.match [[]] (\np List.concat_map (\v List.map (\m △ m v) [0; 1; 2]) (self np)) n
-# : 9F25 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 List.all (\case Pair.let case $ \index \items
         equal (compiler_emit_dag [Native_expr (_edispatch index items)])
               (compiler_emit_dag [Native_expr (_kdispatch_oracle index items)]))
@@ -2111,7 +1787,6 @@ List.all (\n equal (compiler_emit_dag [Native_expr (_ematch n)])
 # Map literals lower to Map.set over the empty map, so what comes back is a
 # prefix map; a key with no ': value' takes Syntax_const_null, which is △.
 _to_string = \m List.to_source (Pair.to_source Serialize.to_source Serialize.to_source) (Map.entries m)
-# : 069E (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 compile "{△}"
 # = [(△ △ △)]
 compile "{△ △ △, △: △}"
@@ -2122,7 +1797,6 @@ compile "{△ △ △, △: △}"
 # back the environment it accumulated instead of a value — recorded by node
 # count, printing it is pages of triangles.
 _to_string = \v Nat.to_source (size v)
-# : ABE4 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 compile ""
 # = 5461
 
@@ -2140,7 +1814,6 @@ _to_string = \s compiler_emit_dag $ Option.get_or []
     $ Option.map (List.concat_map syntax_to_native)
     $ Option.bind _compiler_parse_spanned
     $ compiler_tokenize_positioned s
-# : untyped: more than 10000 nodes
 "(\\x x) ((42))"
 # = :i::0,6 :i
 #   1 :i :t
@@ -2166,7 +1839,6 @@ _to_string = \s compiler_emit_dag $ Option.get_or []
 # A definition is not an expression, whatever spans the parser put around it:
 # it lowers as a definition, and only its body keeps positions.
 _to_string = \s s
-# : 0F72 (△ (△ (△ △)) △)
 compile_to_dag_with_spans "x = △"
 # = △::4,5 △
 #   x △::4,5

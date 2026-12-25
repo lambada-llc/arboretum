@@ -11,11 +11,9 @@ render = \stem_to_str
   let (\q \x \y \r q x false $ △ ' ' $ q y true $ r) $ \_app
   let (\q \x \y \r △ '(' $ _app q x y $ △ ')' r) $ \_appp
   \x (fix $ \self \x \np triage (△ '△') stem_to_str (Bool.match _app _appp np self) x) x false △
-# : B113 (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ … …)) …))))) …)
 
 # Render a tree, displaying stems as string literals.
 to_string = render List.concat
-# : EE7C (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …)) …)) …)
 
 # Abstract over a variable in a quoted term: [abs v q] quotes a function whose
 # argument is substituted for v in q. Classic bracket abstraction — a leaf and a
@@ -25,7 +23,6 @@ abs = \var fix $ \self triage
   (Reflect.quote $ \_ △)
   (\a Bool.match (Reflect.quote $ \_ △ a) (Reflect.quote id) $ equal var a)
   (\x \y Reflect.qapp (Reflect.quote (\a \b \c a c $ b c)) [self x; self y])
-# : F7C9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 # Substitute [asub] for every variable [eq_a] accepts. Only variables are
 # candidates: the walk descends through forks and stops at the leaf.
@@ -33,19 +30,15 @@ instantiate = \eq_a \asub fix $ \self triage
   △
   (\b Bool.match (△ b) asub $ eq_a b)
   (\a \b △ (self a) (self b))
-# : A45A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 
 # Substitute using structural equality.
 instantiate_eq = \a instantiate $ equal a
-# : 4AB7 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …)))))) …))) …)
 
 # Apply a record of substitutions to a quoted term.
 apply_record = \record \x List.foldr (Pair.match instantiate_eq) x record
-# : 9041 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 
 # Tests: rendering
 _to_string = to_string
-# : EE7C (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …)) …)) …)
 Reflect.quote △
 # = △
 Reflect.quote (△ △)
@@ -55,7 +48,6 @@ Reflect.quote (\_ △)
 
 # Tests: abs produces working lambdas
 _to_string = Serialize.to_source
-# : 0FCC (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 Reflect.unsafe_unquote (abs "x" △) 42
 # = △
 Reflect.unsafe_unquote (abs "x" (△ "x"))
@@ -65,7 +57,6 @@ Reflect.unsafe_unquote (abs "x" (Reflect.qfork (△ "x") (△ "x"))) (Reflect.qu
 
 # Tests: instantiate
 _to_string = to_string
-# : EE7C (△ (△ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …)) …)) …)
 instantiate_eq "x" (Reflect.quote 42) (Reflect.qfork (△ "x") (△ "y"))
 # = △ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) △)))))) y
 instantiate_eq "x" (Reflect.quote 42) (Reflect.qfork (△ "x") (△ "x"))

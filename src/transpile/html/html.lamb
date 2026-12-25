@@ -12,7 +12,6 @@ _style = "
     p{margin:0}
     input,output{display:block;padding:.5rem;border:1px solid #bbb;border-radius:4px;font-family:monospace;font-size:1em;line-height:1.4;white-space:pre-wrap}
     output{min-height:1.4em;background:#f6f6f6}"
-# : 008B (△ (△ △ (△ (△ △) (△ △ (△ (△ △) △)))) (△ (△ △ (△ … …)) …))
 
 # The page tells its host its size, so a frame around it can be content-sized
 # rather than guessed. On resize as well as on each result: the host may still
@@ -31,16 +30,13 @@ _script = \f List.concat_list ["
     inputs.forEach(i => i.addEventListener('input', run));
     addEventListener('resize', fit);
     run();"]
-# : untyped: more than 10000 nodes
 
 _title = \ret \args List.join " &#8594; " $ List.concat args [ret]
-# : 0313 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 of_func = \ret \args \intro \f Html.page (_title ret args) _style $ List.concat_list
   [[Xml.element "p" [] [intro]];
    List.map (\_ Xml.element "input" [△ "autocapitalize" "off"; △ "autocorrect" "off"; △ "spellcheck" "false"] []) args;
    [Xml.element "output" [] [""];
     Xml.element "script" [] [_script f]]]
-# : untyped: more than 10000 nodes
 
 # The identity function is cat — a page that echoes what you type.
 file "cat.html" "text/html" $ of_func "String" ["String"] "<code>id</code>, echoing its input" id

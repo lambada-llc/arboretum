@@ -7,17 +7,11 @@
 # param △ name (△ (△ required bindable) schema).
 
 _field = \k \j j Option.none (\_ Option.none) (\_ Option.none) (\_ Option.none) (\es List.lookup k es) (\_ Option.none)
-# : 0252 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _path = \ks \j List.foldl (\o \k Option.bind (_field k) o) (Option.some j) ks
-# : A046 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …))) …))) …))))) …)
 _str = \j j "" (\_ "") id (\_ "") (\_ "") (\_ "")
-# : A754 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _arr = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
-# : A809 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _obj = \j j [] (\_ []) (\_ []) (\_ []) id (\_ [])
-# : EBC2 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _get = \ks \j Option.get_or Json.Null (_path ks j)
-# : A3FD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ △))) …) …) …)))))) …)
 
 
 _params = \object \signature let (List.map _str (_arr (_get ["required"] object))) $ \required
@@ -25,39 +19,27 @@ _params = \object \signature let (List.map _str (_arr (_get ["required"] object)
       (Bool.or (Openui.contains (List.concat name ": $binding<") signature) (Openui.contains (List.concat name "?: $binding<") signature)))
     schema))
   (_obj (_get ["properties"] object))
-# : 1F07 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 _calls = \section \spec List.map (Pair.match $ \name \def △ name (_params (_get ["params"] def) ""))
   (_obj (_get ["schema"; section] spec))
-# : 48D0 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 
 from_json = \spec
   △ (_str (_get ["root"] spec))
   (△ (List.map (Pair.match $ \name \c △ name (_params (_get ["schema"; "$defs"; name] spec) (_str (_get ["signature"] c))))
         (_obj (_get ["components"] spec)))
     (△ (_calls "functions" spec) (_calls "actions" spec)))
-# : untyped: more than 10000 nodes
 
 root = Pair.fst
-# : 41CE (△ (△ △ △) (△ △))
 components = \lib Pair.fst (Pair.snd lib)
-# : AD04 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ …)))
 functions = \lib Pair.fst (Pair.snd (Pair.snd lib))
-# : B975 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 actions = \lib Pair.snd (Pair.snd (Pair.snd lib))
-# : 6F50 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 param_name = Pair.fst
-# : 41CE (△ (△ △ △) (△ △))
 param_required = \p Pair.fst (Pair.fst (Pair.snd p))
-# : 03A9 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 param_bindable = \p Pair.snd (Pair.fst (Pair.snd p))
-# : B975 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 param_schema = \p Pair.snd (Pair.snd p)
-# : 62DF (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 
 # Tests
 _to_string = \lib List.concat_list [root lib; ": "; List.join "; " (List.map (Pair.match $ \n \ps List.concat_list
   [n; "("; List.join ", " (List.map (\p List.concat_list [param_name p; Bool.match "" "*" (param_required p); Bool.match "" "~" (param_bindable p)]) ps); ")"]) (List.concat (components lib) (functions lib)))]
-# : E6D1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 Option.match △ from_json (Json.from_string "{\"root\":\"Box\",\"components\":{\"Box\":{\"signature\":\"Box(kids: any[], value?: $binding<string>)\"}},\"schema\":{\"$defs\":{\"Box\":{\"properties\":{\"kids\":{\"type\":\"array\"},\"value\":{\"type\":\"string\"}},\"required\":[\"kids\"]}},\"functions\":{\"Up\":{\"params\":{\"properties\":{\"text\":{}},\"required\":[\"text\"]}}}}}")
 # = Box: Box(kids*, value~); Up(text*)

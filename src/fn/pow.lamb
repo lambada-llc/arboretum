@@ -1,7 +1,5 @@
 # pow n f x = f^n x.
 pow_snat = fix $ \self \n \f \x Snat.match x (\pred self pred f (f x)) n
-# : E130 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # f^n is built by squaring under composition: one compose per bit of n, where
 # counting n down would take a Nat.match per unit.
 pow = \n Fn.pow_fast n compose id
-# : CEAE (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …)) …)) …)

@@ -4,21 +4,15 @@
 # better across lines than escaped onto a single one — and [Lambada] takes all
 # of it back, so [compile (to_source s)] is [s] for any string.
 _escapes = [△ '"' "\\\""; △ '\' "\\\\"; △ 9 "\\t"; △ 13 "\\r"]
-# : 2D66 (△ (△ (△ △ (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) …)))))) …) …)
 _escape_char = \c List.foldr (\e \rest Bool.match rest (Pair.snd e) (equal (Pair.fst e) c)) [c] _escapes
-# : B93B (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …))) …)) …)) …)
 to_source = \s List.concat "\"" $ List.foldr (\c \acc List.concat (_escape_char c) acc) "\"" s
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 
 _length = List.foldr (\_ Nat.succ) 0
-# : A9D7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 pad_left = \width \pad_char \s
   let (_length s) $ \len
   Bool.match (\len List.concat (List.repeat (Nat.sub width len) pad_char) s) (\_ s) (Nat.is_lte width len) len
-# : 910C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)))))))) …)
 
 _to_string = to_source
-# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 pad_left 5 ' ' "hi"
 # = "   hi"
 pad_left 5 ' ' "hello"
@@ -35,9 +29,7 @@ pad_left 4 '.' ""
 # UTF-8 encode a string (list of unicode code points) into a byte list,
 # e.g. for file tests, whose bytes are written to disk one element each
 _shr6 = \n Nat.div2 $ Nat.div2 $ Nat.div2 $ Nat.div2 $ Nat.div2 $ Nat.div2 n
-# : 94A3 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 _low6 = \n Nat.sub n (Nat.mul_const 64 (_shr6 n))
-# : 25CB (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …))) …)))))) …)) …)
 _utf8_char = \c Bool.match
   (\c Bool.match
     (\c Bool.match
@@ -48,12 +40,9 @@ _utf8_char = \c Bool.match
     (Nat.is_lt c 2048) c)
   (\c [c])
   (Nat.is_lt c 128) c
-# : untyped: more than 10000 nodes
 to_utf8 = List.foldr (\c \acc List.concat (_utf8_char c) acc) ""
-# : untyped: more than 10000 nodes
 
 _to_string = List.foldr (\b \acc List.concat (Nat.to_source b) (△ ' ' acc)) ""
-# : DB8A (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 to_utf8 "A"
 # = 65 
 to_utf8 "¶"

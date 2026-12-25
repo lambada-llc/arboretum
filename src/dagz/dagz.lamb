@@ -13,27 +13,20 @@
 # Logits, weights and errors are Ints. Shifts round toward minus infinity, as
 # an arithmetic shift does, unless named otherwise.
 _int = Int.from_nat
-# : 0203 (△ △)
 _minus = Int.create true
-# : 0405 (△ (△ △))
 _shr = \k Pair.match $ \neg \m
   let (List.drop k m) $ \q
   Int.create neg $ Bool.match q (Nat.succ q) (Bool.and neg $ List.any id $ List.take k m)
-# : 4B71 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 _shr_trunc = \k Pair.match $ \neg \m Int.create neg (List.drop k m)
-# : CF67 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))
 
 # ── Hashing ──────────────────────────────────────────────────────────────────
 # Context values are hashed as 32-bit Bins.
 _w = Bin.of_nat 32
-# : C113 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 _mix = \h \v let (Bin.mul (Bin.add h v) $ _w 2654435761) $ \h Bin.xor h (Bin.shr 15 h)
-# : 0D0A (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _fin = \h
   let (Bin.xor h $ Bin.shr 13 h) $ \h
   let (Bin.mul h $ _w 2246822507) $ \h
   Bin.xor h (Bin.shr 16 h)
-# : F837 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 
 # ── Probabilities ────────────────────────────────────────────────────────────
 # Probabilities are 16-bit, and logits are in 1/256 nat. squash, from logit
@@ -42,15 +35,11 @@ _fin = \h
 # out here in 32-bit fixed point, from the series of e^(1/2); none lies within
 # 1/200 of a rounding boundary, so that is precise enough.
 _one = Nat.pow2 32
-# : F172 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _sqrt_e = Nat.sum $ List.foldl (\terms \n △ (Nat.div (List.head_or 0 terms) $ Nat.double n) terms) [_one] (List.map Nat.succ $ List.range 16)
-# : 3381 (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ … …))))))
 # 2^16 / (1 + e^(k/2)) for k = 0 .. 24, rounded.
 _tail = List.map (\e let (Nat.add _one e) $ \d Nat.div (Nat.add (Nat.shl 17 _one) d) (Nat.double d))
   (List.foldl (\es \_ △ (Nat.shr 32 $ Nat.mul _sqrt_e $ List.head_or 0 es) es) [_one] (List.range 24))
-# : 9F6B (△ △ (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ △ (△ … …)) …))))
 _table = List.concat (List.map (Nat.max 1) _tail) (List.map (\r Nat.min 65535 $ Nat.sub 65536 r) $ List.drop 1 $ List.reverse _tail)
-# : 7D7D (△ (△ (△ △) △) (△ (△ (△ △) △) (△ (△ (△ △) △) (△ … …))))
 
 # A logit d is kept as pos = d + 3072 where it indexes something: squash is
 # linear between table points, 128 apart. For 0 < pos < 6144, which is every
@@ -59,13 +48,9 @@ _squash = \pos
   let (Nat.canonicalize $ List.take 7 pos) $ \w
   List.match _ (\a \rest Nat.shr 7 $ Nat.add 64 $ Nat.add (Nat.mul a $ Nat.sub 128 w) (Nat.mul (List.head_or 0 rest) w))
     (List.drop (List.drop 7 pos) _table)
-# : 42F4 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 _pos = Pair.match $ \neg \m Bool.match (Nat.add 3072 m) (Nat.sub 3072 m) neg
-# : 31A8 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …))))) …))
 _logit = \pos Bool.match (_minus $ Nat.sub 3072 pos) (_int $ Nat.sub pos 3072) (Nat.is_lte 3072 pos)
-# : 3274 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 _clamp = Pair.match $ \neg \m Int.create neg (Nat.min m 3071)
-# : 9BA9 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 # The inverse: the least pos whose squash reaches p, or 6143 if none does. It
 # lies in the first interval whose upper end reaches p, where squash is linear
 # but for rounding down.
@@ -75,14 +60,12 @@ _stretch = \p (fix $ \self \i List.match _ $ \a \rest List.match _ (\b \_ Bool.m
       let (Bool.match (\d Nat.div (Nat.add (Nat.sub p128 lo) $ Nat.pred d) d) (\_ 0) (Nat.is_lte p128 lo) $ Nat.sub b a) $ \w
       Nat.max 1 $ Nat.min 6143 $ Nat.add w $ Nat.mul 128 i)
     (Nat.is_lte p b) i) rest) 0 _table
-# : untyped: more than 10000 nodes
 
 # a moved toward 0 or 2^16 (r) by wt/2^k of the way, rounding down.
 _toward = \k \r \a \wt Bool.match
   (Nat.sub a $ Nat.shr k $ Nat.add (Nat.mul a wt) (Nat.pred $ Nat.pow2 k))
   (Nat.add a $ Nat.shr k $ Nat.mul (Nat.sub 65536 a) wt)
   r
-# : untyped: more than 10000 nodes
 
 # ── The model ────────────────────────────────────────────────────────────────
 # Context states live in a table of 2^20 slots, addressed by 20 bits of a hash
@@ -99,11 +82,8 @@ _toward = \k \r \a \wt Bool.match
 # n up to 64, with their counts. A slot never written reads as all zeros; one
 # whose check differs is taken over.
 _state = \s triage (\f f (Bin.zero 8) Int.zero 0 0 0) _ (\_ \_ s) s
-# : E08F (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …) …)))) …)) …)
 _fresh = \ck \f f ck Int.zero 0 32768 0
-# : F5FB (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _rates = List.map (\n Nat.div 131072 $ Nat.add 3 $ Nat.double n) $ List.range 65
-# : ACBE (△ (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) …)))))) …)
 
 # Two mixers weigh, for each context, its fast state and its slow one's
 # stretch, then the two guesses at a reference's target (below) and a bias.
@@ -113,11 +93,8 @@ _rates = List.map (\n Nat.div 131072 $ Nat.add 3 $ Nat.double n) $ List.range 65
 # two children were. A kind also has an adjustment, interpolated between 25
 # points, which start at the squash of their logits — every other table point.
 _weights = List.concat (List.repeat 16 $ _int 16384) [_int 18481; _int 18481; Int.zero]
-# : 23D2 (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …)))))))) …)
 _evens = fix $ \self List.match [] (\a \rest △ a $ List.match [] (\_ \rest self rest) rest)
-# : 75F4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _kind0 = \f f _weights (List.repeat 16 _weights) (_evens _table)
-# : untyped: more than 10000 nodes
 
 # ── Guessing a reference's target ────────────────────────────────────────────
 # Two guesses at which written node a reference points to, each a weight per
@@ -131,19 +108,15 @@ _kind0 = \f f _weights (List.repeat 16 _weights) (_evens _table)
 # replaces the first of the least used. As a position's bits are decided, a
 # guess keeps the candidates that agree.
 _recent = 64
-# : 3678 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))))
 _hit = 1024
-# : 533C (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 # Targets are the recent positions, the hits by rank with the misses last,
 # and the lists by key.
 _targets0 = \f f [] (List.concat (△ (Nat.div2 _hit) $ List.repeat (Nat.pred _recent) 0) [_hit]) Map.empty
-# : 90B5 (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ …))) …)
 
 _guesses = \key \tg tg $ \recent \hits \lists
   let (Map.pmap_get key lists) $ \listed
   [△ (List.zip_with Pair.create recent hits) (List.nth_or 0 _recent hits);
    △ listed (Nat.mul 3 $ Nat.succ $ List.length listed)]
-# : 9FA0 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ …)))) …)
 
 # A guess, given the higher bits v of a position below n, as a stretched
 # probability that bit k is 1: the weights on each side, each n times over,
@@ -165,9 +138,7 @@ _guess = \n \k \v Pair.match $ \cands \e
       (Nat.is_lte _one $ Nat.add m0 m1) m0)
     (Nat.add (Nat.mul w0 n) $ Nat.mul e half)
     (Nat.add (Nat.mul w1 n) $ Nat.mul e $ Nat.sub (Nat.min n $ Nat.add mid half) mid)
-# : untyped: more than 10000 nodes
 _keep = \k \b Pair.match $ \cands \e △ (List.filter (\c equal b $ List.nth_or false k $ Pair.fst c) cands) e
-# : 038E (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ △ …)) …))
 
 # The reference at key went to position v.
 _list_hit = \v \l triage
@@ -178,23 +149,19 @@ _list_hit = \v \l triage
       (Nat.is_lt (List.length l) 8) l)
     (\i \l List.set_nth i (Pair.map_snd (Nat.add 5) $ List.nth_or _ i l) l)
     _ (List.index_of v $ List.map Pair.fst l) l
-# : 1DBF (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ (△ …) …)) …))) …)
 _referred = \key \v \tg tg $ \recent \hits \lists
   let (triage _recent id _ $ List.index_of v recent) $ \r
   let (List.set_nth r (Nat.add _hit $ List.nth_or 0 r hits) hits) $ \hits
   \f f (List.take _recent $ △ v $ List.filter (\t Bool.not $ equal t v) recent)
     (Bool.match id (List.map Nat.div2) (Nat.is_lt (Nat.mul 400 _hit) $ Nat.sum hits) hits)
     (Map.pmap_set key (_list_hit v $ Map.pmap_get key lists) lists)
-# : untyped: more than 10000 nodes
 
 # ── Deciding ─────────────────────────────────────────────────────────────────
 # A model is its context table, its kinds' weight sets, its last 16 outcomes,
 # most recent first — 1 for △, 2 for a new node, 3 for one written earlier —
 # and its targets.
 _model0 = \f f Map.empty (List.repeat 32 _kind0) (List.repeat 16 0) _targets0
-# : untyped: more than 10000 nodes
 _record = \o \m m $ \t \sets \hist \tg \f f t sets (△ o $ List.take 15 hist) tg
-# : 7903 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ …)))) …)
 
 # Where a child is: the side of its parent it is on, how far down a chain of
 # left children, the last 4 sides and how many of them there are, the last
@@ -203,11 +170,8 @@ _record = \o \m m $ \t \sets \hist \tg \f f t sets (△ o $ List.take 15 hist) t
 # hashed — innermost first, and, a right child, its left sibling, and a hash
 # of its parent's place.
 _slot = \side \spine \path \plen \sides \h0 \h1 \h2 \sibling \parent \f f side spine path plen sides h0 h1 h2 sibling parent
-# : 73A5 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _hash = \tag List.foldl _mix (_w tag)
-# : 8902 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 _indices = List.map _w $ List.range 8
-# : 8B3F (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ … …)))))))) …)
 # The contexts' hashes at a child.
 _enter = \slot \hist slot $ \side \spine \path \plen \sides \h0 \h1 \h2 \_ \_
   let (_w side) $ \side
@@ -224,24 +188,17 @@ _enter = \slot \hist slot $ \side \spine \path \plen \sides \h0 \h1 \h2 \_ \_
      _hash 10 [hl; side];
      _hash 14 [_w sides; side; _w $ Nat.min 3 spine]]
     _indices
-# : untyped: more than 10000 nodes
 # The hashes of the group of 4 position bits that bit k is in, given the bits
 # v above k.
 _top = \k △ true $ △ true $ List.drop 2 k
-# : 35CF (△ (△ (△ △ (△ (△ △)))) (△ (△ (△ △ (△ (△ △)))) (△ (△ … …) …)))
 _group = \base \k \v let (_top k) $ \top
   let (List.drop (Nat.sub top k) v) $ \pv
   List.map (\b _fin $ _mix (_mix b $ _w $ Nat.add 1000 top) $ _w pv) base
-# : untyped: more than 10000 nodes
 
 _dot = \w \x List.foldl Int.add Int.zero $ List.zip_with Int.mul w x
-# : CB0A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △) △) (△ (△ …) …))))))) …)
 _predict = \w \x _clamp $ _shr 16 $ _dot w x
-# : untyped: more than 10000 nodes
 _error = \r \d let (_squash $ _pos d) $ \s Bool.match (_minus s) (_int $ Nat.sub 65536 s) r
-# : untyped: more than 10000 nodes
 _learn = \scale \x \err \w List.zip_with (\w \x Int.add w $ _shr 12 $ Int.add (_int 2048) $ scale $ Int.mul x err) w x
-# : untyped: more than 10000 nodes
 
 # Looks a context's slot up, in a bucket of 2^sw slots, taking it over if the
 # check differs, and adds its two inputs.
@@ -253,7 +210,6 @@ _lookup = \sw \slot \acc \h acc $ \t \keys \x
   s $ \_ \fast \_ \slow \slow_n
   \f f (Map.pmap_set key s t) (△ key keys)
     (△ (Bool.match (\slow _shr 1 $ _logit $ _stretch slow) (\_ Int.zero) (Nat.is_zero slow_n) slow) $ △ fast x)
-# : untyped: more than 10000 nodes
 # A slot moved toward the bit decided; a slot two contexts share moves twice.
 _update = \r \t \key _state (Map.pmap_get key t) $ \check \fast \fast_n \slow \slow_n
   Map.pmap_set key (\f f check
@@ -262,7 +218,6 @@ _update = \r \t \key _state (Map.pmap_get key t) $ \check \fast \fast_n \slow \s
       (_toward 16 r slow $ List.nth_or 0 slow_n _rates)
       (Nat.min 64 $ Nat.succ slow_n))
     t
-# : untyped: more than 10000 nodes
 
 # [_decide code bit ti sw slot hs guess m c k]: one decision of kind ti, at
 # slot of its contexts' buckets of 2^sw, whose hashes are hs, with the two
@@ -289,9 +244,7 @@ _decide = \code \bit \ti \sw \slot \hs \guess \m \c \k m $ \t \sets \hist \tg
         (List.concat (List.take j apm) $ △ (_toward 12 r a0 wf0) $ △ (_toward 12 r a1 wf) rest)) $ \set
     k r (\f f (List.foldl (_update r) t keys) (List.set_nth ti set sets) hist tg) c
   ) rest) (List.drop j apm)
-# : untyped: more than 10000 nodes
 _unguessed = [Int.zero; Int.zero]
-# : 7F97 (△ (△ △ △) (△ (△ △ △) △))
 
 # ── The walk ─────────────────────────────────────────────────────────────────
 # The DAG is written as a preorder walk. A walk state is the model, the coder,
@@ -349,7 +302,6 @@ _child = \code \kids fix $ \self \x \slot \w w $ \m \c \n \info \seen
       earlier m)
     (\m \f f 0 (\f f (_record 1 m) c n info seen))
     leaf m
-# : untyped: more than 10000 nodes
 
 # The walk from the root, x, given the coder. It starts on the format's
 # version: 0, at the least probability there is, where a later version would
@@ -357,34 +309,27 @@ _child = \code \kids fix $ \self \x \slot \w w $ \m \c \n \info \seen
 _walk = \code \kids \x \c code false 1 c $ \_ \c
   _child code kids x (_slot 1 0 0 0 0 (_w 0) (_w 0) (_w 0) 0 (_w 0))
     (\f f _model0 c 0 (Map.pmap_set 0 (\f f △ 0 0) Map.empty) Map.empty)
-# : untyped: more than 10000 nodes
 
 # ── Decoding ─────────────────────────────────────────────────────────────────
 # A decoder is its range, its value and the bytes left, which read as zeros
 # past the end.
 _shl8 = List.match 0 (\h \t Nat.shl 8 $ △ h t)
-# : C1B9 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …)))))) …))
 _byte = \bytes \k List.match (\k k 0 []) (\b \rest \k k b rest) bytes k
-# : 0CC0 (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ △))) (△ △ …)) …) …)
 _dnorm = fix $ \self \range \x \bytes Bool.match
   (\range \f f range x bytes)
   (\range _byte bytes $ \b \bytes self (_shl8 range) (Nat.add (_shl8 x) b) bytes)
   (Nat.is_lt range 16777216) range
-# : A8DF (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _dcode = \_ \p \c \k c $ \range \x \bytes
   let (Nat.shr 16 $ Nat.mul range p) $ \bound
   Bool.match
     (\bound k false $ _dnorm (Nat.sub range bound) (Nat.sub x bound) bytes)
     (\bound k true $ _dnorm bound x bytes)
     (Nat.is_lt x bound) bound
-# : untyped: more than 10000 nodes
 _decoder = \bytes List.foldl (\c \_ c $ \range \x \bytes _byte bytes $ \b \bytes \f f range (Nat.add (_shl8 x) b) bytes)
   (\f f 4294967295 0 bytes) [0; 0; 0; 0]
-# : DB89 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …))) …)) …)
 
 decode = \bytes _walk _dcode (\_ \k k 0 0) 0 (_decoder bytes) $ \root \w
   w $ \_ \_ \_ \info \_ Map.pmap_get root info $ \tree \_ \_ tree
-# : untyped: more than 10000 nodes
 
 # ── Encoding ─────────────────────────────────────────────────────────────────
 # t as a DAG: △ x is △ applied to x, and △ x y is △ x applied to y. Each node
@@ -398,13 +343,11 @@ _intern = \key \st st $ \ids \nodes \n
     _
     (\_ \_ \n \k k found st)
     found n
-# : C79C (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △))))) (△ (△ (△ (△ (△ … …)) …)) …))
 _dag = fix $ \self \t \st triage
   (\st \k k 0 st)
   (\a \st self a st $ \ia \st _intern (△ 0 ia) st)
   (\a \b \st self (△ a) st $ \is \st self b st $ \ib \st _intern (△ is ib) st)
   t st
-# : untyped: more than 10000 nodes
 
 # An encoder is the low end and size of its range, the byte to come and how
 # many bytes are pending, the first and the rest 255 unless a carry turns them
@@ -418,19 +361,16 @@ _shift = \low \cache \pending \out \k
       (List.concat (List.repeat (Nat.pred pending) $ Bool.match 255 0 carry) $
         △ (Nat.canonicalize $ List.take 8 $ Bool.match cache (Nat.succ cache) carry) out))
     (Bool.or carry $ Nat.is_lt low 4278190080) low
-# : FDDE (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _enorm = fix $ \self \low \range \cache \pending \out Bool.match
   (\range \f f low range cache pending out)
   (\range _shift low cache pending out $ \low \cache \pending \out self low (_shl8 range) cache pending out)
   (Nat.is_lt range 16777216) range
-# : 695B (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _ecode = \bit \p \e \k e $ \low \range \cache \pending \out
   let (Nat.shr 16 $ Nat.mul range p) $ \bound
   Bool.match
     (\bound k false $ _enorm (Nat.add low bound) (Nat.sub range bound) cache pending out)
     (\bound k true $ _enorm low bound cache pending out)
     bit bound
-# : untyped: more than 10000 nodes
 # The encoder ends on the value in its final range with the most trailing zero
 # bits, and drops the zero bytes that ends on, as the decoder reads zeros past
 # the end; its first byte is always zero, so it is not written either.
@@ -443,17 +383,14 @@ _finish = \e e $ \low \range \cache \pending \out
     (\f f low cache pending out) (List.range 5) $ \_ \_ \_ \out
   List.drop 1 $ List.reverse $
     (fix $ \self \l List.match l (\h \t Bool.match (\t l) (\t self t) (Bool.and (Nat.is_zero h) $ List.is_not_empty t) t) l) out
-# : untyped: more than 10000 nodes
 
 encode = \t _dag t (\f f Map.empty Map.empty 0) $ \root \st st $ \_ \nodes \_
   _walk _ecode (\x \k Pair.match k $ Map.pmap_get x nodes) root (\f f 0 4294967295 0 1 []) $ \_ \w
   w $ \_ \e \_ \_ \_ _finish e
-# : untyped: more than 10000 nodes
 
 # ── Tests ────────────────────────────────────────────────────────────────────
 # The table, from the runtime's own copy.
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal _table [1; 1; 1; 2; 3; 5; 8; 13; 22; 36; 60; 98; 162; 267; 439; 720; 1179; 1921; 3108; 4971;
   7812; 11955; 17625; 24743; 32768; 40793; 47911; 53581; 57724; 60565; 62428; 63615; 64357; 64816; 65097;
   65269; 65374; 65438; 65476; 65500; 65514; 65523; 65528; 65531; 65533; 65534; 65535; 65535; 65535]
@@ -465,26 +402,21 @@ equal (decode [128]) △
 # A string is data like any other, here written as 27 nodes, and encode
 # writes the same bytes:
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 decode [243; 112; 222; 219; 234; 180; 195; 254; 18; 89; 82; 129; 30]
 # = dagz
 _to_string = List.to_source Nat.to_string
-# : E43F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 encode "dagz"
 # = [243; 112; 222; 219; 234; 180; 195; 254; 18; 89; 82; 129; 30]
 # A program, as its compiled DAG of 30 nodes, most of them written once and
 # referred to after: it is a tree that negates.
 _to_string = List.to_source Bool.to_source
-# : 95D1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 List.map (decode [255; 191; 183; 243; 253; 133; 4; 190; 114; 192; 89; 235; 177; 247; 224; 208; 171; 9; 73]) [true; false]
 # = [false; true]
 # The same program as the tree it reduces to, 6 nodes:
 _to_string = List.to_source Nat.to_string
-# : E43F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 encode Bool.not
 # = [243; 222; 88]
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal (decode [243; 222; 88]) Bool.not
 # = true
 
@@ -501,7 +433,6 @@ _nat_add = [242; 36; 75; 197; 158; 169; 196; 197; 195; 102; 43; 181; 110; 10; 86
   221; 222; 146; 178; 100; 70; 210; 88; 64; 17; 10; 206; 54; 50; 91; 192; 138; 121; 228; 1; 242;
   135; 254; 190; 255; 57; 30; 67; 95; 202; 238; 5; 120; 239; 47; 96; 26; 53; 6; 246; 235; 239; 62;
   121; 255; 84; 250; 50; 93; 71; 231; 156; 103; 90; 142; 4; 104; 83; 103; 103; 45; 136; 122; 192]
-# : AB23 (△ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) …)))))) …)
 equal (decode _nat_add) Nat.add
 # = true
 equal (encode Nat.add) _nat_add

@@ -1,10 +1,7 @@
 equal__smallest = Fix.small equal_step
-# : FFB9 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ … …)))
 equal__fastest = Fix.fast equal_step
-# : 1BBC (△ (△ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △))) (△ (△ …) …)) …)
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal equal equal__smallest
 # = true
 equal__smallest △ △

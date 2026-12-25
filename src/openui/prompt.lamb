@@ -5,46 +5,32 @@
 # ones the spec carries.
 
 _get = \k \j j Json.Null (\_ Json.Null) (\_ Json.Null) (\_ Json.Null) (List.lookup_or Json.Null k) (\_ Json.Null)
-# : DD63 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _str = \j j "" (\_ "") id (\_ "") (\_ "") (\_ "")
-# : A754 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _items = \j j [] (\_ []) (\_ []) id (\_ []) (\_ [])
-# : A809 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _entries = \j j [] (\_ []) (\_ []) (\_ []) id (\_ [])
-# : EBC2 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _flag = \default \j j default id (\_ default) (\_ default) (\_ default) (\_ default)
-# : 5D34 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _present = \j j false (\_ true) (\_ true) (\_ true) (\_ true) (\_ true)
-# : 5234 (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) …)) …)) …)) …)) …)) …)) …)
 _if = \c \text Bool.match "" text c
-# : C469 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ … …)) …))) …))))) …)
 _lines = List.join "\n"
-# : 4FE9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 
 # A signature and, when there is one, its description after a dash.
 _line = \prefix \f let (_str (_get "description" f)) $ \d
   List.concat_list [prefix; _str (_get "signature" f); _if (List.is_not_empty d) (List.concat " — " d)]
-# : untyped: more than 10000 nodes
 
 # A JSON Schema as the type a tool's signature prints, and the defaults it suggests.
 _args = \type \s let (List.map _str (_items (_get "required" s))) $ \required
   List.join ", " (List.map (Pair.match $ \k \v List.concat_list [k; _if (Bool.not (List.any (equal k) required)) "?"; ": "; type v]) (_entries (_get "properties" s)))
-# : untyped: more than 10000 nodes
 _fields = \type \s let (_entries (_get "properties" s)) $ \ps Bool.match "object" (List.concat_list ["{"; _args type s; "}"]) (List.is_not_empty ps)
-# : untyped: more than 10000 nodes
 _type = fix $ \self \s (List.lookup_or (\_ "any") (_str (_get "type" s)) [
     △ "string" (\s let (_get "enum" s) $ \e Bool.match "string" (List.join " | " (List.map (\v List.concat_list ["\""; _str v; "\""]) (_items e))) (_present e));
     △ "number" (\_ "number"); △ "integer" (\_ "number"); △ "boolean" (\_ "boolean");
     △ "array" (\s let (_get "items" s) $ \i Bool.match "any[]" (List.concat (self i) "[]") (_present i));
     △ "object" (\s _fields self s)]) s
-# : untyped: more than 10000 nodes
 _default = fix $ \self \s (List.lookup_or (\_ Json.Null) (_str (_get "type" s)) [
     △ "string" (\_ Json.String ""); △ "number" (\_ Json.from_nat 0); △ "integer" (\_ Json.from_nat 0); △ "boolean" (\_ Json.Bool false);
     △ "array" (\_ Json.Array []); △ "object" (\s Json.Object (List.map (Pair.match $ \k \v △ k (self v)) (_entries (_get "properties" s))))]) s
-# : 1622 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _preamble = "You are an AI assistant that responds using openui-lang, a declarative UI language. Your ENTIRE response must be valid openui-lang code — no markdown, no explanations, just openui-lang."
-# : 6B01 (△ (△ (△ △) (△ △ (△ △ (△ (△ △) (△ (△ △) (△ △ …)))))) …)
 
 _syntax = \root \expressions \bindings _lines $ List.concat_list [
   ["## Syntax Rules"; "";
@@ -67,7 +53,6 @@ _syntax = \root \expressions \bindings _lines $ List.concat_list [
       "Ternary: `condition ? valueIfTrue : valueIfFalse`";
       "Parentheses for grouping: `(a + b) * c`"] expressions));
   ["- Strings use double quotes with backslash escaping"]]
-# : untyped: more than 10000 nodes
 
 # The built-in functions and steps, as the reference generator renders them.
 _builtins = [
@@ -85,9 +70,7 @@ _builtins = [
   "@Floor(number: number | number[]) → number | number[] — Round down to nearest integer";
   "@Ceil(number: number | number[]) → number | number[] — Round up to nearest integer";
   "@Each(array: any[], varName: string, template: any) — Evaluate template for each element. varName is the loop variable — use it ONLY inside the template expression (inline). Do NOT create a separate statement for the template."]
-# : untyped: more than 10000 nodes
 _steps = [△ "Run" "@Run(ref: Query | Mutation) — Execute a Mutation or re-fetch a Query (ref must be a declared Query/Mutation)"; △ "ToAssistant" "@ToAssistant(message: string, context?: any) — Send a message to the assistant (for conversational buttons like \"Tell me more\", \"Explain this\"). The optional context is any value (object, array, string, number) passed to the assistant as hidden data, e.g. @ToAssistant(\"Show details\", {orderId: 42})"; △ "OpenUrl" "@OpenUrl(url: string) — Navigate to a URL"; △ "Set" "@Set(variable: $variable, value: any) — Set a $variable to a specific value"; △ "Reset" "@Reset(variable: $variable) — Reset $variables to their declared defaults; pass several to reset each (e.g. @Reset($title, $priority) restores $title=\"\" and $priority=\"medium\")"]
-# : untyped: more than 10000 nodes
 
 _functions = \custom \tools _lines $ List.concat_list [[
   "## Built-in Functions"; "";
@@ -102,7 +85,6 @@ _functions = \custom \tools _lines $ List.concat_list [[
   "IMPORTANT @Each rule: The loop variable (e.g. \"item\") is ONLY available inside the @Each template expression. Always inline the template — do NOT extract it to a separate statement.";
   "CORRECT: `list = @Each(rows, \"t\", Comp(t.name))`";
   "WRONG: `item = Comp(t.name)` then `list = @Each(rows, \"t\", item)`, because t is undefined in item."]]
-# : untyped: more than 10000 nodes
 
 _query = _lines [
   "## Query — Live Data Fetching";
@@ -121,7 +103,6 @@ _query = _lines [
   "- Query results must use regular identifiers: `metrics = Query(...)`, NOT `$metrics = Query(...)`";
   "- Manual refresh: `Button(\"Refresh\", Action([@Run(query1), @Run(query2)]), \"secondary\")` — re-fetches the listed queries";
   "- Refresh all queries: create Action with @Run for each query"]
-# : untyped: more than 10000 nodes
 
 _mutation = _lines [
   "## Mutation — Write Operations";
@@ -139,13 +120,10 @@ _mutation = _lines [
   "- result.error: error message on failure";
   "- Mutation results use regular identifiers: `result = Mutation(...)`, NOT `$result`";
   "- Show loading state: `result.status == \"loading\" ? TextContent(\"Saving...\") : null`"]
-# : untyped: more than 10000 nodes
 
 _action_header = "## Action — Button Behavior"
-# : 45E4 (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ △ (△ (△ △) …)))))) …)
 # The built-in steps the prompt lists: Run needs tool calls, Set and Reset bindings.
 _step_names = \tools \bindings List.filter (\n List.lookup_or true n [△ "Run" tools; △ "Set" bindings; △ "Reset" bindings]) (List.map Pair.fst _steps)
-# : 9C7B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _action = \tools \bindings \custom _lines $ List.concat_list [[
   _action_header; "";
   "An action wires a button click to operations. Pass one @-prefixed step bare, e.g. Button(\"Ask\", @ToAssistant(\"Tell me more\")). Put several steps in Action([...]), e.g. Button(\"Read\", Action([@OpenUrl(\"https://example.com\"), @ToAssistant(\"Summarize this page\")])). Steps execute in order.";
@@ -158,7 +136,6 @@ _action = \tools \bindings \custom _lines $ List.concat_list [[
   ["Example — simple nav:"; "```"; "viewBtn = Button(\"View\", @OpenUrl(\"https://example.com\"))"; "```"; "";
    "- An action can be assigned to a variable or inlined: Button(\"Go\", onSubmit) and Button(\"Go\", Action([...])) both work"];
   Bool.match [] ["- If a @Run(mutation) step fails, remaining steps are skipped (halt on failure)"; "- @Run(queryRef) re-fetches the query (fire-and-forget, cannot fail)"] tools]
-# : untyped: more than 10000 nodes
 
 _filters = _lines [
   "## Interactive Filters";
@@ -201,7 +178,6 @@ _filters = _lines [
   "For form + mutation patterns (create, refresh, reset), see the Action section example above.";
   "";
   "IMPORTANT: Always add validation rules to form fields used with Mutations. Use OBJECT syntax: {required: true, email: true, minLength: 8}. The renderer shows error messages automatically and blocks submit when validation fails."]
-# : untyped: more than 10000 nodes
 
 _edit = _lines [
   "## Edit Mode";
@@ -226,7 +202,6 @@ _edit = _lines [
   "- If the existing code already satisfies the request, output only the root statement";
   "- NEVER output the entire program as a patch. Only output what actually changes";
   "- If you are about to output more than 10 statements, reconsider — most edits need fewer"]
-# : untyped: more than 10000 nodes
 
 _streaming = \root \expressions \tools let (List.concat_list ["`root = "; root; "(...)` — UI shell appears immediately"]) $ \first
   _lines $ List.concat_list [[
@@ -243,7 +218,6 @@ _streaming = \root \expressions \tools let (List.concat_list ["`root = "; root; 
         ["Component definitions — fill in with data already available"; "Data values — leaf content last"]])
       expressions;
     [""; List.concat_list ["Always write the root = "; root; "(...) statement first so the UI shell appears immediately, even before child data has streamed in."]]]
-# : untyped: more than 10000 nodes
 
 _inline = _lines [
   "## Inline Mode";
@@ -270,7 +244,6 @@ _inline = _lines [
   "- When the user asks for changes, output ONLY the changed/new statements in a fenced block";
   "- When the user asks a question, respond with text only — NO code. The dashboard stays unchanged.";
   "- The parser extracts code from fences automatically. Text outside fences is shown as chat."]
-# : untyped: more than 10000 nodes
 
 _workflow = _lines [
   "## Data Workflow";
@@ -302,7 +275,6 @@ _workflow = _lines [
   "submitBtn = Button(\"Create\", Action([@Run(createResult), @Run(data), @Reset($title)]))";
   "```";
   "Everything derives from the Query — when data refreshes, the entire dashboard updates automatically."]
-# : untyped: more than 10000 nodes
 
 _important = \root \tools \bindings _lines $ List.concat_list [[
   "## Important Rules";
@@ -315,7 +287,6 @@ _important = \root \tools \bindings _lines $ List.concat_list [[
   Bool.match [] ["3. Every Query result is referenced by at least one component."] tools;
   Bool.match [] [List.concat (Bool.match "3" "4" tools) ". Every $binding appears in at least one component or expression."] bindings;
   Bool.match [] ["5. Every visible filter $binding appears in at least one Query args object."] (Bool.and tools bindings)]
-# : untyped: more than 10000 nodes
 
 _tools = \tools let (List.filter (\t equal (_str t) "") tools) $ \specs
   let (List.filter (\t _present (_get "outputSchema" t)) specs) $ \outputs
@@ -329,10 +300,8 @@ _tools = \tools let (List.filter (\t equal (_str t) "") tools) $ \specs
     List.match [] (\_ \_ List.concat [""; "### Default values for Query results"; ""; "Use these shapes as minimal Query defaults:"]
       (List.map (\t List.concat_list ["- "; _str (_get "name" t); ": `"; Json.to_string (_default (_get "outputSchema" t)); "`"]) outputs)) outputs;
     [""; "CRITICAL: Use ONLY the tools listed above in Query() and Mutation() calls. Do NOT invent or guess tool names. If the user asks for functionality that doesn't match any available tool, use realistic mock data instead of fabricating a tool call."]]
-# : untyped: more than 10000 nodes
 
 _dedup = List.foldr (\x \rest △ x (List.filter (\y Bool.not (equal x y)) rest)) []
-# : D7AB (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _signatures = \spec \tools \bindings \actions
   let (_entries (_get "components" spec)) $ \components
   let (List.map (\c _str (_get "signature" (Pair.snd c))) components) $ \sigs
@@ -357,7 +326,6 @@ _signatures = \spec \tools \bindings \actions
         (let (List.filter (\c Bool.not (List.any (equal (Pair.fst c)) grouped)) components) $ \other
           List.match [] (\_ \_ List.concat [""; "### Other"] (List.map (\c _line "" (Pair.snd c)) other)) other))
       groups]
-# : untyped: more than 10000 nodes
 
 prompt = \spec
   let (_str (_get "root" spec)) $ \root let (Bool.match "Root" root (List.is_not_empty root)) $ \root
@@ -387,13 +355,10 @@ prompt = \spec
     section (_flag false (_get "inlineMode" spec)) _inline;
     [_important root calls bindings];
     List.match [] (\_ \_ △ "" (List.map (\r List.concat "- " (_str r)) (_items (_get "additionalRules" spec)))) (_items (_get "additionalRules" spec))]
-# : untyped: more than 10000 nodes
 
 # Tests
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 _spec = Option.get_or Json.Null $ Json.from_string "{\"components\": {\"Card\": {\"signature\": \"Card(title: string)\"}}, \"functions\": {\"Twice\": {\"signature\": \"Twice(n: number) → number\", \"description\": \"Doubles\"}}}"
-# : 9EA2 (△ △ (△ △ (△ △ (△ △ (△ (△ (△ △ (△ △))) (△ (△ …) …))))))
 prompt _spec
 # = You are an AI assistant that responds using openui-lang, a declarative UI language. Your ENTIRE response must be valid openui-lang code — no markdown, no explanations, just openui-lang.
 #   

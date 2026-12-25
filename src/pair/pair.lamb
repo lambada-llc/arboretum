@@ -1,18 +1,10 @@
 Pair = create a b
 # = create := △ a b
 match = Pair_match
-# : 0934 (△ (△ △ △))
 let = \p \op match op p
-# : 8AE8 (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) (△ △))
 fst = match (\a \_ a)
-# : 41CE (△ (△ △ △) (△ △))
 snd = match (\_ \b b)
-# : 566E (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 swap = match (\a \b create b a)
-# : 8DF9 (△ (△ △ △) (△ (△ (△ △ (△ (△ △)))) (△ △)))
 map_fst = \f match (\a \b create (f a) b)
-# : 8BDB (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ △))))
 map_snd = \f match (\a \b create a (f b))
-# : 45A0 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …))
 map_both = \f match (\a \b create (f a) (f b))
-# : 9B03 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))

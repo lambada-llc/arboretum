@@ -7,15 +7,11 @@
 # and identity below.
 
 is_leaf = triage (Option.some △) (\_ Option.none) (\_ \_ Option.none)
-# : AB24 (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △)))
 is_stem = \pred triage Option.none pred (\_ \_ Option.none)
-# : 57EC (△ (△ (△ (△ (△ △ △)) (△ △))) (△ △ (△ △ (△ △ △))))
 is_fork = \pred1 \pred2 triage Option.none (\_ Option.none) (\a \b Option.both (pred1 a) (pred2 b))
-# : B836 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ △ △)))))))) (△ (△ …) …))
 # Compositions, which compile to △ (△ (△ △ f)) g: the fork △ f g, else △.
 is_composition = \x triage △ (triage _ _ (\a \b △ (triage _ _ (\a \b b) a) b)) _
                   $ is_fork (is_stem $ is_fork is_leaf Option.some) Option.some x
-# : CE7B (△ (△ (△ △ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ △)) …))) …))) …)
 # ref1 and ref2 have the same shape except at one minimal subtree: some of
 # x's subtree at that place, or none where x's shape differs from theirs.
 # (While the references agree, a recursive call answers △ △ △: no
@@ -26,31 +22,25 @@ find_mismatch = fix $ \self \ref1 \ref2 \x
   (\r1 triage x (\r2 triage △ (\x self r1 r2 x) (\_ \_ △) x) (\_ \_ △ x) ref2)
   (\r1a \r1b triage x (\_ △ x) (\r2a \r2b triage △ (\_ △) (\xa \xb triage △ △ (\_ \_ self r1b r2b xb) (self r1a r2a xa)) x) ref2)
   ref1
-# : 471D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # Some x for which f x = res, read off by comparing f △ with f (△ △) and
 # taking from res what sits where those two differ. It only works when f x
 # holds x untouched, unreduced, as the partial applications List.map g and
 # List.filter p do.
 silly_inverse = \f \res find_mismatch (f △) (f $ △ △) res
-# : F6EC (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …))) …)) …)
 
 is_identity = \x Option.match false (\_ true) $ Option.alt
   (is_fork (is_stem $ is_stem is_leaf) (\_ Option.some △) x)
   (is_fork (is_fork is_leaf is_leaf) is_leaf x)
-# : BED1 (△ (△ (△ △ (△ (△ △ (△ △ (△ △))) △))) (△ (△ (△ (△ …) …)) …))
 is_identity_composition = \x triage Option.none _
   (\a \b Bool.match
         (Bool.match Option.none (Option.some a) $ is_identity b)
         (Option.some b)
         $ is_identity a)
   $ is_composition x
-# : 25F4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 # f applied at every node, children first.
 rewrite = \f fix $ \self \x f $ triage △ (\a △ (self a)) (\a \b △ (self a) (self b)) x
-# : 9CB6 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 is_identity id
 # = true
 is_identity △
@@ -61,7 +51,6 @@ is_identity (compose id id)
 # = false
 
 _to_string = Serialize.to_source
-# : 0FCC (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 rewrite (\x triage (△ △) x (\_ \_ x) x) △
 # = (△ △)
 rewrite (\x triage (△ △) x (\_ \_ x) x) (△ △)
@@ -70,7 +59,6 @@ rewrite (\x triage (△ △) x (\_ \_ x) x) (△ (△ △) △)
 # = (△ (△ (△ △) (△ △)) (△ △))
 
 _to_string = Option.to_source Serialize.to_source
-# : 92B9 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 is_identity_composition (compose id Bool.not)
 # = (some (△ (△ (△ △) (△ △ △)) △))
 is_identity_composition (compose Bool.not id)

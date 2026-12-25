@@ -1,5 +1,4 @@
 _to_string = Bool.to_source
-# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 equal (Lambada.compile (Nat.to_source 0)) 0
 # = true

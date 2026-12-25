@@ -10,10 +10,8 @@ page = \title \style \elements List.concat_list $ List.concat
    Xml.element "title" [] [title];
    Xml.element "style" [] [style]]
   elements
-# : 85D9 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 
 # Tests
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 page "Hi" "body{margin:0}" [Xml.element "p" [] ["hello"]]
 # = <!doctype html><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Hi</title><style>body{margin:0}</style><p>hello</p>

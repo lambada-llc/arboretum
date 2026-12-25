@@ -31,9 +31,7 @@ _bindings = \as
       let (List.zip xm ym) $ \m
       List.foldr (Pair.match unify) (Option.some []) m
     ))
-# : untyped: more than 10000 nodes
 _match = \as \x \q let (_bindings as x q) $ Option.match Option.none $ Option.sequence
-# : untyped: more than 10000 nodes
 
 invert = \x \f
   let (Reflect.quote f) $ \q
@@ -47,7 +45,6 @@ invert = \x \f
     ) (\_ \self Option.none) block self
   ) $ \iter
   iter []
-# : untyped: more than 10000 nodes
 
 # x as source: `decompile defs x` writes x as `name` or `(name a b …)` for the
 # last definition in defs (a list of △ name definition) that x inverts
@@ -59,10 +56,8 @@ decompile = \defs
   let (\q \x Pair.match $ \name \def Option.match Option.none (\args Option.some $ format name $ List.map q args) $ invert x def) $ \for_def
   let (\q \x Option.match _ id $ List.foldr (\def \res Option.match (\def for_def q x def) (\res \def Option.some res) res def) Option.none defs) $ \for_defs
   \x fix for_defs x ""
-# : untyped: more than 10000 nodes
 
 _to_string = Option.to_source (List.to_source Bool.to_source)
-# : 0D44 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 invert (const true) const
 # = (some [true])
 invert (Bool.and true) Bool.and
@@ -77,9 +72,7 @@ invert true Bool.not
 # = none
 
 _to_string = id
-# : 0F72 (△ (△ (△ △)) △)
 _bools = [△ "false" false; △ "true" true; △ "id" id; △ "const" const; △ "(const true)" (const true)]
-# : 8039 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 decompile _bools (Bool.and true)
 # = id
 decompile _bools (Bool.and false)
