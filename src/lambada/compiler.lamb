@@ -8,9 +8,6 @@ is_alpha_char =
 is_alphanum_char = Fn.p_or is_alpha_char Char.is_digit
 is_identifier_char = Fn.p_or is_alphanum_char (equal '.')
 
-is_whitespace_char = Char.is_whitespace__fastest
-is_uppercase_char = Char.is_uppercase__fastest
-is_digit_char = Char.is_digit__fastest
 is_alpha_char = Memo.precompute_alt Memo.gen_ascii true is_alpha_char
 is_alphanum_char = Memo.precompute_alt Memo.gen_ascii true is_alphanum_char
 is_identifier_char = Memo.precompute_alt Memo.gen_ascii true is_identifier_char
@@ -134,7 +131,7 @@ _lh_next = \rest \cand \self self rest cand self
 _lh_promote = triage (\cand \_self cand) _ (\c2 \r2 \_cand \self self (△ c2 r2) c2 self)
 _lh_elim = triage (\cand \_self cand) _ (\c \rest triage _lh_next (\_ _lh_promote) _ (_is_dot c) rest)
 _local_head = List.match _ (\c \rest _lh_elim rest c _lh_elim)
-token_identifier = \name Bool.match Token_identifier Token_identifier_adt (is_uppercase_char (_local_head name)) name
+token_identifier = \name Bool.match Token_identifier Token_identifier_adt (Char.is_uppercase__fastest (_local_head name)) name
 
 # Only reached via the first-char dispatch table, which fires this parser only
 # when the leading byte is is_alpha_char (true for bytes >= 128 too). The head is
@@ -232,7 +229,7 @@ _parse_backslash = List.match Parser.fail_result $ \_c \rest List.match
 _parse_token_dispatch = Memo.precompute_alt Memo.gen_ascii _parse_identifier_token $
   _first_matching (Parser.map Token_special_char parse_special_char)
     [ △ is_alpha_char     _parse_identifier_token
-    ; △ is_digit_char     parse_nat
+    ; △ Char.is_digit     parse_nat
     ; △ (equal_const '"') parse_str
     ; △ (equal_const ''') parse_char
     ; △ (equal_const '\') _parse_backslash
@@ -260,7 +257,7 @@ _tok_dispatch = Memo.precompute_alt Memo.gen_ascii _tok_token $ \c
     Bool.match
       (Bool.match _tok_token (\self \_c \rest self self (_skip_comment rest)) (_is_hash c))
       (\self \_c \rest self self rest)
-      (is_whitespace_char c)
+      (Char.is_whitespace__fastest c)
 
 # str => Token list option
 compiler_tokenize = self_apply $ \self \input List.match
@@ -287,7 +284,7 @@ _count_leading_ws = fix $ \self List.match 0 (\h \t
         (\t Pair.match (\body \rest Nat.succ $ Nat.add (List.length body) (self rest)) (List.span (Fn.p_not Char.is_newline) t))
         (_is_hash h) t)
       (\t Nat.succ (self t))
-      (is_whitespace_char h) t)
+      (Char.is_whitespace__fastest h) t)
 
 _annotate_positions = fix $ \self \pos \str \tokens List.match [] (\tok \rest
     let (_count_leading_ws str) $ \ws
