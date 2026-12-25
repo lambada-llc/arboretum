@@ -3,17 +3,32 @@
 # where the implementation and its tests live. Forwarding it from here leaves
 # room for a second encoding under the same names without moving call sites.
 pmap_get__smallest = Map.Structural.pmap_get__smallest
+# : 06AC (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 pmap_get__fastest = Map.Structural.pmap_get__fastest
+# : 8B82 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ (△ △))) …))) …) …)) …)
 pmap_get = Map.Structural.pmap_get
+# : F1F6 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ … …)))))) …)) …)
 pmap_set__smallest = Map.Structural.pmap_set__smallest
+# : 6253 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 pmap_set__fastest = Map.Structural.pmap_set__fastest
+# : 2E09 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 pmap_set = Map.Structural.pmap_set
+# : C776 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 pmap_remove__smallest = Map.Structural.pmap_remove__smallest
+# : A6ED (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 pmap_remove__fastest = Map.Structural.pmap_remove__fastest
+# : untyped: more than 10000 nodes
 pmap_remove = Map.Structural.pmap_remove
+# : F903 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …))))) …)) …)) …)
 empty = Map.Structural.empty
+# : 0001 △
 set = Map.Structural.set
+# : D16E (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 get = Map.Structural.get
+# : F1F6 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ … …)))))) …)) …)
 remove = Map.Structural.remove
+# : F903 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …))))) …)) …)) …)
 entries = Map.Structural.entries
+# : 0183 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 to_func = Map.Structural.to_func
+# : 8C1D (△ (△ (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ (△ (△ △)) …)) …)) …) …)) …)

@@ -1,3 +1,6 @@
 _range = \pred \self \n \acc List.match (\acc acc) (\hd \tl \acc let (pred (△ hd tl)) $ \n1 self n1 (△ n1 acc)) n acc
+# : E9EA (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) △))))))) …)
 range__smallest = let (Fix.small_on [Fix.nat; Fix.list Fix.nat] (_range Nat.pred__smallest)) $ \r \n r n []
+# : 5576 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 range__fastest = let (Fix.fast_on [Fix.nat; Fix.list Fix.nat] (_range Nat.pred__fastest)) $ \r \n r n []
+# : 09EE (△ (△ (△ (△ (△ (△ (△ △)) △) △) (△ (△ (△ (△ (△ △ …)) …)) …))) …)

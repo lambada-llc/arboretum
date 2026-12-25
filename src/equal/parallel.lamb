@@ -15,10 +15,14 @@
 # reduction `△ (△ x) y z → (x z) (y z)` runs the two subtree comparisons in
 # parallel, so the whole tree collapses in O(depth) parallel steps.
 _deep = fix $ \self \d Nat.match △ (\pred let (self pred) \t △ t t) d
+# : BDEF (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _com = \d Reflect.count_eval_steps_if_parallel (equal__common   (_deep d)) (_deep d)
+# : 65F9 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …)))))) …))) …)) …)
 _par = \d Reflect.count_eval_steps_if_parallel (equal__parallel (_deep d)) (_deep d)
+# : 01F7 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …)))))) …))) …)) …)
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 # critical path (parallel span): common ~doubles per depth, parallel grows linearly
 _com 3
 # = 99

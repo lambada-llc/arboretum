@@ -11,17 +11,27 @@
 # `triage` alone tells a tree's shape one level down; these nest.
 
 _bind = \r \f triage △ f (\_ \_ △) r
+# : 9641 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ △)) (△ △))) (△ … …)))))) …)
 case = \m \yes \no \t triage (\t no t) (\acc \t acc yes) (\_ \_ \t no t) (m (\k k) t) t
+# : 279A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 var = \acc \t △ (\k acc k t)
+# : 734E (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ △ (△ … …))) …)) …))
 any = \acc \t △ acc
+# : 480C (△ (△ (△ △ (△ △))) △)
 leaf = \acc triage (△ acc) (\_ △) (\_ \_ △)
+# : 4EDA (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …))) …)) …)) …)
 stem = \m \acc triage △ (m acc) (\_ \_ △)
+# : 9245 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 fork = \ma \mb \acc triage △ (\_ △) (\a \b _bind (ma acc a) (\y mb y b))
+# : 3905 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ … …))))))))))) …)
 # Exactly the tree c, compared by equal; binds nothing.
 is = \c \acc \t Bool.match △ (△ acc) (equal c t)
+# : 0418 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 
 _to_string = Serialize.to_source
+# : 0FCC (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 _swap = case (fork var var) (\a \b △ b a) id
+# : 17D4 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △) (△ (△ (△ … …)) …)) …))) …)) …)
 _swap (△ △ (△ △ △))
 # = (△ (△ △ △) △)
 _swap (△ △)
@@ -30,11 +40,13 @@ _swap △
 # = △
 # Nested, with a part ignored: the right child of a stem's fork.
 _right = case (stem (fork any var)) id (\_ △)
+# : 36DC (△ (△ (△ (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ (△ …))) …)) …))) …)) …)
 _right (△ (△ (△ △) (△ △ △)))
 # = (△ △ △)
 _right (△ (△ △))
 # = △
 _flagged = case (fork (is true) var) id (\_ △)
+# : F094 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △) (△ (△ (△ △ (△ …))) …)) …))) …)) …)
 _flagged (△ true (△ △))
 # = (△ △)
 _flagged (△ false (△ △))

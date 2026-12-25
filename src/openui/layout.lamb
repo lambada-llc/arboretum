@@ -16,8 +16,11 @@ Box \= Column items | Row items | Frame title items | Words style text | Badge t
 
 # A prop of a component.
 _get = \k \v List.lookup_or Openui.VNull k (Openui.plain v [] (\_ []) (\_ []) (\_ []) (\_ []) (\_ []) (\_ \p p) (\_ []) (\_ []) (\_ []))
+# : 5309 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _items = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])
+# : 797E (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …)) …)) …)) …)
 _text = \v Openui.str_or_empty v
+# : untyped: more than 10000 nodes
 
 # The boxes a value shows as: a component as its box, a list as its
 # elements', a primitive as its text, null and plans as nothing.
@@ -45,17 +48,25 @@ layout = fix $ \self \v let (List.concat_map self) $ \all Openui.plain v [] (\b 
           (List.map (\i List.map (List.nth_or "" i) data) (List.range (List.foldl (\n \d Nat.max n (List.length d)) 0 data)))])]
       0)
   (\_ []) (\_ []) (\_ [])
+# : untyped: more than 10000 nodes
 
 # Those components as a LibrarySpec, [spec], for a program written for these
 # renderers: each one's props in positional order, required or optional ("?"),
 # with the type its signature prints and the schema it is checked against.
 _schema = \type \more Json.Object (List.concat (List.match [] (\_ \_ [△ "type" (Json.String type)]) type) more)
+# : 2CEA (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △))) (△ (△ …) …))))))) …)
 _string = △ "string" (_schema "string" [])
+# : 7EF5 (△ (△ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ (△ △) (△ … …)))))) …) …)
 _one_of = \vs △ (List.join " | " (List.map String.to_source vs)) (_schema "string" [△ "enum" (Json.Array (List.map Json.String vs))])
+# : 7838 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ (△ … …))) …))) …))) …)
 _list = △ "any[]" (_schema "array" [])
+# : 3CB7 (△ (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ (△ △) …)))))) …) …)
 _bound = △ "$binding<string>" (_schema "string" [])
+# : 1680 (△ (△ (△ △ (△ △ (△ (△ △) (△ △ (△ △ (△ (△ △) …)))))) …) …)
 _c = \name \description \params △ name (△ description params)
+# : 000E (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _p = \name \type △ name type
+# : 0001 △
 _components = [
   _c "Stack" "Lays out children in a column or a row" [_p "children" _list; _p "direction?" (_one_of ["row"; "column"])];
   _c "Card" "A titled container" [_p "title" _string; _p "children?" _list];
@@ -69,7 +80,9 @@ _components = [
   _c "SelectItem" "One option of a Select" [_p "value" _string; _p "label" _string];
   _c "Table" "A table built from columns" [_p "columns" _list];
   _c "Col" "One table column: a header and its cell values" [_p "label" _string; _p "data?" _list]]
+# : untyped: more than 10000 nodes
 _bare = List.filter (\c Bool.not (equal c '?'))
+# : 12B7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 spec = Json.Object [△ "root" (Json.String "Stack");
   △ "components" (Json.Object (List.map (Pair.match $ \name \c Pair.match (\description \params
     △ name (Json.Object [△ "signature" (Json.String (List.concat_list [name; "("; List.join ", " (List.map (Pair.match $ \p \t List.concat_list [p; ": "; Pair.fst t]) params); ")"]));
@@ -77,10 +90,13 @@ spec = Json.Object [△ "root" (Json.String "Stack");
   △ "schema" (Json.Object [△ "$defs" (Json.Object (List.map (Pair.match $ \name \c △ name (Json.Object [
     △ "properties" (Json.Object (List.map (Pair.match $ \p \t △ (_bare p) (Pair.snd t)) (Pair.snd c)));
     △ "required" (Json.Array (List.map (\p Json.String (Pair.fst p)) (List.filter (\p Bool.not (List.any (equal '?') (Pair.fst p))) (Pair.snd c))))])) _components))])]
+# : untyped: more than 10000 nodes
 library = Openui.from_json spec
+# : untyped: more than 10000 nodes
 
 # The page a program written for them shows, as boxes.
 show = \text layout (Openui.page library [] text)
+# : untyped: more than 10000 nodes
 
 # Tests
 _to_string = \boxes List.join " " (List.map (fix $ \show \b b
@@ -90,7 +106,9 @@ _to_string = \boxes List.join " " (List.map (fix $ \show \b b
     (\s \t List.concat_list [s; ":"; t]) (\c \t List.concat_list ["badge:"; c; ":"; t])
     (\l \v List.concat_list ["stat:"; l; "="; v]) (\c \l List.concat_list ["press:"; c; ":"; l])
     (\l \v List.concat_list ["field:"; l; "="; v]) (\h \rs List.concat_list ["grid:"; List.join "," h; "/"; List.join ";" (List.map (List.join ",") rs)])) boxes)
+# : 58A5 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))) …)
 _comp = \name \props Openui.VComp name props
+# : 1BE9 (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 layout (_comp "Stack" [△ "children" (Openui.VArr [_comp "Text" [△ "text" (Openui.VStr "Hi")]; Openui.VNull; Openui.VStr "x";
   _comp "Table" [△ "columns" (Openui.VArr [_comp "Col" [△ "label" (Openui.VStr "A"); △ "data" (Openui.VArr [Openui.VStr "1"; Openui.VStr "2"])];
     _comp "Col" [△ "label" (Openui.VStr "B"); △ "data" (Openui.VArr [Openui.VStr "3"])]])]; _comp "Odd" [△ "n" (Openui.VNum Decimal.one)]])])

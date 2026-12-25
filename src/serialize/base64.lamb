@@ -8,14 +8,18 @@
 # looking a character up is six selections on the six bits, with no arithmetic
 # and no traversal of the list.
 _alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+# : 993D (△ (△ (△ △) (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ …) …))))))) …)
 _alphabet_tree =
   let (\f Pair.match $ \a \b △ (f a) (f b)) $ \map_pair
   let (List.foldr (\e Pair.match $ \a \b △ (△ e b) a) (△ [] [])) $ \splitter
   let (\x compose (map_pair x) splitter) $ \split
   (split $ split $ split $ split $ split splitter) _alphabet
+# : D8B5 (△ (△ (△ (△ (△ (△ (△ (△ (△ △) (△ △ (△ △ (△ △ …)))) …) …) …) …) …) …) …)
 _pair_at = \b Pair.match (Bool.match (\a \b a) (\a \b b) b)
+# : D762 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △) (△ △ (△ △ …))) …))
 _alphabet_get = \x0 \x1 \x2 \x3 \x4 \x5
   List.head_or _ $ _pair_at x5 $ _pair_at x4 $ _pair_at x3 $ _pair_at x2 $ _pair_at x1 $ _pair_at x0 _alphabet_tree
+# : C0E8 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 
 # Decoding direction: the alphabet is regular, so a character's index is read
 # straight off the ASCII layout's bits — no lookup table and no comparison
@@ -26,6 +30,7 @@ _alphabet_get = \x0 \x1 \x2 \x3 \x4 \x5
 #   '0'..'9' (48..57)  -> 52..61   c + 4
 #   '+' (43), '/' (47) -> 62, 63   told apart by bit 2.
 _bit = \n \c List.head_or false (Nat.shr n c)
+# : 883D (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △))))))) (△ (△ …) …))
 _b64_index = \c Bool.match
   (\c Bool.match
     (\_ Bool.match 62 63 (_bit 2 c))
@@ -36,9 +41,11 @@ _b64_index = \c Bool.match
     (Nat.ncsub_const_block (Nat.sub 'a' 26))
     (_bit 5 c) c)
   (_bit 6 c) c
+# : 8D78 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …) …) …))) …)) …)
 _of_base64 = List.foldr
   (\b64 \res List.concat (List.take 6 $ List.concat (_b64_index b64) [false;false;false;false;false;false]) res)
   []
+# : A9A0 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _to_base64 = fix $ \self List.match [] $ \x0
                          List.match [_alphabet_get x0 false false false false false] $ \x1
@@ -47,11 +54,15 @@ _to_base64 = fix $ \self List.match [] $ \x0
                          List.match [_alphabet_get x0 x1 x2 x3 false false] $ \x4
                          List.match [_alphabet_get x0 x1 x2 x3 x4 false] $ \x5 \xs
                          △ (_alphabet_get x0 x1 x2 x3 x4 x5) (self xs)
+# : untyped: more than 10000 nodes
 
 base64_encode = compose _to_base64 Serialize.bitstr_encode
+# : untyped: more than 10000 nodes
 base64_decode = compose Serialize.bitstr_decode _of_base64
+# : 5444 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ …) …)))) …)
 
 _to_string = String.to_source
+# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 base64_encode △
 # = "B"
 base64_encode 42
@@ -60,6 +71,7 @@ base64_encode "hello"
 # = "kZmmppTammZa6kZaammOZmmmppTaaaamme"
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 base64_decode (base64_encode 0)
 # = 0
 base64_decode (base64_encode 42)
@@ -68,5 +80,6 @@ base64_decode (base64_encode 255)
 # = 255
 
 _to_string = String.to_source
+# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 base64_decode (base64_encode "hello")
 # = "hello"

@@ -1,8 +1,12 @@
 divmod__smallest = Nat.divmod_with_succ Nat.succ__smallest
+# : 7B6D (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 div__smallest = \a \b Pair.fst $ divmod__smallest a b
+# : 12EC (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △))))))) (△ (△ …) …))
 mod__smallest = \a \b Pair.snd $ divmod__smallest a b
+# : C8B8 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ …) …)))))))) …)
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 div__smallest 7   3
 # = 2
 div__smallest 255 10

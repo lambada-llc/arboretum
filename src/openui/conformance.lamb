@@ -5,9 +5,13 @@
 # [fixture_functions] are the ones the fixtures' library declares, as their
 # runner defines them.
 _value = \text Openui.of_json (Option.get_or Json.Null (Json.from_string text))
+# : untyped: more than 10000 nodes
 _items = \v Openui.plain v [] (\_ []) (\_ []) (\_ []) id (\_ []) (\_ \_ []) (\_ []) (\_ []) (\_ [])
+# : 797E (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …)) …)) …)) …)) …)) …)
 _with = \json \entries json Json.Null (\_ Json.Null) (\_ Json.Null) (\_ Json.Null) (\es Json.Object (List.concat es entries)) (\_ Json.Null)
+# : B38C (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 fixture_functions = [△ "Upper" (\args let (List.head_or Openui.VNull args) $ \v Openui.VStr (List.map Char.to_upper (Openui.str_or_empty v)))]
+# : untyped: more than 10000 nodes
 conformance = \library \files Json.to_string $
   let (Openui.from_json (Option.get_or Json.Null (Json.from_string library))) $ \lib
   let (_value files) $ \case
@@ -25,4 +29,5 @@ conformance = \library \files Json.to_string $
     (\v \_ Json.Object [△ "valid" (Json.Array (List.map (\c Json.Bool (Openui.valid (Openui.member "rules" c) (Openui.member "value" c)))
       (_items (Openui.member "cases" (_value v)))))])
     (file "validation.json") case
+# : untyped: more than 10000 nodes
 

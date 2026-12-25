@@ -1,21 +1,27 @@
 # Bit lists of natural numbers (LSB-first) for the QR encoder: GF(256)
 # addition, and fixed-width conversions to and from MSB-first bit lists.
 xor = Nat.xor
+# : 2927 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 
 # Pad a number (LSB-first) to exactly w bits, truncating if longer
 _pad_to = \w \n List.take w $ List.concat n $ List.repeat w false
+# : 9EF3 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Pad a number to exactly 8 bits
 byte = _pad_to 8
+# : 1790 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …)))) …)
 
 # Convert a list of booleans (MSB-first) to a natural number
 from_msb = List.foldl (\acc \bit Bool.match (Nat.double acc) (Nat.succ $ Nat.double acc) bit) 0
+# : 3C69 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))
 
 # Convert a natural number to a list of booleans (MSB-first), padded to given width
 to_msb = \width \n List.reverse $ _pad_to width n
+# : FD61 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ △ …)) …))))))) …)
 
 # Tests
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 xor 5 3
 # = 6
 xor 255 255

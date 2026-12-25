@@ -17,71 +17,114 @@
 
 # ---------- eager guards
 _at = \u \f f
+# : 16A3 (△ △ (△ (△ (△ △)) △))
 _or_l = \a \fb Bool.if a (\_ true) fb △
+# : 682E (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _and_l = \a \fb Bool.if a fb (\_ false) △
+# : D9E3 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 # ---------- symbolic values
 # △ r the closed tree r; △ △ i variable i; △ (△ a) △ and △ (△ a b) △ a stem and
 # a fork that are not closed. Closed parts are always written △ r, so equal
 # values are equal trees.
 _lit = \r △ r
+# : 0001 △
 _var = \i △ △ i
+# : 0203 (△ △)
 _sstem = \a triage _ (\r △ (△ r)) (\_ \_ △ (△ a) △) a
+# : C5E4 (△ (△ (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ △)) △))))) (△ … …))) …)
 _open2 = \a \b △ (△ a b) △
+# : 54B4 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _sfork = \a \b triage _ (\ra triage _ (\rb △ (△ ra rb)) (\_ \_ _open2 a b) b) (\_ \_ _open2 a b) a
+# : DB97 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 # [_view ol os of ov x z]: x's shape, every handler taking z last
 _view = \ol \os \of \ov triage _
   (\r triage ol (\u os (△ u)) (\u \v of (△ u) (△ v)) r)
   (\l \i triage (ov i) os of l)
+# : 3864 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _has_var = \i fix $ \self triage _ (\_ false)
   (\l \j triage (equal i j) (\a self a) (\a \b _or_l (self a) (\z _at z self b)) l)
+# : 1360 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _any_var = \p fix $ \self triage _ (\_ false)
   (\l \j triage (p j) (\a self a) (\a \b _or_l (self a) (\z _at z self b)) l)
+# : A715 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _vsize = fix $ \self triage _ (\r size_shared r)
   (\l \_ triage 1 (\a Nat.succ (self a)) (\a \b Nat.succ (Nat.add (self a) (self b))) l)
+# : 0D68 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _inst = \i \p fix $ \self triage _ (\r △ r)
   (\l \j triage (Bool.if (equal i j) (\_ p) (\_ △ △ j) △) (\a _sstem (self a)) (\a \b _sfork (self a) (self b)) l)
+# : 1D19 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 
 # ---------- the machine over symbolic values
 # reduce a b k = △ (△ a b) k, dispatch r k = △ (△ r) k; frames, top first:
 # apply to e = △ e, call fn = △ △ fn, compute-and-apply fn e = △ (△ fn) e
 _reduce = \a \b \k △ (△ a b) k
+# : 84C6 (△ (△ (△ △ (△ (△ (△ △ △))))) △)
 _dispatch = \r \k △ (△ r) k
+# : 43EC (△ (△ (△ △ △)) △)
 # [_sstep on osp oap oh st z]: on red st' z (red: a rule fired), osp i a b k z
 # (the rule depends on var i's shape), oap i a b k z (var i applied), oh r z.
 # Each case is a closed handler given its data after it is picked: an applied
 # lambda would copy every argument through all the cases it does not take.
 _e_on = Pair.fst
+# : 41CE (△ (△ △ △) (△ △))
 _e_osp = \e Pair.fst (Pair.snd e)
+# : AD04 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ …)))
 _e_oap = \e Pair.fst (Pair.snd (Pair.snd e))
+# : B975 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _e_oh = \e Pair.snd (Pair.snd (Pair.snd e))
+# : 6F50 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 _sr222 = \d \e \w \x \y \a \b \k \en \z _e_on en true (_reduce y d (△ (△ e) k)) z
+# : F375 (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 _sr221 = \d \w \x \y \a \b \k \en \z _e_on en true (_reduce x d k) z
+# : 9DB2 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) …))
 _sr220 = \w \x \y \a \b \k \en \z _e_on en true (_dispatch w k) z
+# : 3E69 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))
 _sr22v = \i \w \x \y \a \b \k \en \z _e_osp en i a b k z
+# : CF6E (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))
 _sr22 = \w \x \y \a \b \k \en \z _view _sr220 _sr221 _sr222 _sr22v b w x y a b k en z
+# : 432A (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _sr21 = \u2 \y \a \b \k \en \z _e_on en true (_reduce y b (△ (△ (△ u2) b) k)) z
+# : 7C5E (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 _sr20 = \y \a \b \k \en \z _e_on en true (_dispatch y k) z
+# : AE44 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))
 _sr2v = \i \y \a \b \k \en \z _e_osp en i a b k z
+# : 3F58 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …))))))) …))
 _sr2 = \u \y \a \b \k \en \z _view _sr20 _sr21 _sr22 _sr2v u y a b k en z
+# : B0E1 (△ (△ △ (△ (△ (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ …))) …)) …) …)) …)
 _sr1 = \u \a \b \k \en \z _e_on en false (_dispatch (_sfork u b) k) z
+# : D21D (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …))))))) …))
 _sr0 = \a \b \k \en \z _e_on en false (_dispatch (_sstem b) k) z
+# : F9CD (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …)))))) …))
 _srv = \i \a \b \k \en \z _e_oap en i a b k z
+# : 7572 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _sred = \a \b \k \en \z _view _sr0 _sr1 _sr2 _srv a a b k en z
+# : A42A (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ … …))))) …)) …) …)) …)) …)
 _sd_caa = \fn \x \k2 \r \en \z _e_on en false (_reduce fn x (△ (△ r) k2)) z
+# : DA6F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _sd_call = \x \k2 \r \en \z _e_on en false (_reduce x r k2) z
+# : 34FA (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 _sd_c = \l \x \k2 \r \en \z triage _sd_call _sd_caa _ l x k2 r en z
+# : DD02 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))))))))) …) …) …)
 _sd_ap = \e \k2 \r \en \z _e_on en false (_reduce r e k2) z
+# : 4FF2 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 _sd_fr = \fr \k2 \r \en \z triage _ _sd_ap _sd_c fr k2 r en z
+# : 627D (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ … …))))))))) …)) …)
 _sd_halt = \r \en \z _e_oh en r z
+# : 130D (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ △ …)))) …))))) …)
 _sdisp = \r \k \en \z triage _sd_halt _ _sd_fr k r en z
+# : 9970 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …) …) …))))) …)
 _st_h = \h \k \en \z triage _ (\r _sdisp r k) (\a \b _sred a b k) h en z
+# : 35BE (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …)
 _sstep = \on \osp \oap \oh \st \z triage _ _ _st_h st (△ on (△ osp (△ oap oh))) z
+# : 73DD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 
 _inst_frames = \i \p List.map (\fr triage _ (\e △ (_inst i p e))
   (\l \x let (_inst i p x) $ \x triage (△ △ x) (\fn △ (△ (_inst i p fn)) x) _ l) fr)
+# : 5B62 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 _inst_state = \i \p \st triage _ _ (\h \k △
   (triage _ (\r △ (_inst i p r)) (\a \b △ (_inst i p a) (_inst i p b)) h)
   (_inst_frames i p k)) st
+# : F810 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) (△ (△ (△ (△ …) …)) …))
 
 # ---------- types
 # A type t, applied to anything, is △ for no promise, or △ leaf (△ stem fork):
@@ -89,60 +132,99 @@ _inst_state = \i \p \st triage _ _ (\h \k △
 # of y) for △ x y, either △ where that shape is not allowed. Types are functions
 # so that they can be recursive.
 any = \_ △
+# : 0732 (△ △ △)
 bool = \_ △ true (△ (\_ △ true (△ △ △)) △)
+# : E7DE (△ △ (△ (△ △) (△ (△ △ (△ (△ △) (△ △ △))) △)))
 list = \t fix $ \self \_ △ true (△ △ (△ t self))
+# : 83AB (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 nat = list bool
+# : A8D4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _ok = triage false (\_ true) (\_ \_ true)
+# : 8CEA (△ (△ △ (△ △ (△ △))) (△ △ (△ △ (△ △))))
 _sh_leaf = triage true (\_ _) (\l \_ l)
+# : E77C (△ (△ (△ △) (△ (△ (△ △)) △)) (△ △))
 _sh_stem = triage any (\_ _) (\_ \r Pair.fst r)
+# : E00D (△ (△ (△ △ △) (△ (△ (△ △)) △)) (△ △ (△ (△ △ △) …)))
 _sh_fork = triage (△ any any) (\_ _) (\_ \r Pair.snd r)
+# : 8F19 (△ (△ (△ (△ △ △) (△ △ △)) (△ (△ (△ △)) △)) (△ △ …))
 _leaf_only = \sh _and_l (_ok sh) (\_ Bool.not (_or_l (_ok (_sh_stem sh)) (\_ _ok (_sh_fork sh))))
+# : CA85 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …)) …))) …))) …)) …)
 
 # ---------- residual programs
 # ret v = △ v; let r = fn arg in body = △ (△ r fn) (△ arg body);
 # split i: △ (△ i) (△ (△ u v) (△ leaf (△ stem fork))). Giving up: △, or △ △
 # when only the result met the recursive call, and more arguments may help.
 _ab = \code △ △ code
+# : 0203 (△ △)
 # a case the types rule out: it returns the variable △ △, which nothing binds
 _dcv = △ △
+# : 0203 (△ △)
 _dc = △ (△ △ _dcv)
+# : 0B36 (△ (△ △ (△ △)))
 _aborted = triage false (\_ false) (\l \_ triage true (\_ false) (\_ \_ false) l)
+# : 6BA3 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ △))) (△ (△ (△ △) …) …)))
 _ab_code = \p Pair.snd p
+# : 566E (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 _let = \r \fn \arg \body Bool.if (_aborted body) (\_ body) (\_ △ (△ r fn) (△ arg body)) △
+# : A535 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))))))))) …)
 _split = \i \u \v \pl \ps \pf
   Bool.if (_aborted pl) (\_ pl) (\_ Bool.if (_aborted ps) (\_ ps) (\_ Bool.if (_aborted pf) (\_ pf)
     (\_ △ (△ i) (△ (△ u v) (△ pl (△ ps pf)))) △) △) △
+# : 91AD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 # Driving context: △ fuel (△ lazy (△ arity (△ next (△ pend (△ splittable (△ depth (△ maxsplits types)))))));
 # fuel and lazy are read on every step
 # pend: [△ var remaining-arguments], the partial recursive calls
 # types: [△ var type], the shapes the caller promises a variable takes
 _cx_fuel = Pair.fst
+# : 41CE (△ (△ △ △) (△ △))
 _cx_lazy = \c Pair.fst (Pair.snd c)
+# : AD04 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ …)))
 _cx_ar = \c Pair.fst (Pair.snd (Pair.snd c))
+# : B975 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _cx_next = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd c)))
+# : C5E6 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _cx_pend = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))
+# : D257 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _cx_spl = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c)))))
+# : DEC8 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _cx_depth = \c Pair.fst (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
+# : EB39 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _cx_mt = \c Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd (Pair.snd c))))))
+# : A114 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 _cx_max = \c Pair.fst (_cx_mt c)
+# : F7AA (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _cx_ty = \c Pair.snd (_cx_mt c)
+# : AD85 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 _cx = \ar \nx \pd \sp \dp \mx \fu \lz △ fu (△ lz (△ ar (△ nx (△ pd (△ sp (△ dp mx))))))
+# : 14A1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _shape = \c \i List.lookup_or any i (_cx_ty c) △
+# : 6E16 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _pend_of = \c \i List.lookup_or 0 i (_cx_pend c)
+# : 8C7F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …)))) …))))) …))) …)
 _has_pend = \c _any_var (\j Bool.not (Nat.is_zero (_pend_of c j)))
+# : 0838 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …))) …))) …)
 _has_self = _has_var 0
+# : 3754 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _fresh = \c \n _cx (_cx_ar c) (Nat.add (_cx_next c) n) (_cx_pend c) (_cx_spl c) (_cx_depth c) (_cx_mt c) (_cx_fuel c) (_cx_lazy c)
+# : 65A4 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _with_pend = \c \r \m _cx (_cx_ar c) (Nat.succ (_cx_next c)) (△ (△ r m) (_cx_pend c)) (_cx_spl c) (_cx_depth c) (_cx_mt c) (_cx_fuel c) (_cx_lazy c)
+# : 1D5D (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _split_cx = \c \u \v \tu \tv _cx (_cx_ar c) (Nat.add (_cx_next c) 2) (_cx_pend c) (△ u (△ v (_cx_spl c))) (Nat.succ (_cx_depth c))
   (△ (_cx_max c) (△ (△ u tu) (△ (△ v tv) (_cx_ty c)))) (_cx_fuel c) (_cx_lazy c)
+# : 6EA1 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _tick = \c △ (Nat.pred (Pair.fst c)) (Pair.snd c)
+# : F6E5 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ △ △) (△ … …)))) …))) …)
 _escapes = \c \a \b _or_l (_has_self a) (\_ _or_l (_has_self b) (\_ _or_l (_has_pend c a) (\_ _has_pend c b)))
+# : 0D46 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …))))) …)
 
 # the driver's moves, one per outcome of a step
 _on_next = \self \red \st \c Bool.if (Nat.is_zero (_cx_fuel c)) (\_ _ab 0) (\z _at z self (_tick c) st) △
+# : 0F85 (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))
 _on_halt = \r \c Bool.if (_or_l (_has_self r) (\_ _has_pend c r)) (\_ _ab 1) (\_ △ r) △
+# : 7C23 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _opaque = \self \a \b \k \c Bool.if (_escapes c a b) (\_ _ab 2)
   (\z let (_cx_next c) $ \r _let r a b (_at z self (_fresh c 1) (_dispatch (_var r) k))) △
+# : EE30 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _on_split = \self \i \a \b \k \c
   Bool.if (_or_l (Nat.is_zero i) (\_ Bool.not (Nat.is_zero (_pend_of c i)))) (\_ _ab 0) (\z
   let (_shape c i) $ \sh
@@ -160,17 +242,23 @@ _on_split = \self \i \a \b \k \c
       let (Bool.if (_ok tf) (\z _at z self (_split_cx c u v (Pair.fst tf) (Pair.snd tf)) (_inst_state i (_sfork (_var u) (_var v)) st)) (\_ _dc) △) $ \pf
       _split i u v pl ps pf) z) z)
     (\z _at z _opaque self a b k c) z) z) △
+# : untyped: more than 10000 nodes
 _on_apply = \self \i \a \b \k \c
   Bool.if (_or_l (_has_self b) (\_ _has_pend c b)) (\_ _ab 2) (\z
     let (_cx_next c) $ \r
     let (Bool.if (Nat.is_zero i) (\_ Nat.pred (_cx_ar c)) (\_ Nat.pred (_pend_of c i)) △) $ \m
     _let r (_var i) b (_at z self (_with_pend c r m) (_dispatch (_var r) k))) △
+# : FD86 (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 # a self-free run of a b on its own: △ r if it returns r within n steps without
 # meeting a variable, else △
 _sub_on = \_ \st2 \z Pair.fst z (Nat.pred (Pair.snd z)) st2
+# : 8937 (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ △ △) (△ △))) …))))) …))
 _sub_var = \_ \_ \_ \_ \_ △
+# : 23F6 (△ △ (△ △ (△ △ (△ △ (△ △ △)))))
 _sub_run = fix $ \self \n triage (\_ △) _ (\_ \_ \st _sstep _sub_on _sub_var _sub_var (\r \_ △ r) st (△ self n)) n
+# : F503 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _unlazy = \c △ (Pair.fst c) (△ false (Pair.snd (Pair.snd c)))
+# : FBCD (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ △)))) (△ (△ (△ … …)) …))
 # Lazy driving: a self-free application over variables is run on its own; if it
 # returns a value no bigger than its parts, that is its result; otherwise it is
 # bound opaquely, and driven into after all only if its result meets the
@@ -178,65 +266,99 @@ _unlazy = \c △ (Pair.fst c) (△ false (Pair.snd (Pair.snd c)))
 # each outcome is a closed handler given its data after it is picked, so that
 # nothing of a case not taken is evaluated ahead
 _lazy_redo = \self \c \a \b \st \r \body self (_unlazy c) st
+# : 07BE (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 _lazy_keep = \self \c \a \b \st \r \body _let r a b body
+# : 81D7 (△ △ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ …) …))))
 _lazy_bind = \self \c \a \b \k \st let (_cx_next c) $ \r let (self (_fresh c 1) (_dispatch (_var r) k)) $ \body
   Bool.if (_and_l (_aborted body) (\_ Bool.not (Nat.is_zero (_ab_code body)))) (\_ _lazy_redo) (\_ _lazy_keep) △ self c a b st r body
+# : C266 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …))))) …)
 _lazy_esc = \self \c \a \b \k \st _ab 2
+# : 44DA (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _lazy_opaque = \self \c \a \b \k \st \o Bool.if (_or_l (_has_pend c a) (\_ _has_pend c b)) (\_ _lazy_esc) (\_ _lazy_bind) △ self c a b k st
+# : 9726 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 _lazy_inline = \self \c \a \b \k \st \o self c (_dispatch (triage _ (\r r) _ o) k)
+# : 0AC9 (△ (△ (△ △ (△ (△ (△ △ (△ △)))))) (△ (△ (△ △ (△ (△ …)))) …))
 _lazy = \self \c \a \b \k \st
   let (_sub_run 400 (_reduce a b [])) $ \o
   Bool.if (triage false (\v Nat.is_lte (_vsize v) (Nat.add (_vsize a) (_vsize b))) (\_ \_ false) o) (\_ _lazy_inline) (\_ _lazy_opaque) △
     self c a b k st o
+# : untyped: more than 10000 nodes
 # what x mentions: △ nothing, △ △ variables but not the recursive call, △ △ △ the call
 _vk_max = \p \q triage q (\_ triage (△ △) (\_ △ △) (\_ \_ △ △ △) q) (\_ \_ △ △ △) p
+# : 2D9E (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ …)))) …)) …)) …))))) …)
 _vk = fix $ \self triage _ (\_ △)
   (\l \j triage (triage (△ △ △) (\_ △ △) (\_ \_ △ △) j) (\a self a) (\a \b _vk_max (self a) (self b)) l)
+# : 2288 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # a b may be run on its own: a is not a variable, and a b mentions variables but not the call
 _lz_vars = \a \b let (_vk b) $ \kb triage (triage false (\_ true) (\_ \_ false) kb) (\_ triage true (\_ true) (\_ \_ false) kb) (\_ \_ false) (_vk a)
+# : 7133 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 _lz_ab = \a \b triage _ (\_ _lz_vars) (\l \_ triage (\_ \_ false) (\_ _lz_vars) (\_ \_ _lz_vars) l) a a b
+# : E896 (△ (△ (△ (△ △ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ …))) …))) …))) …)) …)
 _lz_st = \st triage _ _ (\h \_ triage _ (\_ false) _lz_ab h) st
+# : F5F7 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …) …)) …)) …))))) …))
 _lazy_ok = \c \st triage (\_ false) (\_ _lz_st) _ (_cx_lazy c) st
+# : 030A (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ △ △) (△ … …)))) …))) …)
 _go_lazy = \self \c \st triage _ _ (\h \k triage _ _ (\a \b _lazy self c a b k st) h) st
+# : untyped: more than 10000 nodes
 _go_step = \self \c \st _sstep (_on_next self) (_on_split self) (_on_apply self) _on_halt st c
+# : untyped: more than 10000 nodes
 _go = fix $ \self \c \st Bool.if (_lazy_ok c st) (\_ _go_lazy) (\_ _go_step) △ self c st
+# : untyped: more than 10000 nodes
 _args = \n List.map (\i △ (_var (Nat.succ i))) (List.range n)
+# : BB8D (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 # [_drive ts f n depth]: the residual of f applied to var 0 and then var 1 .. var n,
 # var j of type ts at j - 1
 _drive = \ts \f \n \mx _go (_cx n (Nat.succ n) [] (List.map Nat.succ (List.range n)) 0
     (△ mx (List.map (\j △ (Nat.succ j) (List.nth_or any j ts)) (List.range n))) 200000 true)
   (_reduce (_lit f) (_var 0) (_args n))
+# : untyped: more than 10000 nodes
 
 # ---------- lambda terms over trees (the code generator's intermediate form)
 # C t = △ t; V i = △ △ i; app m n = △ (△ m n) safe, safe = true marking a
 # partial application of a dispatch that runs nothing; λi. body = △ (△ i) (△ body sat),
 # sat = true when the binder is always applied together with the one outside it
 _C = \t △ t
+# : 0001 △
 _V = \i △ △ i
+# : 0203 (△ △)
 _A = \m \n △ (△ m n) false
+# : 54B4 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _As = \m \n △ (△ m n) true
+# : 58D4 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _L = \i \b △ (△ i) (△ b false)
+# : CEAA (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _Ls = \i \b △ (△ i) (△ b true)
+# : D0AC (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _Apps = List.foldl _A
+# : 90C3 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _CL = _C △
+# : 0203 (△ △)
 # [_ir oc ov oa ol e z]: e's shape, handlers taking z last
 _ir = \oc \ov \oa \ol triage _ (\t oc t)
   (\l \r triage (ov r) (\i ol i (Pair.fst r) (Pair.snd r)) (\m \n oa m n r) l)
+# : AE09 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _has = \x fix $ \self _ir (\_ \_ false) (\i \_ equal i x) (\m \n \_ \_ _or_l (self m △) (\z _at z self n z))
   (\i \b \_ \_ Bool.if (equal i x) (\_ false) (\z _at z self b z) △)
+# : 7457 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _fv = fix $ \self _ir (\_ \_ []) (\i \_ [i]) (\m \n \_ \z List.concat (self m z) (self n z))
   (\i \b \_ \z List.filter (\j Bool.not (equal i j)) (self b z))
+# : B2D7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # occurrences of x: △ count lazy (lazy: one is under a lambda)
 _occ = \x fix $ \self \under _ir (\_ \_ △ 0 false) (\i \_ Bool.if (equal i x) (\_ △ 1 under) (\_ △ 0 false) △)
   (\m \n \_ \z Pair.let (_at z self under m z) $ \c1 \l1 Pair.let (_at z self under n z) $ \c2 \l2 △ (Nat.add c1 c2) (Bool.or l1 l2))
   (\i \b \_ \z Bool.if (equal i x) (\_ △ 0 false) (\z _at z self true b z) △)
+# : 8A50 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _strict_once = \x \e Pair.let (_occ x false e △) $ \c \l Bool.and (equal c 1) (Bool.not l)
+# : 5F9A (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _subst = \x \m fix $ \self \e _ir (\t \_ _C t) (\i \_ Bool.if (equal i x) (\_ m) (\_ _V i) △)
   (\a \b \s \z △ (△ (self a) (self b)) s)
   (\i \b \sat \z Bool.if (equal i x) (\_ e) (\z △ (△ i) (△ (_at z self b) sat)) △)
   e △
+# : 7EFC (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 _is_leafc = triage false (\t triage true (\_ false) (\_ \_ false) t) (\_ \_ false)
+# : 2665 (△ (△ △ (△ (△ (△ △) (△ △ △)) (△ △ (△ △ △)))) (△ … …))
 _is_stemc = triage false (\t triage false (\_ true) (\_ \_ false) t) (\_ \_ false)
+# : C83A (△ (△ △ (△ (△ △ (△ △ (△ △))) (△ △ (△ △ △)))) (△ … …))
 # evaluating e fires no rule: constants, variables, lambdas, constructors and
 # safe applications of those; loose also takes a constructor applied to a safe one
 _is_value = \loose fix $ \self _ir (\_ \_ true) (\_ \_ true)
@@ -247,33 +369,51 @@ _is_value = \loose fix $ \self _ir (\_ \_ true) (\_ \_ true)
           (\m1 \m2 \s \z Bool.if (_and_l (_is_leafc m1) (\_ _or_l loose (\_ Bool.not s))) (\z _and_l (self m2 z) (\z _at z self n z)) (\_ false) z)
           (\_ \_ \_ \_ false) m z) z) z) z)
   (\_ \_ \_ \_ true)
+# : 80FC (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _svir = fix $ \self triage _ (\r _C r)
   (\l \i triage (_V i) (\a _A _CL (self a)) (\a \b _A (_A _CL (self a)) (self b)) l)
+# : 0C3C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _hasv = \x \e _has x e △
+# : 4445 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _fvs = \e _fv e △
+# : A5D6 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 _isv = \e _is_value false e △
+# : A709 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 _hoistv = \e _is_value true e △
+# : A5F8 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 # ---------- residual => lambda term
 # g = △ arity (△ inplace (△ sfirst (△ call part))): call bs is a recursive call on
 # all its arguments, part the recursive function itself as a term
 _g_ar = Pair.fst
+# : 41CE (△ (△ △ △) (△ △))
 _g_inplace = \g Pair.fst (Pair.snd g)
+# : AD04 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ △ △) (△ △ …)))
 _g_sfirst = \g Pair.fst (Pair.snd (Pair.snd g))
+# : B975 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _g_call = \g Pair.fst (Pair.snd (Pair.snd (Pair.snd g)))
+# : C5E6 (△ (△ (△ △ (△ (△ △ △) (△ △)))) (△ (△ (△ △ (△ (△ … …) …))) …))
 _g_part = \g Pair.snd (Pair.snd (Pair.snd (Pair.snd g)))
+# : 7BC1 (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 _bind_let = \r \call \body Bool.if (_strict_once r body) (\_ _subst r call body) (\_ _A (_L r body) call) △
+# : 9535 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …)))))) …)
 _is_let_on = \rv triage false (\_ false) (\l \_ triage false (\_ false) (\r \fn equal fn (_var rv)) l)
+# : 93A9 (△ (△ (△ △ (△ (△ △ (△ △ △))))) (△ (△ (△ △ (△ (△ …)))) …))
 # a chain of applications s b1, (s b1) b2, ...: △ args-reversed (△ rest (△ last-var mids))
 _chain = \ar fix $ \self \acc \cur \rv \mids \n
   Bool.if (_and_l (Nat.is_lt n ar) (\_ _is_let_on rv cur))
     (\z triage _ _ (\l \r _at z self (△ (Pair.fst r) acc) (Pair.snd r) (Pair.fst l) (△ rv mids) (Nat.succ n)) cur)
     (\_ △ acc (△ cur (△ rv mids))) △
+# : 162C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 _nub = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal h j)) (self t)))
+# : 406C (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _wrap = \first \ys \b List.foldr (\y \acc \first Bool.if first (\_ _L y (acc false)) (\_ _Ls y (acc false)) △) (\_ b) ys first
+# : D6DE (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))) …))))) …)
 _key = \g \j Bool.if (Nat.is_zero j) (\_ Bool.if (_g_sfirst g) (\_ 0) (\_ 100000) △) (\_ Nat.succ j) △
+# : 1D13 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 # a ruled-out case's handler is △ itself, whatever it is given
 _or_dc = \b \h Bool.if (equal b (_V _dcv)) (\_ _CL) (\_ h) △
+# : 524A (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _res_ir = \g fix $ \self triage _ (\v _svir v) (\l \r triage _
   (\i let (Pair.fst (Pair.fst r)) $ \u let (Pair.snd (Pair.fst r)) $ \v
     let (self (Pair.fst (Pair.snd r))) $ \b0
@@ -295,12 +435,18 @@ _res_ir = \g fix $ \self triage _ (\v _svir v) (\l \r triage _
           (\z _at z _bind_let rv (_A (_g_part g) (_svir arg)) (self body)) △)
       (\z _at z _bind_let rv (_A (_svir fn) (_svir arg)) (self body)) △)
   l)
+# : untyped: more than 10000 nodes
 
 _dt_call = \bs List.match _ (\b1 \rest _Apps (_V 0) (△ b1 (△ (_V 0) rest))) bs
+# : AB66 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …) …) …)))))) …))
 _ys = \n List.map (\j Nat.add 1000 j) (List.range n)
+# : 602D (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 _dt_part = \n List.foldr _L (_dt_call (List.map _V (_ys n))) (_ys n)
+# : FC75 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))) …)) …)
 _g_dt = \n \inplace \sf △ n (△ inplace (△ sf (△ _dt_call (_dt_part n))))
+# : 1B0D (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _g_fix = \n \inplace △ n (△ inplace (△ true (△ (_Apps (_V 0)) (_V 0))))
+# : 09D8 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # ---------- abstraction elimination, tree-native, eager-safe
 # [_abs z e rw relaxed]: △ e' (△ cost size), e' z behaving as e; cost the rules
@@ -308,20 +454,32 @@ _g_fix = \n \inplace △ n (△ inplace (△ true (△ (_Apps (_V 0)) (_V 0))))
 # (S (K m) (K n)) unless relaxed; with rw > 0, an application with z in head
 # position may also go through triage, which takes two arguments in one rule.
 _I = _C (△ (△ (△ △)) △)
+# : 1174 (△ (△ (△ (△ △)) △))
 _Ftri = _C (△ △ △)
+# : 0934 (△ (△ △ △))
 _Kc = \m _A (_A _CL _CL) m
+# : FEE9 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ (△ △) (△ △)) △)))) (△ … …))
 _Sc = \x \y _A (_A _CL (_A _CL x)) y
+# : DD69 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …))) …))) …)
 _esize = fix $ \self _ir (\t \_ size_shared t) (\_ \_ 1) (\m \n \_ \z Nat.add (self m z) (self n z)) (\_ \_ \_ \_ 1)
+# : 5F51 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _alt = \e \cost △ e (△ cost (_esize e △))
+# : 0D3B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _better = \a \b Pair.let (Pair.snd a) $ \ca \sa Pair.let (Pair.snd b) $ \cb \sb
   Bool.if (Nat.is_lt ca cb) (\_ a) (\_ Bool.if (Nat.is_lt cb ca) (\_ b) (\_ Bool.if (Nat.is_lte sa sb) (\_ a) (\_ b) △) △) △
+# : 06E1 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _best = \alts List.foldl _better (List.head_or _ alts) alts
+# : DD18 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …))) …)) …)
 _spine = fix $ \self \args \e triage _ (\_ △ e args) (\l \r triage (△ e args) (\_ △ e args) (\m \n self (△ n args) m) l) e
+# : 73B2 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _tri = \hd \args List.match _ (\a0 \rest List.match
     (_A (_A (_A _CL (_A (_A _CL _CL) hd)) _CL) (_A _CL a0))
     (\a1 \rest2 _Apps (_A (_A _CL _Ftri) hd) (△ (_A (_A _CL a0) a1) rest2)) rest) args
+# : 0ED0 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 _cost_plus = \k \a Pair.let a $ \e \cs △ e (△ (Nat.add k (Pair.fst cs)) (Pair.snd cs))
+# : 4EAE (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …)))) …))))) …))) …)
 _sc_alt = \x \y _alt (_Sc (Pair.fst x) (Pair.fst y)) (Nat.succ (Nat.add (Pair.fst (Pair.snd x)) (Pair.fst (Pair.snd y))))
+# : 4CCA (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _abs = \x fix $ \self \e \rw \rl
   Bool.if (Bool.not (_hasv x e))
     (\w Bool.if (_or_l rl (\_ _hoistv e)) (\_ _alt (_Kc e) 1)
@@ -335,6 +493,7 @@ _abs = \x fix $ \self \e \rw \rl
         let (Bool.if (_and_l (Bool.not (Nat.is_zero rw)) (\_ _and_l (_hasv x (Pair.fst sp)) (\_ Bool.not (List.is_empty (Pair.snd sp)))))
           (\w [_cost_plus 1 (self (_tri (Pair.fst sp) (Pair.snd sp)) (_at w Nat.pred rw) rl)]) (\_ []) △) $ \tr
         _best (List.concat_list [eta; [sab]; tr])) e) w) △
+# : untyped: more than 10000 nodes
 # eliminate every lambda, innermost group first
 _elim = fix $ \self \e _ir (\t \_ _C t) (\i \_ _V i)
   (\m \n \s \z △ (△ (self m) (self n)) s)
@@ -344,61 +503,87 @@ _elim = fix $ \self \e _ir (\t \_ _C t) (\i \_ _V i)
           (\i \b \sat \z _at z go (△ (△ i sat) acc) b) e △) [△ i sat] b) $ \grp
     List.foldl (\body \bs Pair.fst (_abs (Pair.fst bs) body 2 (Pair.snd bs))) (self (Pair.snd grp)) (Pair.fst grp))
   e △
+# : untyped: more than 10000 nodes
 _build = fix $ \self \e _ir (\t \_ t) (\_ \_ _) (\m \n \_ \z (self m) (self n)) (\_ \_ \_ \_ _) e △
+# : 3B55 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # ---------- cost estimate: reductions along every path of a symbolic run,
 # recursive calls opaque (charged per_call each), splitting variables to depth
 # 3; a reduction at depth d weighs 3^(3-d), so the total is the mean over the
 # 27 depth-3 paths scaled by 27
 _cweights = [27; 9; 3; 1]
+# : 0B75 (△ (△ (△ △) (△ (△ △) (△ △ (△ (△ △) (△ (△ △) △))))) …)
 # [_cg_loop st e fuel]: △ n r, n the reductions at this depth before the path
 # splits or ends, r the cost of the rest; counting n alone keeps the per-step
 # work to an increment. e: △ loop (△ per_call (△ ws nx)), ws the weights from
 # this depth on, so a split is allowed while two remain. The step's handlers
 # are closed: they read e and the fuel from the state z the stepper passes on.
 _ce = \self \pc \ws \nx △ self (△ pc (△ ws nx))
+# : 76D9 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _cez = \e \f Pair.let e $ \self \r Pair.let r $ \pc \r Pair.let r $ \ws \nx f self pc ws nx
+# : 73D3 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 _cabs = \ws \p Nat.add (Nat.mul (List.head_or 0 ws) (Pair.fst p)) (Pair.snd p)
+# : 7F5E (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _cg_on = \red \st2 \z Pair.let z $ \fuel \e
   let (Pair.fst e st2 e (Nat.pred fuel)) $ \p triage p (\_ △ (Nat.succ (Pair.fst p)) (Pair.snd p)) _ red
+# : 6AC2 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)))))) …)
 _cg_sp3 = \self \pc \ws \nx \fuel \i \st let (List.drop 1 ws) $ \ws2 let (_ce self pc ws2 (Nat.add nx 2)) $ \e2
   △ 0 (Nat.add (Nat.add (_cabs ws2 (self (_inst_state i (_lit △) st) e2 fuel))
     (_cabs ws2 (self (_inst_state i (_sstem (_var nx)) st) e2 fuel)))
     (_cabs ws2 (self (_inst_state i (_sfork (_var nx) (_var (Nat.succ nx))) st) e2 fuel)))
+# : untyped: more than 10000 nodes
 _cg_sp2 = \self \pc \ws \nx \fuel \i \a \b \k
   triage (\_ \_ \_ \_ \_ \_ \_ △ 0 0) _ (\_ \_ _cg_sp3) (List.drop 1 ws) self pc ws nx fuel i (_reduce a b k)
+# : untyped: more than 10000 nodes
 _cg_sp = \i \a \b \k \z Pair.let z $ \fuel \e _cez e _cg_sp2 fuel i a b k
+# : untyped: more than 10000 nodes
 _cg_ap2 = \self \pc \ws \nx \fuel \i \k
   let (self (_dispatch (_var nx) k) (_ce self pc ws (Nat.succ nx)) (Nat.pred fuel)) $ \p
   triage (△ (Pair.fst p) (Nat.add (Pair.snd p) (Nat.mul pc (List.head_or 0 ws)))) (\_ p) (\_ \_ p) i
+# : 9D0C (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 _cg_ap = \i \a \b \k \z Pair.let z $ \fuel \e _cez e _cg_ap2 fuel i k
+# : 041B (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ …)) …)))
 _cg_h = \r \z △ 0 0
+# : 1594 (△ △ (△ △ (△ △ △)))
 _cg_run = \_ \_ \st \e \fuel _sstep _cg_on _cg_sp _cg_ap _cg_h st (△ fuel e)
+# : untyped: more than 10000 nodes
 _cg_loop = fix $ \self \st \e \fuel triage (\_ \_ \_ △ 0 270000) _ _cg_run fuel st e fuel
+# : untyped: more than 10000 nodes
 _cost_go = \pc \st \ws \nx \fuel _cabs ws (_cg_loop st (_ce _cg_loop pc ws nx) fuel)
+# : untyped: more than 10000 nodes
 # f applied to the arguments [ss] says: true for the recursive call, false for an argument
 _cost = \per_call \f \ss let (List.map (\j △ (Nat.succ j) (List.nth_or false j ss)) (List.range (List.length ss))) $ \ix
   let (List.map (\p Bool.if (Pair.snd p) (\_ _var 0) (\_ _var (Pair.fst p)) △) ix) $ \vs
   _cost_go per_call (_reduce (_lit f) (List.head_or _ vs) (List.map (\v △ v) (List.drop 1 vs))) _cweights 100 20000
+# : untyped: more than 10000 nodes
 
 # ---------- candidates
 _xs_from2 = \n List.drop 1 (List.map Nat.succ (List.range n))
+# : C0AB (△ (△ (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))))) (△ … …))
 # D = λx1 λ*s λx2 .. λxn. body, its recursive calls s b1 s b2 .. bn
 _d_of = \n \inplace \sf \p _build (_elim (_L 1 (_Ls 0 (List.foldr _L (_res_ir (_g_dt n inplace sf) p) (_xs_from2 n)))))
+# : untyped: more than 10000 nodes
 # F' = λs λ*x1 λx2 .. λxn. body, its recursive calls plain
 _f_of = \n \inplace \p _build (_elim (_L 0 (_Ls 1 (List.foldr _L (_res_ir (_g_fix n inplace) p) (_xs_from2 n)))))
+# : untyped: more than 10000 nodes
 _knot = \d △ (△ d) (△ △ d)
+# : 403B (△ (△ (△ (△ (△ △ △)) △)) (△ △))
 # Q x d = d x d in the fewest nodes, 11 (an exhaustive search finds none
 # smaller): △ (△ Q) (△ △ D) reduces R x to D x D as the knot does, holding D
 # once, 15 nodes around it where wait (λd λx. d x d) D takes 22
 _q = △ (△ (△ △ (△ (△ (△ (△ △ △)))))) △
+# : 88E6 (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)
 _qknot = \d △ (△ _q) (△ △ d)
+# : C41A (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) …))))) …)
 _ss_d = \n △ false (△ true (List.map (\_ false) (List.drop 1 (List.range n))))
+# : A13E (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ (△ △)))) (△ (△ (△ … …)) …)))
 _ss_f = \n △ true (List.map (\_ false) (List.range n))
+# : 4CC2 (△ (△ (△ △ (△ (△ △)))) (△ (△ (△ △ (△ (△ (△ △ (△ … …))) …))) …))
 # the residual of f at the smallest arity that keeps the recursive call out of
 # the result, or △
 _residual = \ts \f \mx (fix $ \self \n Bool.if (Nat.is_lt 4 n) (\_ △)
     (\w let (_drive ts f n mx) $ \p Bool.if (_aborted p) (\w Bool.if (equal (_ab_code p) 1) (\w _at w self (Nat.succ n)) (\_ △) w) (\_ △ n p) w) △) 1
+# : untyped: more than 10000 nodes
 # candidates: △ tree (△ small-tree (△ per_call (△ code ss))), the last three what
 # [_cost] estimates the tree's speed from, run only by [fast]
 _cands = \ts \f List.concat_map (\mx
@@ -408,24 +593,35 @@ _cands = \ts \f List.concat_map (\mx
       [△ (_knot d1) (△ (_qknot d1) (△ 0 (△ d1 (_ss_d n))));
        △ (_knot d2) (△ (_qknot d2) (△ 0 (△ d2 (_ss_d n))));
        △ (fix fp) (△ (fix fp) (△ 12 (△ fp (_ss_f n))))]) [false; true]) r) [1; 3]
+# : untyped: more than 10000 nodes
 small_on = \ts \f List.foldl (\a \c let (Pair.fst (Pair.snd c)) $ \t Bool.if (Nat.is_lt (size_shared t) (size_shared a)) (\_ t) (\_ a) △)
   (fix f) (_cands ts f)
+# : untyped: more than 10000 nodes
 small = small_on []
+# : untyped: more than 10000 nodes
 _est = \e Pair.let e $ \pc \r Pair.let r $ \code \ss _cost pc code ss
+# : untyped: more than 10000 nodes
 # a candidate met again (the residuals at both depths often agree) cannot win:
 # a later one wins only by being faster
 _fast_key = \c △ (Pair.fst c) (Pair.snd (Pair.snd c))
+# : B3C2 (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ △)))) (△ (△ (△ … …)) …))
 _nub_cands = fix $ \self List.match [] (\h \t △ h (List.filter (\j Bool.not (equal (_fast_key h) (_fast_key j))) (self t)))
+# : C7F1 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # [fix f] is a candidate only when there is no other: [fix fp] among them is fix
 # of the same program after driving, costed at its true arity
 _with_est = \c △ (Pair.fst c) (_est (Pair.snd (Pair.snd c)))
+# : untyped: more than 10000 nodes
 fast_on = \ts \f f $ List.match (fix f) (\h \t Pair.fst (List.foldl (\a \c let (_with_est c) $ \b
     Bool.if (Nat.is_lt (Pair.snd b) (Pair.snd a)) (\_ b) (\_ a) △) (_with_est h) t))
   (_nub_cands (_cands ts f))
+# : untyped: more than 10000 nodes
 fast = fast_on []
+# : untyped: more than 10000 nodes
 
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 _length_body = \self triage 0 _ (\_ \t Nat.succ (self t))
+# : CBC9 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ △))) (△ (△ …))))
 Nat.is_lte (size_shared (small _length_body)) (size_shared (fix _length_body))
 # = true
 equal (small _length_body [1; 2; 3]) 3

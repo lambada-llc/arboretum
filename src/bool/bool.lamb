@@ -2,20 +2,29 @@ Bool = false | true
 # = false := △
 #   true := △ △
 match_tf = \ot \of triage of (\_ ot) _
+# : 7BF9 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 match_ft = Bool_match
+# : DFF6 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 match = match_ft
+# : DFF6 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 if = \condition \then \else △ (△ else (△ △ then)) △ condition
+# : 017C (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))) …))))) …)
 to_string = match_tf "true" "false"
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 to_source = to_string
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 _to_string = to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 not = match true false
+# : 9CC2 (△ (△ (△ △) (△ △ △)) △)
 not false
 # = true
 not true
 # = false
 
 and = match (\_ false) id
+# : CFA9 (△ (△ (△ △ △) (△ △ (△ (△ (△ △)) △))) △)
 and false false
 # = false
 and false true
@@ -26,6 +35,7 @@ and true true
 # = true
 
 or  = match id (\_ true)
+# : 9010 (△ (△ (△ (△ (△ △)) △) (△ △ (△ △ (△ △)))) △)
 or false false
 # = false
 or false true
@@ -36,6 +46,7 @@ or true true
 # = true
 
 equal = match not id
+# : 5AC4 (△ (△ (△ (△ (△ △) (△ △ △)) △) (△ △ (△ (△ (△ △)) …))) …)
 equal false false
 # = true
 equal false true
@@ -46,6 +57,7 @@ equal true true
 # = true
 
 xor = match id not
+# : BA4A (△ (△ (△ (△ (△ △)) △) (△ △ (△ (△ (△ △) (△ △ △)) …))) …)
 xor false false
 # = false
 xor false true

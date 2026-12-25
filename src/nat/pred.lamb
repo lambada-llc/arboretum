@@ -1,8 +1,12 @@
 _pred = \self \n List.match 0 (\hd \tl Bool.match (\tl △ true (self tl)) (\tl List.match △ (\h \t △ false (△ h t)) tl) hd tl) n
+# : DC4A (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ (△ (△ …) …))) …)) …))
 pred__smallest = Fix.small_on [Fix.nat] _pred
+# : 469B (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ … …)))
 pred__fastest = Fix.fast_on [Fix.nat] _pred
+# : BD81 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ △)))) (△ (△ (△ … …)) …)) …) …))
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 pred__smallest 1
 # = 0
 pred__smallest 2

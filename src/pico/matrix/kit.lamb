@@ -10,12 +10,16 @@
 # frame a second the board manages for the program.
 
 _paced = \fps \program \t program (Nat.div (Nat.mul 100 t) fps)
+# : 095F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 paced_show = \show \fps \program show fps (_paced fps program)
+# : 0080 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …))))) …)
 
 # The table of a list's first 2^k elements: the even ones make the half for a
 # low bit 0, the odd ones the other.
 _deal = List.foldr (\x \p Pair.match (\evens \odds △ (△ x odds) evens) p) (△ [] [])
+# : 1626 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 from_list = \k Fn.pow k (\inner \l Pair.match (\evens \odds △ (inner evens) (inner odds)) (_deal l)) (List.head_or 0)
+# : 1C5A (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)) …)) …)) …)) …)
 
 # Pseudo-random numbers for the tables the build makes, cheaply, as those are
 # made with every build: 256 bytes from a linear congruential generator, and a
@@ -23,15 +27,22 @@ from_list = \k Fn.pow k (\inner \l Pair.match (\evens \odds △ (inner evens) (i
 # the low bytes of a and b; [rand n a b] is one of 0..n-1.
 _bytes = from_list 8 $ List.map (Nat.shr 8)
   (List.foldl (\l \_ △ (Nat.canonicalize (List.take 16 (Nat.add (Nat.mul 25173 (List.head_or 1 l)) 13849))) l) [] (List.range 256))
+# : 4C9D (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △) (△ (△ △) (△ △ …))) …) …) …) …) …) …) …) …)
 byte = Pico.lookup 8 _bytes
+# : untyped: more than 10000 nodes
 hash = \a \b let (byte (Nat.add (byte a) b)) $ \h Nat.add (Nat.mul 256 h) (byte (Nat.add (byte (Nat.add h 89)) a))
+# : untyped: more than 10000 nodes
 rand = \n \a \b Nat.shr 16 (Nat.mul n (hash a b))
+# : untyped: more than 10000 nodes
 
 # ⌊√n⌋ for n below 2^18, a bit at a time from the top.
 isqrt = \n List.foldl (\r \b let (Nat.add r b) $ \c Bool.match r c (Nat.is_lte (Nat.mul c c) n)) 0
   (List.map Nat.pow2 (List.reverse (List.range 9)))
+# : 9B16 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …))) …)) …)) …)
 monus = \a \b Bool.match 0 (Nat.sub a b) (Nat.is_lte b a)     # a − b, or 0
+# : 749B (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 rdiv = \a \b Nat.div (Nat.add a (Nat.div b 2)) b
+# : 99E2 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # HSV to [r; g; b]: hue in nths of a turn, saturation and value 0..255.
 hsv = \n \h \s \v
   let (Nat.mul 6 (Nat.mod h n)) $ \h6
@@ -42,9 +53,11 @@ hsv = \n \h \s \v
   let (by f) $ \q
   let (by (Nat.sub n f)) $ \u
   List.nth_or [0; 0; 0] i [[v; u; p]; [q; v; p]; [p; v; u]; [p; q; v]; [u; p; v]; [v; p; q]]
+# : untyped: more than 10000 nodes
 # x^0, x^1, …, x^(n−1) for x in 2^-bths
 powers = \b \n \x let (Nat.pow2 b) $ \one
   List.reverse (List.foldl (\l \_ △ (Nat.shr b (Nat.mul (List.head_or one l) x)) l) [one] (List.range (Nat.pred n)))
+# : 5F2F (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # sin(2πk/n)·2^10 for k up to n/4, by its Taylor series to the 7th power: 10
 # bits are plenty for a 25-pixel matrix, and fewer bits are what keeps the
@@ -56,6 +69,7 @@ sin_q = \n \k
   let (fx x2 x) $ \x3
   let (fx x3 x2) $ \x5
   Nat.sub x (Nat.sub (Nat.div x3 6) (Nat.sub (Nat.div x5 120) (Nat.div (fx x5 x2) 5040)))
+# : untyped: more than 10000 nodes
 # [waves b amp] holds amp·(1 + sin(2πk/n)), rounded, for every k below n = 2^b:
 # the series worked out for a quarter turn, the rest by symmetry. A quadrant is
 # k's top two bits, so the deepest two levels of the table: for
@@ -68,11 +82,13 @@ waves = \b \amp
     let (Pico.lookup qb quarter r) $ \sin
     let (Bool.match (Pico.lookup qb quarter (Nat.sub q r)) amp (Nat.is_zero r)) $ \cos
     △ (△ (Nat.add amp sin) (Nat.sub amp sin)) (△ (Nat.add amp cos) (Nat.sub amp cos)))
+# : untyped: more than 10000 nodes
 
 List.join " " $ List.map (compose Nat.to_string (Pico.lookup 6 (waves 6 100))) [0; 8; 16; 24; 32; 48; 63]
 # = 100 171 200 171 100 0 90
 
 _to_string = List.to_source (List.to_source Nat.to_source)
+# : E120 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 List.map (\h hsv 6 h 255 255) (List.range 6)
 # = [[255; 0; 0]; [255; 255; 0]; [0; 255; 0]; [0; 255; 255]; [0; 0; 255]; [255; 0; 255]]
 [hsv 12 3 128 200; hsv 6 0 0 77]

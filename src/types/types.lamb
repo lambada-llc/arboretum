@@ -8,18 +8,23 @@
 
 # A label names a type; a tag marks f as a value of the type named n.
 label = \n △ (△ (△ △)) (△ △ n)
+# : 524E (△ (△ (△ △ (△ (△ (△ △))))) (△ △))
 tagged = \f \n △ (△ (△ △ f)) (label n)
+# : 458B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 # △ n at label n, △ elsewhere. Only the parts the shapes fix are compared, so
 # this costs the same whatever n is.
 get_label = triage △ (\_ △) (\a \b Bool.match △
   (triage △ (\_ △) (\x \n Bool.match △ (△ n) (equal x △)) b)
   (equal a (△ (△ △))))
+# : 53E6 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))
 # △ (△ f n) at tagged f n, △ elsewhere.
 get_tagged = triage △ (\_ △) (\a \l triage △
   (triage △ (\_ △) (\x \f Bool.match △ (triage △ (\n △ (△ f n)) (\_ \_ △) (get_label l)) (equal x △)))
   (\_ \_ △) a)
+# : 7A90 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …))))) …))
 # Neither a tag nor a label.
 plain = \t Bool.and (equal (get_tagged t) △) (equal (get_label t) △)
+# : 2B43 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ …)) …))) …))) …)) …)
 
 # Type application: tp o F U is △ V when a program of type F, applied to a
 # value of type U, gives a value of type V. It runs F on U, opening a label F
@@ -41,6 +46,7 @@ tp = \o fix $ \tp \f \u triage
   (\n \_ triage △ (\d d (\_ \e e) n tp u) (\_ \_ △) (o n tp))
   (\_ \_ \_ △)
   (get_label f) f
+# : E243 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 infer = \o fix $ \infer \t triage
   (△ △)
@@ -52,9 +58,11 @@ infer = \o fix $ \infer \t triage
     (\_ \_ \_ △)
     (get_tagged t) u1)
   t
+# : untyped: more than 10000 nodes
 
 # Arboretum declares nothing yet, so every program's type is itself.
 ontology = \_ \_ △
+# : 0E63 (△ △ (△ △ △))
 
 # A tree in △ notation, cut off with … once n nodes are written. k continues
 # the output with the budget that is left.
@@ -63,14 +71,17 @@ show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
   (\a △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ')' (k m)))
   (\a \b △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ' ' $ self m b (\m △ ')' (k m))))
   t) n k
+# : 6981 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # A 16-bit hash of a tree, as four hex digits before each type: two types cut off by
 # show_upto are the same when their hashes are.
 hash = let (\x \y Nat.mod (Nat.add (Nat.mul x 257) y) 65521) $ \mix
   fix $ \self \t triage 1 (\a mix 2 (self a)) (\a \b mix (mix 3 (self a)) (self b)) t
+# : untyped: more than 10000 nodes
 
 # What infer returns: △ T for the type T, △ for a refusal.
 to_string = triage "refused" (\t List.concat (List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t) $ △ ' ' $ show_upto 16 t (\_ "")) (\_ \_ "(not a result)")
+# : untyped: more than 10000 nodes
 
 # △ m when t has at most n nodes (t first: a partial `self n` would be
 # unfolded n times ahead of use), m being what is left of n; △ otherwise.
@@ -80,13 +91,16 @@ within = fix $ \self \t \n Nat.match (\_ △) (\m triage
   (\a self a m)
   (\a \b triage △ (\m self b m) (\_ \_ △) (self a m))
   t) n
+# : EC8E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # A definition's type, as the build writes it below the definition. Inference
 # walks a tree node by node, shared parts once per use, so a tree of more than
 # 10,000 nodes is left untyped rather than left to take minutes.
 of = \t triage (\_ "untyped: more than 10000 nodes") (\_ \t to_string (infer ontology t)) (\_ \_ \_ △) (within t 10000) t
+# : untyped: more than 10000 nodes
 
 _to_string = to_string
+# : untyped: more than 10000 nodes
 infer ontology id
 # = 0F72 (△ (△ (△ △)) △)
 infer ontology Bool.not

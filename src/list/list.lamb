@@ -2,6 +2,7 @@ List = nil | cons h t
 # = nil := △
 #   cons := △ h t
 match = List_match
+# : 566E (△ (△ (△ △ △)) (△ (△ △) (△ △ △)))
 # fold has no distinct __fastest: the fix-based form is already optimal. Two
 # rewrites were measured and lose (see git history): (1) self_apply open
 # recursion duplicates the captured combining fn each step (bigger + slower);
@@ -13,19 +14,33 @@ match = List_match
 # slower than the fold-based forms below (filter red 212→538, reverse 329→376
 # on the 5/8-element benches). Don't retry those either.
 foldr__common = \f \x fix $ \self match x (\hd \tl f hd (self tl))
+# : ADD2 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 foldr__smallest = foldr__common
+# : ADD2 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 foldr__fastest = foldr__common
+# : ADD2 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 foldr = foldr__fastest
+# : ADD2 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 foldl__common = \f fix $ \self \x match x (\hd \tl self (f x hd) tl)
+# : 533D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 foldl__smallest = foldl__common
+# : 533D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 foldl__fastest = foldl__common
+# : 533D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 foldl = foldl__fastest
+# : 533D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 map__common = \f fix $ \self match [] (\hd \tl △ (f hd) (self tl))
+# : 43B4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 map__smallest = map__common
+# : 43B4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 map__fastest = map__common
+# : 43B4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 map = map__fastest
+# : 43B4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 filter = \f foldr (\e \a triage id (\_ △ e) △ (f e) a) []
+# : 8176 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …)))))) …))) …)) …)
 _zip_map = \f (\r r r) $ \self \l match (\_ []) (\hd \tl \self △ (f hd) (self self tl)) l self
+# : 15BB (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ (△ (△ △)) △)))) …)
 zip = fix $ \self \l1 \l2
     (match
         (\l2 _zip_map (\item2 △ △ item2))
@@ -35,12 +50,22 @@ zip = fix $ \self \l1 \l2
         (\l2 l2)
         (\h1 \t1 match (△ h1 t1) (\h2 \t2 self t1 t2))
         l1 l2)
+# : C3E4 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 reverse = foldl (\a \b △ b a) []
+# : 7C57 (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …))) …))
 concat__common = \a \b (fix $ \self match b (\hd \tl △ hd (self tl))) a
+# : D56F (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 concat__smallest = concat__common
+# : D56F (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 concat__fastest = concat__common
+# : D56F (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 concat = concat__fastest
+# : D56F (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 concat_list = foldr concat ""
+# : DD5D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _twice = \ll \tail ll (ll tail)
+# : 6EAE (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ (△ …) …))
 _repeat = fix $ \self \n \e match id (\hd \tl compose (Bool.match id (Pair.create e) hd) (_twice (self tl e))) n
+# : 2F2A (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 repeat = \n \e _repeat n e []
+# : FF09 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)

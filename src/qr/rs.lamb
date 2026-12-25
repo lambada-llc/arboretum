@@ -8,6 +8,7 @@ _gen_poly = \n
     (\acc \i Qr.poly_mul acc [Qr.gf_alpha_pow i; 1])
     [1]
     (List.range n)
+# : untyped: more than 10000 nodes
 
 # RS encode using LFSR-style polynomial division
 # data: list of codewords (naturals 0-255), processed in order
@@ -27,14 +28,17 @@ _rs_encode_with = \data \gen_coeffs
         gen_coeffs)
     (List.repeat (List.length gen_coeffs) 0)
     data
+# : A3C9 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))))) …)
 
 # RS encode: given data codewords and number of EC codewords, produce EC codewords
 rs_encode = \data \num_ec
   let (List.drop 1 $ List.reverse $ _gen_poly num_ec) $ \gen_coeffs
   _rs_encode_with data gen_coeffs
+# : untyped: more than 10000 nodes
 
 # Tests
 _to_string = List.to_source Nat.to_source
+# : E43F (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 
 # Generator polynomial for 10 EC codewords (low-degree-first)
 _gen_poly 10

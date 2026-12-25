@@ -15,28 +15,38 @@
 Item \= Bytes bs | Space n | Align n | Label l | Ref n enc l
 
 byte = List.take 8
+# : 4FE4 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 u16 = \n [byte n; byte (Nat.shr 8 n)]
+# : B00A (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ … …)) …)) …)))) …)
 u32 = \n List.concat (u16 n) (u16 (Nat.shr 16 n))
+# : EB2B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …))) …)) …)
 
 size = \addr \item item List.length id (\n Nat.mod (Nat.sub n (Nat.mod addr n)) n) (\_ 0) (\n \_ \_ n)
+# : 4143 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 
 # Bytes from [base] up to the end, Space included.
 span = \base \items Nat.sub (List.foldl (\addr \item Nat.add addr (size addr item)) base items) base
+# : 60CE (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 
 labels = fix $ \self \addr \items List.match [] (\item \rest
   let (self (Nat.add addr (size addr item)) rest) $ \table
   item (\_ table) (\_ table) (\_ table) (\l △ (△ l addr) table) (\_ \_ \_ table)) items
+# : 9253 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 find = \table \l List.lookup_or 0 l table
+# : 6908 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …)))))) …))))) …)
 
 emit = \table fix $ \self \addr \items List.match [] (\item \rest
   List.concat
     (item id (\_ []) (\_ List.repeat (size addr item) 0) (\_ [])
       (\_ \enc \l enc addr (find table l)))
     (self (Nat.add addr (size addr item)) rest)) items
+# : untyped: more than 10000 nodes
 
 assemble = \base \items emit (labels base items) base items
+# : untyped: more than 10000 nodes
 
 _to_string = id
+# : 0F72 (△ (△ (△ △)) △)
 List.concat_map Nat.byte_to_hex $ assemble 4096 [Ref 2 (\a \t u16 (Nat.sub t a)) "on"; Bytes [144]; Align 4; Label "on"]
 # = 04009000
 Nat.to_string $ span 4096 [Bytes [1]; Align 4; Space 16; Bytes [2]]
@@ -69,17 +79,21 @@ _cell = \state \u \v Pair.match (\chunks \rest Pair.match (\addr \seen
     (\_ \_ △ state found)
     (\_ \_ \_ △ state found)
     found key) rest) state
+# : 4413 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …))) …)) …)
 _layout = \leaf fix $ \self \state \node
   triage
     (\state △ state leaf)
     (\x \state Pair.match (\s \a _cell s a 0) (self state x))
     (\x \y \state Pair.match (\s \a Pair.match (\s2 \b _cell s2 a b) (self s y)) (self state x))
     node state
+# : untyped: more than 10000 nodes
 image = \leaf \base \node Pair.match
   (\state \root Pair.match (\chunks \_ △ (List.concat_list (List.reverse chunks)) root) state)
   (_layout leaf (△ [] (△ base Map.empty)) node)
+# : untyped: more than 10000 nodes
 
 _to_string = id
+# : 0F72 (△ (△ (△ △)) △)
 Pair.match (\bytes \root List.concat_list [List.concat_map Nat.byte_to_hex bytes; " "; Nat.to_hex root]) $ image 8 16 (△ △ (△ △))
 # = 08000000000000000800000010000000 18
 Pair.match (\bytes \root List.concat_list [List.concat_map Nat.byte_to_hex bytes; " "; Nat.to_hex root]) $ image 8 16 (△ (△ △) (△ △))

@@ -1,14 +1,18 @@
 # size :: tree -> snat (count of nodes)
 # _s a b c ⟶ a c (b c)
 _s = \a \b \c a c $ b c
+# : 43EC (△ (△ (△ △ △)) △)
 # _triage self:  △ ⟶ id;  △ u ⟶ self u;  △ u v ⟶ compose (self v) (self u)
 _triage = \self triage id self $ \u
       _s
         (\v compose (self v))
         (\v self u)
+# : 379F (△ (△ (△ (△ (△ △ △)) (△ (△ (△ (△ △)) △)))) (△ (△ (△ … …)) …))
 # _functional_smallest self t n ⟶ △ (_triage self t n)
 _functional_smallest = \self \x compose Snat.succ $ _triage self x
+# : FD3E (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 size__125 = \x (fix__wait _functional_smallest) x Snat.zero
+# : 2EEA (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …))))) …)) …)) …)
 
 # Pinned to fix__wait, the knot it was searched against — core's `fix` is now
 # the quine knot below, which would silently shrink it to 118 and invalidate the
@@ -51,13 +55,17 @@ size__125 = \x (fix__wait _functional_smallest) x Snat.zero
 # reported with the caveat that the search harness itself is unverified.
 # _selfstem q ⟶ q (△ q)
 _selfstem = \q q (△ q)
+# : 8CA4 (△ (△ (△ (△ (△ △)) △)) △)
 # _k z ⟶ triage △ △ _selfstem — fourteen nodes, paid twice, plus nine of
 # wiring — so on the packed fork rule (2) builds:  _k z (△ q z) ⟶ q (△ q) z
 _k = const (triage △ △ _selfstem)
+# : D3A0 (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))
 # ties self := △ (△ _k) (△ _code):
 #   self z ⟶ _k z (△ _code z) ⟶ _code (△ _code) z ⟶ _functional_smallest self z
 _code = \sq _functional_smallest (△ (△ _k) sq)
+# : 64BD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)))))))) …))) …)
 size__118 = \x (△ (△ _k) (△ _code)) x △
+# : 2BCB (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 # The same knot around a different step reaches 103. The record step
 # composes the two child counts; this one owns no composition machinery at
@@ -86,9 +94,12 @@ size__118 = \x (△ (△ _k) (△ _code)) x △
 # _chain_step self t n ⟶ △ (case t of  △ ⟶ n;  △ u ⟶ self u n;
 #                                       △ u v ⟶ self (self u v) n)
 _chain_step = \self \x compose Snat.succ $ triage id self (\u \v self (self u v)) x
+# : 6ED3 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 # ties self := △ (△ _k) (△ _chain_code):  self z ⟶ _chain_step self z
 _chain_code = \sq _chain_step (△ (△ _k) sq)
+# : 62F1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)))))))) …))) …)
 size__103 = \x (△ (△ _k) (△ _chain_code)) x △
+# : 5DE1 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 # The smallest eager program with a Lean-exported certificate — but since
 # #55 no longer the record: size__90 further down, the weakly normalizing
@@ -103,6 +114,7 @@ size__103 = \x (△ (△ _k) (△ _chain_code)) x △
 # pays nearly a hundredfold — see src/snat/bench.lamb.
 
 _to_string = Snat.to_string
+# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 size__118 (△ (△ △) (△ △))
 # = 5
 size__103 (△ (△ △) (△ △))
@@ -115,6 +127,7 @@ size__103 size__103
 # = 103
 
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 Certify.Size.computes_size_eagerly size__118
 # = true
 Certify.Size.computes_size size__118
@@ -153,6 +166,7 @@ Certify.Size.computes_size size__103
 # included — this section's delay budget is zero.
 # _fork_self f ⟶ △ f (△ f) (△ f);  on a fork:  _fork_self (△ u v) ⟶ v (△ u v)
 _fork_self = \f △ f (△ f) (△ f)
+# : 6848 (△ (△ (△ (△ △) △)) △)
 # △ (△ (△ (△ △) △)) △, seven nodes: a fork handed to its own right branch,
 # nothing delaying the re-application — which is exactly why nothing built
 # on it strongly normalizes. The six older programs tie their loops with it;
@@ -162,6 +176,7 @@ _fork_self = \f △ f (△ f) (△ f)
 # two steps, and the machine is this section's own parts reassembled.
 # _dup w ⟶ △ w (△ △ w) (△ △ w);  on a fork:  _dup (△ u v) ⟶ △ u v (△ u v)
 _dup = \w △ w (△ △ w) (△ △ w)
+# : 6E6A (△ (△ (△ (△ △) (△ △))) (△ △))
 # △ (△ (△ (△ △) (△ △))) (△ △), nine nodes: self-application, bare. Set it
 # beside a step as  code := _s (const step) _dup,  and the loop ties itself:
 #   code z ⟶ step (_dup z),   so   self := _dup code ⟶ code code ⟶ step self.
@@ -171,9 +186,11 @@ _dup = \w △ w (△ △ w) (△ △ w)
 # self without end.
 # _pack step t ⟶ △ code t
 _pack = \step △ (_s (const step) _dup)
+# : 18D1 (△ (△ (△ △ △)) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) …))) …)) …))
 # The stem over code: code and input side by side, waiting to be spilled.
 # _dispatch (△ code t) k ⟶ _fork_self code t k ⟶ _dup code t k ⟶ step self t k
 _dispatch = triage △ △ _fork_self
+# : A813 (△ (△ △ △) (△ (△ (△ (△ △) △)) △))
 # The door, the six's knot re-hired: its fork case hands code to _fork_self,
 # whose right branch is _dup, and the input follows self into the loop. (No
 # input reaches the leaf and stem cases; △ and △ are the cheapest trees to
@@ -181,24 +198,29 @@ _dispatch = triage △ △ _fork_self
 # _wn_size step t ⟶ step self t k,  where k = const △ t reduces to △ only
 # when the step forces it
 _wn_size = \step \t _dispatch (_pack step t) (const △ t)
+# : 5ECB (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ (△ (△ △ …)) …))) …)
 # The machine: thirty-four nodes of harness around whatever step arrives,
 # where size__103 pays 42 and size__125 pays 49.
 # _flat △ ⟶ △;   _flat (△ m) ⟶ △ m;   _flat (△ m n) ⟶ △ m
 _flat = triage △ △ (\m \n △ m)
+# : 87D7 (△ (△ △ △) (△ (△ (△ △ (△ △))) △))
 # Identity on a count arriving, prune on anything else. Eleven nodes whose
 # work shows up only in the 78.
 # _step_95 self t k:  △ ⟶ △ k;  △ u ⟶ △ (self u k);  △ u v ⟶ △ (self (self u v) k)
 # giving  self w k ⟶ △ⁿ k,  n = |w|,  for every k whatsoever
 _step_95 = \self \t \k Snat.succ $ triage id self (compose (compose self) self) t k
+# : 6ED3 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 # Each case emits its own node's succ; a fork counts its left child onto its
 # right — self u v is △^|u| v — and recurses on that chain, one node shorter
 # than the fork it replaces. Not merely _chain_step's 61 nodes but its very
 # tree: the two spellings compile to one term, checked below, so the whole
 # 103-against-95 difference is the knot.
 size__wn_95 = _wn_size _step_95
+# : B24C (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ △) △)) …)))) …)) …)
 # _step_78 self t k:  △ ⟶ _flat k k;  △ u ⟶ _flat k (self u k);
 #                     △ u v ⟶ _flat k (self u self v k)
 _step_78 = \self \t \k _flat k $ triage id self (_s self (const self)) t k
+# : F6C7 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ △ △) (△ (△ …) …))))))))) …)
 # Seventeen nodes carved out of the 95's step by handing the loop itself in
 # as the accumulator: k is only ever △ — where _flat k is Snat.succ — or
 # self. On self the pruning closes a small algebra, SA := △ (△ △ (△ (△ _flat))):
@@ -212,11 +234,14 @@ _step_78 = \self \t \k _flat k $ triage id self (_s self (const self)) t k
 # only for its own loop's two, and those seventeen nodes are the price of
 # the difference.
 size__wn_78 = _wn_size _step_78
+# : 2A03 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ △) △)) …)))) …)) …)
 size__smallest__wn = size__wn_78
+# : 2A03 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ △) △)) …)))) …)) …)
 
 # The trees, read back out and held against the strings the search reported
 # (#23):
 _to_string = String.to_source
+# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 Serialize.ternary_encode size__wn_78
 # = "212120220021210001212021201120112200212010021212001211002121200010212101010200"
 Serialize.ternary_encode size__wn_95
@@ -224,6 +249,7 @@ Serialize.ternary_encode size__wn_95
 
 # The step identity, checked: the 95 drives the 103's step, tree for tree.
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal _step_95 _chain_step
 # = true
 
@@ -237,6 +263,7 @@ equal _step_95 _chain_step
 # size__111 t ⟶ _step_95 self' t (const △ t),  a value
 #   self' := wait _dup code',  self' z ⟶ _dup code' z ⟶ _step_95 self' z
 size__111 = \t _dispatch (△ (_s (const _step_95) (wait _dup)) t) (const △ t)
+# : 48F5 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ △) △)) …)))) …)) …)
 # The weak record made strongly normalizing: the same machine, wait _dup
 # seated where _dup sat, nothing else changed — the divergent application is
 # now a value, and each unfolding waits for a constructor of the input.
@@ -254,9 +281,11 @@ size__111 = \t _dispatch (△ (_s (const _step_95) (wait _dup)) t) (const △ t)
 # program that miscounts — _flat reads a whnf shape only _dup has — and no
 # tree of thirteen nodes or fewer repairs _flat's seat.
 _to_string = Snat.to_string
+# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 size__111 (△ (△ △) (△ △))
 # = 5
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 Certify.Size.computes_size_eagerly size__111
 # = true
 Certify.Size.computes_size size__111
@@ -270,6 +299,7 @@ Certify.Size.computes_size size__111
 #
 # _refork:  △ ⟶ △;  △ u ⟶ △ △ u;  △ u v ⟶ △ u v
 _refork = triage △ (△ △) △
+# : 43EC (△ (△ △ (△ △)) △)
 # Identity on the forks the loop feeds it. id in its seat is one node
 # cheaper — _s id △ is _selfstem, tree for tree, checked below — and the 89
 # nodes that assembles diverge eagerly on a six-node input: the widened
@@ -280,6 +310,7 @@ _refork = triage △ (△ △) △
 # a time:  _redispatch (△ code z) ⟶ _refork code (△ code) z ⟶
 # code (△ code) z — the carried copy handed to the fork it was copied from.
 _redispatch = triage △ △ (_s _refork △)
+# : 7E04 (△ (△ △ △) (△ (△ (△ (△ △ (△ △)) △)) △))
 # The seat that learned to wait: _dup's nine nodes self-apply the carried
 # copy on sight, which no eager evaluator survives. Composing the inner
 # door in front parks re-entry behind the next argument instead —
@@ -289,6 +320,7 @@ _redispatch = triage △ △ (_s _refork △)
 # is the delay the 111 buys with wait _dup's twenty-five nodes in this same
 # seat, for seventeen.
 _repack = compose _redispatch
+# : 8939 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ △ (△ △)) △)) …)))))
 # The pruning, its fork case three nodes wider than _flat's:
 #   △ ⟶ △;   △ m ⟶ △ m;   △ m n ⟶ △ m (m m) n
 # On k = △ it is Snat.succ, as _flat is. But this loop's other k is its
@@ -301,16 +333,20 @@ _repack = compose _redispatch
 # is in src/certify/size/lean_test.lamb), so the 95's every-k law is
 # traded for nodes here exactly as the 78 traded it.
 _flat_90 = triage △ △ (_s (△ (△ △)) id)
+# : 62CE (△ (△ △ △) (△ (△ (△ (△ △))) (△ (△ (△ △)) △)))
 # The step is the 78's with that pruning swapped in: same triage over the
 # input, same fork case handing the loop in as its own accumulator.
 _step_90 = \self \t \k _flat_90 k $ triage id self (_s self (const self)) t k
+# : C693 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ △ △) (△ (△ …) …))))))))) …)
 # The front door: _selfstem where the pair seats _fork_self, one node
 # more. _fork_self hands the knot's seat the carried copy — v (△ u v) —
 # which _dup wanted and _repack must never see bare; _selfstem's
 # code (△ code) starts the loop exactly as every re-entry continues it.
 # With _fork_self kept, the 89-node assembly miscounts.
 _dispatch_90 = triage △ △ _selfstem
+# : CC6F (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △))
 size__90 = \t _dispatch_90 (△ (_s (const _step_90) _repack) t) (const △ t)
+# : A670 (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 # The record until size__78 below, and strongly normalizing — the tests
 # below apply it directly, under this build's eager runner, where the __wn
@@ -324,14 +360,17 @@ size__90 = \t _dispatch_90 (△ (_s (const _step_90) _repack) t) (const △ t)
 # though still over thrice `size`'s reductions.
 
 _to_string = Snat.to_string
+# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 size__90 (△ (△ △) (△ △))
 # = 5
 size__90 size__90
 # = 90
 _to_string = String.to_source
+# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 Serialize.ternary_encode size__90
 # = "212120220021211000121202120112011220021110211002121200121100212120001011202200212201000200"
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal (_s id △) _selfstem
 # = true
 Certify.Size.computes_size_eagerly size__90
@@ -344,6 +383,7 @@ Certify.Size.computes_size_eagerly size__90
 # anchor's own induction. The lazy and the eager judgment draw the same
 # tree; the one below is the lazy prover's, drawn in place of its true.
 _to_string = Option.match "no proof" Certify.Size.render
+# : untyped: more than 10000 nodes
 Certify.Size.certify_size size__90
 # = SPLIT t
 #     PEEL
@@ -361,6 +401,7 @@ Certify.Size.certify_size size__90
 #             FOLD
 #         SAME
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 # The record since #87, tied with the weak one at 78 nodes and strongly
 # normalizing. Nathan Farlow found it with a genetic algorithm, seeded at
@@ -389,6 +430,7 @@ _to_string = Bool.to_source
 #
 # _rewind (△ q z) ⟶ △ (q (△ q) z)
 _rewind = triage △ △ (_s (compose (compose △)) △)
+# : CCD1 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ △))))))) △))
 # The re-entry: a recursive call is a packed fork, and unpacking it rebuilds
 # the caller from the copy it carries — fix's own move — and emits the one
 # node that call owes. Sixteen nodes, and every successor the program
@@ -396,6 +438,7 @@ _rewind = triage △ △ (_s (compose (compose △)) △)
 # _canon_body a ⟶ compose (triage △ w (compose w)) (triage △ △ w),
 #   where w := compose _rewind a
 _canon_body = compose (_s (compose △ (compose △ (compose (_s (compose const) △) (compose △ const)))) (triage △ △)) (compose _rewind)
+# : 56B1 (△ (△ (△ △ (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) …))) …))) …)
 # Read point-free because no lambda spelling compiles this small; the
 # equality below holds the two readings together. Tied as
 # canon := _canon_body (△ _canon_body), w is the successor of a recursive
@@ -411,7 +454,9 @@ _canon_body = compose (_s (compose △ (compose △ (compose (_s (compose const)
 # how the search seats w in it once.
 # _canon_door (△ q t) ⟶ q (const (△ q t)) (△ (△ q t))
 _canon_door = \x triage △ △ const x (const x) (△ x)
+# : 2B30 (△ (△ (△ (△ (△ (△ △ △) (△ △))) (△ △))) △)
 size__78 = compose _canon_door (△ _canon_body)
+# : F952 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ △ △) (△ △))) (△ △))) …))) …)
 # The door. size__78 t ⟶ _canon_door (△ _canon_body t) — the body packed
 # with the input, carried once — and with p for that fork the door runs the
 # body on const p and △ p: w is now constant, _rewind p ⟶ △ (canon t), and
@@ -425,8 +470,10 @@ size__78 = compose _canon_door (△ _canon_body)
 # (|canon u v| < |△ u v|). Every intermediate term is a value; nothing
 # waits. The tests below run it under this build's eager runner directly.
 size__smallest = size__78
+# : F952 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ △ △) (△ △))) (△ △))) …))) …)
 
 _to_string = Snat.to_string
+# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 size__78 (△ (△ △) (△ △))
 # = 5
 size__78 size__78
@@ -435,9 +482,11 @@ size__78 size__78
 _canon_body (△ _canon_body) size__78
 # = 77
 _to_string = String.to_source
+# : 2AA2 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 Serialize.ternary_encode size__78
 # = "212021212200101001212021212002120021202111201002120010120011202200211120112000"
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal (_canon_body (△ _canon_body)) ((\a (\w compose (triage △ w (compose w)) (triage △ △ w)) (compose _rewind a)) (△ _canon_body))
 # = true
 equal (_canon_body (△ _canon_body)) (compose (_selfstem (△ (const (compose _rewind (△ _canon_body))))) (triage △ △ (compose _rewind (△ _canon_body))))
@@ -459,26 +508,31 @@ Certify.Size.computes_size size__78
 # _loop step z ⟶ step (_fork_self z);  writing c := _loop step:
 #   X := c (const c) ⟶ step X
 _loop = \step _s (const step) _fork_self
+# : CEB5 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ …))
 # _loop step = △ (△ (△ △ step)) _fork_self — the pair's code with _fork_self
 # in _dup's seat: a fixpoint that unfolds once per demand in normal order,
 # and without end under eager evaluation.
 # _tie c ⟶ c (const c)
 _tie = \c c (const c)
+# : 8EA6 (△ (△ (△ (△ (△ △)) △)) (△ △))
 # _tie c is that X. The programs never reduce it while being built: _tie and
 # the loop sit side by side as values, and only the input's arrival at run
 # time applies one to the other.
 # _tie_open c ⟶ △ (const c) (_tie c);  _tie_open c (△ a b) ⟶ _tie c a b
 _tie_open = \c _s △ c (const c)
+# : 1594 (△ (△ (△ (△ △))) (△ △))
 # A fork, so a packed input spills both halves into the knot. (Its leaf and
 # stem cases are △ and c; no input below ever reaches them.)
 # _lagged_size tie loop t ⟶ tie loop (△ △ t)
 _lagged_size = \tie \loop \t const tie t loop (const t)
+# : 4731 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 # Four of the six share this skeleton: enter the loop through tie, handing
 # it the input dragged one constructor behind. The states the loops then
 # chew on are built the same way: counts in progress, stems over a fork
 # lagging what is left of the input. Their workhorse:
 # _b2 w ⟶ △ (△ (△ △ w))  — count two, then the lag — = compose w, the same tree
 _b2 = △ (△ (△ △ △)) (△ (△ (△ △ △)) (△ △))
+# : 89D9 (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ △)))
 # One tree being both "add two" and "compose" is why it was one of the
 # 125's same-size substitution sites, and why the searches below keep
 # rediscovering it.
@@ -488,44 +542,59 @@ _b2 = △ (△ (△ △ △)) (△ (△ (△ △ △)) (△ △))
 # _lag2, one half swallowed, the count redone.
 # _park w ⟶ triage w (△ w) (compose Snat.succ (△ w))
 _park = \w △ (△ w (△ w)) (compose Snat.succ (△ w))
+# : 2003 (△ (△ (△ (△ (△ △ △)) (△ (△ △) △))) (△ (△ (△ △ (△ …))) …))
 # w parked as the answer for a leaf, grafted under whatever arrives instead.
 # _lag2 w ⟶ △ (△ (△ △ (_b2 w)))  — _b2 after _b2, spelled as one chain
 _lag2 = \w △ (△ (const (_b2 w)))
+# : 59C9 (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ (△ △))) …)))
 # _step_100 loop ⟶ triage △ △ (compose (_b2 loop) _park)
 _step_100 = \loop triage △ △ (_lag2 loop _park)
+# : DA38 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ (△ (△ △ △)) (△ … …))) …))
 # _loop_counted step z ⟶ step (compose Snat.succ (_fork_self z))
 _loop_counted = \step _s (const step) (compose (compose Snat.succ) _fork_self)
+# : 5389 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))) (△ △ …))
 # _loop with one count folded into the knot itself: each unfolding's stem
 # already emitted.
 size__wn_100 = _lagged_size _tie (_loop_counted _step_100)
+# : 2421 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ △)))) (△ … …))) …)
 # _step_104 loop ⟶ triage △ △ (compose (compose Snat.succ) (compose (_b2 loop) _park))
 _step_104 = \loop triage △ △ (compose (compose Snat.succ) (_lag2 loop _park))
+# : 9FE6 (△ (△ (△ △ (△ (△ △ △)))) (△ (△ (△ △ (△ (△ (△ △ …))))) …))
 # The same step emitting that count itself, which costs the four nodes the
 # 100 saves.
 size__wn_104 = _lagged_size _tie (_loop _step_104)
+# : 825A (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) △)) (△ △)))) (△ … …))) …)
 
 # The 103 and the 106 share their count ladder — and nothing else:
 # _recount w ⟶ △ (△ (compose Snat.succ (compose Snat.succ Snat.succ w)))
 _recount = \w △ (△ (compose Snat.succ (compose Snat.succ Snat.succ w)))
+# : 5096 (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ …)))) …)))
 # Two counts, then one more composed over w pushed two counts further on.
 # _state_103 w ⟶ △ (△ (_s _recount (const w)))
 _state_103 = \w △ (△ (_s _recount (const w)))
+# : C058 (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ …)))) …)))
 # _step_103 loop ⟶ _state_103 loop (loop △)
 _step_103 = \loop _state_103 loop (loop △)
+# : C1CC (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ …)) …)))) …)
 # So X ⟶ _state_103 X (X △): the state rebuilt around the loop, applied to
 # the loop restarted at a bare leaf.
 # _tie_lagged c ⟶ △ K (c K),  K ⟶ const (compose _b2 c)
 _tie_lagged = \c _s △ c (const (compose _b2 c))
+# : F0AA (△ (△ (△ (△ △))) (△ (△ (△ △ (△ △))) (△ (△ (△ △ (△ … …))))))
 # _tie_open, except the knot closes over K: the 103's loop never sees
 # itself bare — every re-entry reduces to _b2 X.
 size__wn_103 = _lagged_size _tie_lagged (_loop _step_103)
+# : A4EA (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △))) (△ (△ (△ △ (△ …))) …)))) …)) …)
 # _state_106 w ⟶ △ (△ (_s _recount (const (_b2 w))))
 _state_106 = \w △ (△ (_s _recount (const (_b2 w))))
+# : 9048 (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ (△ (△ …)))) …)))
 # _step_106 loop ⟶ _state_106 loop (_b2 loop △)
 _step_106 = \loop _state_106 loop (_b2 loop △)
+# : 6788 (△ (△ (△ (△ (△ △ △)) (△ (△ (△ △ △)) (△ (△ (△ △ …)) …)))) …)
 # As the 103 with both slots pushed through _b2, and _b2 X △ is X composed
 # after △.
 size__wn_106 = _lagged_size _tie_open (_loop _step_106)
+# : 75E8 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △))) (△ △)))) (△ △ (△ … …)))) …)
 
 # The 108 and the 113 drive one step, and it is not theirs: it is, node for
 # node, the 76-node body size__125's fix__wait knot drives — the expect test
@@ -534,20 +603,26 @@ size__wn_106 = _lagged_size _tie_open (_loop _step_106)
 # eager program.
 # _b2__left w ⟶ compose Snat.succ Snat.succ (const w)
 _b2__left = \w compose Snat.succ Snat.succ (const w)
+# : 78D5 (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △))
 # _b2 once more — count two, then lag — the same function and the same 12
 # nodes with the composition leaning the other way, so a different tree.
 _carved_states = \w _b2__left (compose Snat.succ Snat.succ (compose _b2__left w))
+# : 92C1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) (△ △)))) …)
 # _carved z:  △ ⟶ △ Snat.two △;  △ w ⟶ z w;  △ u v ⟶ _carved_states z (compose const z) u v
 _carved = \z △ (triage Snat.two △ z) (_carved_states z (compose const z))
+# : 379F (△ (△ (△ (△ (△ △ △)) (△ (△ (△ (△ △)) △)))) (△ (△ (△ … …)) …))
 # A leaf answers, a stem re-enters the loop, a fork falls to the states.
 # _step_carved loop ⟶ compose (compose Snat.succ) (_carved loop)
 _step_carved = \loop compose (compose Snat.succ) (_carved loop)
+# : FD3E (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 # One more count composed onto everything the machinery underneath returns.
 # size__wn_108 t ⟶ _tie_open (_loop _step_carved) (△ t △) ⟶ X t △
 size__wn_108 = \t const _tie_open t (_loop _step_carved) (△ t △)
+# : 5FE3 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △))) (△ △)))) (△ △ (△ … …)))) …)
 # The skeleton again, but the input packed the other way around — △ t △.
 # size__wn_113 t ⟶ _tie (_loop _step_carved) t △ — the same X t △ call
 size__wn_113 = \t _s _tie (const t) (_loop _step_carved) △
+# : 16C0 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …))))) …)) …)) …)
 # No dispatch at all. The assembled tree is size__125's own, with one
 # cut: its 19-node delayed re-entry replaced by the 7-node _fork_self.
 
@@ -556,22 +631,29 @@ size__wn_113 = \t _s _tie (const t) (_loop _step_carved) △
 # from the top.
 # _left:  △ ⟶ △;  △ u ⟶ u;  △ u v ⟶ u        _right:  △ u v ⟶ v
 _left = triage △ id const
+# : C320 (△ (△ △ (△ (△ (△ △)) △)) (△ △))
 _right = triage △ id (const id)
+# : D7C0 (△ (△ △ (△ (△ (△ △)) △)) (△ △ (△ (△ (△ △)) △)))
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal _step_carved (_right (_left (_left (_right (_right (_left (_left size__125)))))))
 # = true
 
 # _size_body self t n ⟶ △ (case t of  △ ⟶ n;  △ u ⟶ self self u n;
 #                                     △ u v ⟶ self self v (self self u n))
 _size_body = \self \x compose △ $ triage (\self id) (\u \self self self u) (\v \u \self compose (self self u) (self self v)) x self
+# : 5E72 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 # size__fastest t ⟶ _size_body _size_body t △
 size__fastest = \x (self_apply _size_body) x △
+# : B3A0 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △))))) (△ (△ (△ (△ (△ … …) …) …)) …))) …)
 # size t ⟶ the same, the self-application held behind wait until t arrives
 size = \x (wait self_apply _size_body) x △
+# : DD36 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △)) …)) …))))) …)) …)) …)
 
 # Certify.Size.computes_size proves a program returns its argument's node count for
 # every tree, by reading it as the tree it is; src/certify/size has the how.
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 Certify.Size.computes_size size
 # = true
 Certify.Size.computes_size size__fastest
@@ -584,6 +666,7 @@ Certify.Size.computes_size size__fastest
 # variable, PEEL per emitted successor, GEN naming a subterm's count, FOLD
 # closing an instance of an induction hypothesis.
 _to_string = Option.match "no proof" Certify.Size.render
+# : untyped: more than 10000 nodes
 Certify.Size.certify_size size__125
 # = SPLIT t
 #     PEEL
@@ -604,6 +687,7 @@ Certify.Size.certify_size size__125
 #                 FOLD*
 #         VALUE g2
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 # Certify.Size.computes_size_eagerly proves that and more: that reduction terminates
 # in every order — applied to any tree, the program strongly normalizes
@@ -666,6 +750,7 @@ Certify.Size.computes_size_eagerly size__wn_113
 # emitted successor), and the fork case collapses the self-fed accumulator
 # with USE, as the 90's does.
 _to_string = Option.match "no proof" Certify.Size.render
+# : untyped: more than 10000 nodes
 Certify.Size.certify_size size__wn_78
 # = SPLIT t
 #     PEEL
@@ -682,6 +767,7 @@ Certify.Size.certify_size size__wn_78
 #             FOLD
 #         SAME
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 Certify.Size.computes_size size__wn_103
 # = false
 Certify.Size.computes_size size__wn_104
@@ -699,6 +785,7 @@ Certify.Size.computes_size size__wn_113
 # GEN-TREE hands the fork case's rebuilt chain to the hypothesis as one
 # minted tree.
 _to_string = Option.match "no proof" Certify.Size.render
+# : untyped: more than 10000 nodes
 Certify.Size.certify_size size__wn_95
 # = RGEN r1
 #     SPLIT t
@@ -715,6 +802,7 @@ Certify.Size.certify_size size__wn_95
 # recording where a phase stopped, an ABSTRACT stripping lag junk, or a
 # FOLD* whose borrowed tail the second pass re-checked.
 _to_string = Option.match "no proof" Certify.Size.render
+# : untyped: more than 10000 nodes
 Certify.Size.certify_size size__wn_100
 # = SPLIT t
 #     PEEL
@@ -878,6 +966,7 @@ Certify.Size.certify_size size__wn_100
 #                   FOLD
 #             FOLD
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 # The remaining falses are the certifier being conservative, not a finding:
 # false has always meant "no proof within bounds" here. The 103 and the 106
@@ -908,6 +997,7 @@ _to_string = Bool.to_source
 # being, node for node, the trees #23 reports fuzz-tested, which the ternary
 # readbacks above pin down — a standing their certificates now outrank.
 _to_string = Snat.to_string
+# : 540B (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 Reflect.lazy_eval size__smallest__wn id
 # = 5
 Reflect.lazy_eval size__wn_78 _fork_self

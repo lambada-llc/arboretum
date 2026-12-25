@@ -4,7 +4,9 @@
 # 8-digit hex fields, the file name, then the bytes, each padded to 4.
 
 _hex8 = \n String.pad_left 8 '0' (Nat.to_hex n)
+# : A431 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …)) …))) …)
 _to_string = id
+# : 0F72 (△ (△ (△ △)) △)
 _hex8 0
 # = 00000000
 _hex8 33261
@@ -13,13 +15,16 @@ _hex8 33261
 # Bytes needed to round [n] up to a multiple of 4. Taking a nat modulo 4 is
 # taking its low two bits, which are the first two of its bit list.
 _low2 = List.take 2
+# : 9957 (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 _pad = \n List.repeat (_low2 (Nat.sub 4 (_low2 n))) 0
+# : 0076 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …)) …))) …))) …)) …)
 
 # ino, mode, uid, gid, nlink, mtime, filesize, devmajor, devminor, rdevmajor,
 # rdevminor, namesize (counting the terminating zero), and an unused checksum.
 _header = \mode \name \size List.concat_list
   ["070701"; _hex8 0; _hex8 mode; _hex8 0; _hex8 0; _hex8 1; _hex8 0; _hex8 size;
    _hex8 0; _hex8 0; _hex8 0; _hex8 0; _hex8 (Nat.succ (List.length name)); _hex8 0]
+# : untyped: more than 10000 nodes
 _header 33261 "hello" 127
 # = 07070100000000000081ED000000000000000000000001000000000000007F000000000000000000000000000000000000000600000000
 
@@ -30,15 +35,19 @@ entry = \mode \name \data
   let (List.concat_list [_header mode name (List.length data); name; [0]]) $ \head
   let (List.concat_list [head; _pad (List.length head); data]) $ \body
   List.concat body (_pad (List.length body))
+# : untyped: more than 10000 nodes
 
 # An archive of the given entries, closed by the trailer entry that tells the
 # unpacker to stop.
 archive = \entries List.concat (List.concat_list entries) (entry 0 "TRAILER!!!" "")
+# : 692B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …))) …)) …)
 
 # An archive of (name, contents) pairs, every one an executable file.
 cpio = \files archive (List.map (Pair.match $ entry 33261) files)
+# : untyped: more than 10000 nodes
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 List.length (cpio [])
 # = 124
 List.length (cpio [△ "a" "b"])

@@ -20,23 +20,35 @@
 # in are the ones `to_string` writes back.
 
 create = Pair.create
+# : 0001 △
 mantissa = Pair.fst
+# : 41CE (△ (△ △ △) (△ △))
 scale = Pair.snd
+# : 566E (△ (△ △ △) (△ △ (△ (△ (△ △)) △)))
 from_int = \i Pair.create i 0
+# : 1283 (△ (△ △) (△ △ △))
 from_nat = \n from_int (Int.from_nat n)
+# : DB7E (△ (△ (△ △ (△ (△ △) (△ △ △)))) (△ △))
 zero = from_nat 0
+# : 3FCC (△ (△ △ △) △)
 one = from_nat 1
+# : 9CC2 (△ (△ △ (△ (△ △) △)) △)
 
 # Raise a mantissa by k decimal places, which is how two scales are aligned:
 # the larger scale wins, and the other side's mantissa makes up the difference.
 _shift = \k \m Int.mul m $ Int.from_nat $ Fn.pow k (Nat.mul_const 10) 1
+# : 589F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …))))) …))) …)
 
 add = Pair.match $ \m \s Pair.match $ \n \t
   let (Nat.max s t) $ \u
   Pair.create (Int.add (_shift (Nat.sub u s) m) (_shift (Nat.sub u t) n)) u
+# : untyped: more than 10000 nodes
 negate = Pair.match $ \m \s Pair.create (Int.negate m) s
+# : A43D (△ (△ △ △) (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ … …)) …))))
 sub = \a \b add a (negate b)
+# : untyped: more than 10000 nodes
 mul = Pair.match $ \m \s Pair.match $ \n \t Pair.create (Int.mul m n) (Nat.add s t)
+# : 048B (△ (△ △ △) (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △))))))) …))
 
 # Place the point `scale` digits from the right of the mantissa's digits,
 # keeping a digit on each side of it: neither "1." nor ".5" is ever written. A
@@ -48,6 +60,7 @@ _point = \digits \s
     (List.concat_list [List.take (Nat.sub n s) digits; "."; List.drop (Nat.sub n s) digits])
     (List.concat_list ["0."; List.repeat (Nat.sub s n) '0'; digits])
     (Nat.is_lte n s)
+# : 1C5A (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 # `Nat.to_string` gives the digits with no leading zero, which is what keeps the
 # integer part well formed. Zero is written "0" at every scale, and never with
 # the sign: the mantissa is what the value is, and a scale cannot make it
@@ -59,8 +72,10 @@ to_string = Pair.match $ \m \s
      Bool.match body (List.concat "-" body) (Int.is_negative m))
     "0"
     (Nat.is_zero (Int.abs m))
+# : untyped: more than 10000 nodes
 
 _to_string = to_string
+# : untyped: more than 10000 nodes
 from_nat 0
 # = 0
 from_nat 42

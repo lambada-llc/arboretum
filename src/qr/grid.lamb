@@ -3,9 +3,11 @@
 
 # Create an n*m grid filled with a value
 grid_new = \width \height \val List.repeat height $ List.repeat width val
+# : 1DDA (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ …) …))) …))))) …))) …)
 
 # Get cell at (x, y) — returns Option
 grid_get = \x \y \grid Option.bind (List.nth x) $ List.nth y grid
+# : D286 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Set cell at (x, y) — returns updated grid
 grid_set = \x \y \val \grid
@@ -15,6 +17,7 @@ grid_set = \x \y \val \grid
       (List.mapi (\cell \ix Bool.match cell val $ equal ix x) row)
       $ equal iy y)
     grid
+# : 4244 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 
 # Set a rectangular region: blit a pattern (list of rows) at offset (ox, oy)
 grid_blit = \ox \oy \pattern \grid
@@ -33,29 +36,36 @@ grid_blit = \ox \oy \pattern \grid
           $ List.nth (Nat.sub iy oy) pattern)
         $ Nat.is_lte oy iy)
     grid
+# : E7CD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))))))))) …)
 
 # Map a function over all cells, providing (x, y, value) to the function
 grid_mapi = \f
   List.mapi $ \row \y
     List.mapi (\cell \x f x y cell) row
+# : 6D8C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …))) …))) …)
 
 # Dimensions
 grid_width = \grid Option.match 0 List.length $ List.head grid
+# : CFB6 (△ (△ (△ △ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ …))))) …)) …)) …))) …)
 grid_height = List.length
+# : 0B22 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ … …)))
 
 # Render grid as string (for debugging)
 # Takes a cell-to-char function
 grid_to_str = \cell_to_str \grid
   List.join "\n" $ List.map (\row List.concat_map cell_to_str row) grid
+# : 6A5B (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 
 # Tests
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 grid_width (grid_new 3 2 0)
 # = 3
 grid_height (grid_new 3 2 0)
 # = 2
 
 _to_string = Option.to_source Nat.to_source
+# : DB94 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 grid_get 0 0 (grid_new 3 2 42)
 # = (some 42)
 grid_get 2 1 (grid_new 3 2 42)
@@ -69,6 +79,7 @@ grid_get 0 0 (grid_set 1 1 99 (grid_new 3 3 0))
 # = (some 0)
 
 _to_string = id
+# : 0F72 (△ (△ (△ △)) △)
 grid_to_str (Bool.match "  " "██") (grid_set 1 0 true (grid_set 0 1 true (grid_new 3 2 false)))
 # =   ██  
 #   ██    

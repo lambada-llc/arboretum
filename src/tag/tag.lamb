@@ -6,10 +6,14 @@
 # `tag` built; on any other tree they return whatever sits at those places.
 
 tag = \tag \f \x △ △ (f x) tag
+# : BC73 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …)) …))) …))))) …)
 untag = triage △ △ (\x \_ triage △ (triage △ △ (\_ \x x)) △ x)
+# : 9028 (△ (△ △ △) (△ (△ (△ △ (△ △))) (△ (△ △ (△ (△ △ …) …)) …)))
 get = triage △ △ (\_ triage △ △ (\_ \x x))
+# : 9D6A (△ (△ △ △) (△ △ (△ (△ △ △) (△ △ (△ (△ (△ △)) …)))))
 
 _to_string = Serialize.to_source
+# : 0FCC (△ (△ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) …)) …)))) …)) …)
 
 untag $ tag △ △
 # = △
@@ -30,9 +34,11 @@ get $ tag (△ △) (△ △)
 # = (△ △)
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 size $ tag △ △
 # = 12
 _to_string = id
+# : 0F72 (△ (△ (△ △)) △)
 Bench.run [tag; △; △]
 # = oh | 0a 0b 1 2 3a 3b 3c | alc red
 #    0 |  0  2 1 1  0  0  0 |   2   2

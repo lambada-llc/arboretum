@@ -1,4 +1,5 @@
 _to_string = Bool.to_string
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 
 id true
 # = true

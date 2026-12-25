@@ -30,36 +30,53 @@
 
 # Truncate a Nat to 32 bits.
 _u32 = \n Nat.canonicalize (List.take 32 n)
+# : 17C0 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ …) …)) …)))) …))) …)
 
 _u32_add = \a \b _u32 (Nat.add a b)
+# : 5914 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 _u32_mul = \a \b _u32 (Nat.mul a b)
+# : 488F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 # (a - b) mod 2^32 = (a + 2^32 - b) mod 2^32. Works whether a >= b or not.
 _u32_sub = \a \b _u32 (Nat.add a (Nat.sub (Nat.pow2 32) b))
+# : 698C (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 
 # Bitwise ops on bit lists: Nat.xor/bit_and/bit_or zero-pad the shorter operand
 # and canonicalize, which is exactly what these need — xor/and/or of two <=32-bit
 # values stays <=32 bits, so no extra masking past canonicalization is required.
 _u32_xor = Nat.xor
+# : 2927 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 _u32_and = Nat.bit_and
+# : C4F5 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 _u32_or  = Nat.bit_or
+# : 51BB (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 
 # Left shift, truncated to 32 bits (right shift is Nat.shr, which never overflows).
 _u32_shl = \k \n _u32 (Nat.shl k n)
+# : F93F (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)))))) …)
 
 # === MT19937 constants ===
 
 _N = 624
+# : 586B (△ △ (△ △ (△ △ (△ △ (△ (△ △) (△ (△ △) (△ (△ …) …)))))))
 _M = 397
+# : 555A (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))))
 _MATRIX_A   = 2567483615  # 0x9908b0df
+# : 2410 (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ … …))))))
 _UPPER_MASK = 2147483648  # 0x80000000
+# : EA41 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 _LOWER_MASK = 2147483647  # 0x7fffffff
+# : 5EDF (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ (△ △) (△ … …))))))
 _TEMPER_B   = 2636928640  # 0x9d2c5680
+# : 1BD0 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ …) …))))))))
 _TEMPER_C   = 4022730752  # 0xefc60000
+# : 1390 (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ (△ △ …))))))))
 
 # === Indexed list access / update ===
 _get_at = List.nth_or 0
+# : 5947 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 # i must be < length of l (true by construction throughout MT19937).
 _set_at = List.set_nth
+# : 3459 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Build a list by iterating a step function `f : i acc -> Pair elem next_acc`,
 # starting from `start` and `acc`, for `count` steps. Recursion gated by
@@ -69,9 +86,11 @@ _iter = fix $ \self \count \i \acc \f
     []
     (\pred Pair.match (\e \a △ e (self pred (Nat.succ i) a f)) (f i acc))
     count
+# : 97BF (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # (x ^ (x >> 30)) * k: how each seeding loop carries mt[i-1] into mt[i].
 _scramble = \k \x _u32_mul (_u32_xor x (Nat.shr 30 x)) k
+# : CF9C (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))))) …)
 
 # === init_genrand: seed with a single u32 ===
 # mt[0] = s & 0xffffffff
@@ -86,6 +105,7 @@ _init_genrand = \s
         let (_u32_add (_scramble 1812433253 prev) i) $ \cur
         Pair.create cur cur)
       i)
+# : 23DC (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 
 # === init_by_array: CPython's seed-from-int path ===
 # mt = init_genrand(19650218); i = 1; j = 0
@@ -104,6 +124,7 @@ _init_genrand = \s
 # zipper: `rev` is mt[i-1] down to mt[0], `rest` is mt[i] up to mt[N-1]. Walking
 # off the end of `rest` is the `i >= N` wrap above.
 _wrap = \rev Pair.create (List.take 1 rev) (List.drop 1 (List.reverse rev))
+# : DF7B (△ (△ (△ (△ (△ △ △)) (△ (△ △ △) (△ (△ (△ (△ (△ … …)) …)) …)))) …)
 
 # `count` steps of mt[i] = step mt[i-1] mt[i] c, where c is the loop's own
 # counter and `next` advances it. Returns the zipper.
@@ -116,11 +137,13 @@ _phase = \step \next fix $ \self \count \rev \rest \c
         (List.match _wrap (\h \t \r Pair.create r (△ h t)) tl rev2))
       rest) rev)
     count
+# : 4C12 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))) …)))))) …)
 
 # The counter after c: c + 1, or `start` once that reaches `bound`.
 _next = \start \bound \c
   let (Nat.succ c) $ \c1
   Bool.match c1 start (Nat.is_gte c1 bound)
+# : BAE4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …))))) …)))))) …)
 
 _init_by_array = \key
   let (List.length key) $ \klen
@@ -134,6 +157,7 @@ _init_by_array = \key
       (_phase step2 (_next 1 _N) (Nat.pred _N) rev1 rest1 (List.length rev1)))
     (_phase step1 (_next 0 klen) (Nat.max _N klen) [m0] ms 0))
   (stage _init_genrand 19650218 key)
+# : untyped: more than 10000 nodes
 
 # === Public seed: from a non-negative integer (Python-compatible) ===
 # CPython splits |n| into 32-bit little-endian chunks; key has at least one chunk.
@@ -142,11 +166,13 @@ _to_u32_chunks = fix $ \self \n
     []
     (\h \t △ (_u32 (△ h t)) (self (Nat.shr 32 (△ h t))))
     n
+# : A266 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 seed = \n
   let (_to_u32_chunks n) $ \chunks
   let (List.match [0] (\_ \_ chunks) chunks) $ \key
   Pair.create (_init_by_array key) _N
+# : untyped: more than 10000 nodes
 
 # === The twist: regenerate all 624 mt entries ===
 # for i in 0..N:
@@ -161,6 +187,7 @@ seed = \n
 _mix = \x \x1
   let (_u32_or (_u32_and x _UPPER_MASK) (_u32_and x1 _LOWER_MASK)) $ \y
   _u32_xor (Nat.shr 1 y) (Nat.match 0 (\_ _MATRIX_A) (_u32_and y 1))
+# : 9409 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _twist = \mt
   # `_mix` of steps 0 to N-2; step N-1's needs the new mt[0].
   let (List.zip_with _mix mt (List.drop 1 mt)) $ \mixed
@@ -168,6 +195,7 @@ _twist = \mt
   let (List.zip_with _u32_xor (List.drop 227 mixed) a) $ \b
   let (List.concat (List.drop 454 mixed) [_mix (_get_at 623 mt) (_get_at 0 a)]) $ \mixed_c
   List.concat a (List.concat b (List.zip_with _u32_xor mixed_c b))
+# : untyped: more than 10000 nodes
 
 # === Tempering of a single u32 ===
 # y ^= y >> 11
@@ -179,6 +207,7 @@ _temper = \y
   let (_u32_xor y1 (_u32_and (_u32_shl 7 y1) _TEMPER_B)) $ \y2
   let (_u32_xor y2 (_u32_and (_u32_shl 15 y2) _TEMPER_C)) $ \y3
   _u32_xor y3 (Nat.shr 18 y3)
+# : B456 (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ (△ △)) …))))) …))) …)) …)
 
 # === genrand_uint32: returns Pair value new_state ===
 # Bool.match picks between functions here, not their results: as arguments,
@@ -188,6 +217,7 @@ genrand_uint32 = Pair.match $ \mt \mti
   let (Bool.match id _twist needs_twist mt) $ \mt2
   let (Bool.match mti 0 needs_twist) $ \i
   Pair.create (_temper (_get_at i mt2)) (Pair.create mt2 (Nat.succ i))
+# : untyped: more than 10000 nodes
 
 # Generate a list of n u32 values; returns Pair values new_state.
 gen_n = fix $ \self \n \state
@@ -195,6 +225,7 @@ gen_n = fix $ \self \n \state
     (Pair.create [] state)
     (\pred Pair.match (\v \st2 Pair.match (\rest \st3 Pair.create (△ v rest) st3) (self pred st2)) (genrand_uint32 state))
     n
+# : untyped: more than 10000 nodes
 
 # === Higher-level Python-compatible primitives ===
 #
@@ -210,10 +241,12 @@ gen_n = fix $ \self \n \state
 # k must be in [1, 32]. Returns Pair value new_state.
 getrandbits = \k \state
   Pair.match (\v \ns Pair.create (Nat.shr (Nat.sub 32 k) v) ns) (genrand_uint32 state)
+# : untyped: more than 10000 nodes
 
 # _bit_length n is the number of bits required to represent n as Nat.
 # Nats are LSB-first canonical (no trailing zero), so this is the list length.
 _bit_length = List.length
+# : 0B22 (△ (△ (△ (△ (△ △ (△ (△ (△ (△ △ △)))))) △)) (△ △ (△ … …)))
 
 # Reject-and-retry: keeps drawing k-bit values until one is < n.
 #
@@ -233,12 +266,14 @@ randbelow = fix $ \self \n \state
       (Nat.is_gte r n)
       ns)
     pair
+# : untyped: more than 10000 nodes
 
 # Swap elements i and j of a list (no-op if i == j).
 _swap = \i \j \xs
   let (_get_at i xs) $ \xi
   let (_get_at j xs) $ \xj
   _set_at i xj (_set_at j xi xs)
+# : 2AEB (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 
 # Fisher-Yates shuffle (matches CPython's `random.shuffle`):
 #   for i = len-1 down to 1:  j = randbelow(i+1); swap a[i], a[j]
@@ -259,12 +294,14 @@ shuffle = \xs \state
          ) arr_i) st)
        (Pair.create (Pair.create xs (Nat.pred len)) state)))
     (Nat.is_gte len 2)
+# : untyped: more than 10000 nodes
 
 # === Tests ===
 # The pieces, at the size they can be read at. Whether they add up to MT19937
 # is what the conformance vectors in test.lamb answer.
 
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 
 # u32 ops sanity
 _u32_add 1 2

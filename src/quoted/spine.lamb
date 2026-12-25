@@ -12,15 +12,20 @@
 # The budget is one unit per rule application, and running out is [none].
 
 _mk = Pair.create
+# : 0001 △
 _push = \t \more Pair.match (\h \as _mk h $ List.concat as more) t
+# : B739 (△ (△ (△ △ (△ (△ (△ (△ (△ △ (△ (△ △ △)))) (△ (△ …) …)))))) …)
 _ok = \fuel \t \b Option.some $ △ fuel (△ t b)
+# : C5AD (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)))))))) (△ (△ (△ … …)) …))
 
 of_quoted = fix $ \self \q triage
   (_mk △ [])
   (\n _mk (△ n) [])
   (\f \x _push (self f) [self x])
   q
+# : B7CB (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 to_quoted = fix $ \self Pair.match $ \h \as List.foldl (\acc \a △ acc (self a)) h as
+# : 7970 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # [_whnf fuel t] — rewrite the root until fewer than three arguments are left,
 # or an unknown stands where a rule needs a shape. The three arguments a rule
@@ -73,6 +78,7 @@ _whnf = fix $ \self \fuel \t
     (\n \_ _ok fuel t (Option.some n))
     (\_ \_ \_ _ok fuel t Option.none)
     h self
+# : A0C3 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Normalize the arguments of a head normal form, left to right, and keep the
 # first variable any of them is waiting on.
@@ -84,6 +90,7 @@ _nf_args = \nf fix $ \self \fuel \as
          (self fuel tl))
        (nf fuel a))
     as self
+# : D3D4 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …)))))) …))) …)
 
 _nf = fix $ \self \fuel \t
   Option.bind (Pair.match $ \fuel Pair.match $ \t2 \b
@@ -92,13 +99,17 @@ _nf = fix $ \self \fuel \t
       _ok fuel (_mk h as2) (Option.alt b bas))
       (_nf_args self fuel as))
     (_whnf fuel t)
+# : C486 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 _run = \f \budget \q Option.map (Pair.match $ \_ Pair.match $ \t \b △ (to_quoted t) b) $ f budget (of_quoted q)
+# : 7CEA (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ … …)) …))))))))) …)
 
 # [head_normalize budget q] — q's head normal form, paired with the variable
 # reduction is waiting on, or none if the budget ran out.
 head_normalize = _run _whnf
+# : 08D1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ △)) …)) …)))))) …)
 
 # [normalize_lazy budget q] — the same, run on down through the arguments, so
 # the result is a normal form.
 normalize_lazy = _run _nf
+# : F1A1 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ △)) …)) …)))))) …)

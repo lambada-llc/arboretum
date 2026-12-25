@@ -32,6 +32,7 @@ _qtriage = \apply \ounk \ot \os \of fix $ \self \x
         x1 x2
     )
     x
+# : 8598 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 
 # [apply qf qx] — the reduction rules, over quoted terms. The nesting follows
 # them: the outer classification is of qf, and a leaf or stem there simply grows
@@ -67,12 +68,15 @@ apply = fix $ \self \a \b
         a1 a2 b
     )
     a b
+# : 9409 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Triage a quoted term after reducing it as far as its head shape requires.
 qtriage = _qtriage apply
+# : F3AF (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 
 # Head-reduce a quoted term, pairing the residual with the blocker (△ if none).
 eval = \x qtriage (\x \blocker △ x $ △ blocker) (△ △ △) (\a △ (Reflect.qstem a) △) (\a \b △ (Reflect.qfork a b) △) x
+# : 4AC7 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # The same reduction in eager order, run all the way to a normal form, on a
 # budget.
@@ -94,11 +98,14 @@ eval = \x qtriage (\x \blocker △ x $ △ blocker) (△ △ △) (\a △ (Refle
 # variable — and only the last reaches [apply], so the one passed here reports
 # every application it is handed as blocked, which is what that case is.
 _blocked = \a \b △ (△ a b) (△ △)
+# : 58D4 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 _classify = _qtriage _blocked
+# : 571D (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ …))))))))))) …)
 
 # What is left of the budget travels with the term: [some (△ budget q)], and
 # [none] once there is none left to travel with.
 _ok = \fuel \q Option.some $ △ fuel q
+# : 84C6 (△ (△ (△ △ (△ (△ (△ △ △))))) △)
 
 # [_apply_nf fuel a b] — the normal form of [a b], for a and b already in normal
 # form. The rules are [apply]'s, and choosing between them needs no reduction
@@ -125,6 +132,7 @@ _apply_nf = fix $ \self \fuel \a \b
           b self)                                            #   b = △ u v: a2 u v
         a1 self) fuel)
     a self
+# : FD3B (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # Normalize any term: both halves of an application first, then the application.
 _normalize = fix $ \self \fuel \q
@@ -135,14 +143,18 @@ _normalize = fix $ \self \fuel \q
                  Option.bind (Pair.match $ \fuel \x2 _apply_nf fuel f2 x2) (self fuel x))
                  (self fuel f))
     q self
+# : 1CC6 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # [normalize_eager budget q] — q's normal form, or none if the budget ran out.
 normalize_eager = \budget \q Option.map Pair.snd $ _normalize budget q
+# : 1847 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ (△ (△ (△ △ △)) …)) …)))))) …)
 
 _render = Pair.match $ \res \blocker
   List.concat (Quoted.to_string res) $
   triage "" (\v List.concat " [blocked: " $ List.concat v "]") _ blocker
+# : 3A2C (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 _to_string = _render
+# : 3A2C (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 
 eval (Reflect.quote △)
 # = △
@@ -164,7 +176,9 @@ apply (Reflect.quote Bool.not) (Reflect.quote true)
 
 # Tests: eager reduction
 _budget = Snat.from_nat 1000
+# : D83A (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ …))))))))))))))))
 _to_string = Option.to_source Quoted.to_string
+# : F89E (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 normalize_eager _budget (Reflect.quote △)
 # = (some △)
 normalize_eager _budget (△ "x")
@@ -179,7 +193,9 @@ normalize_eager _budget (Reflect.qapp (Reflect.quote Bool.not) [Reflect.quote tr
 # A term with no unknowns in it runs all the way to a value, which
 # [unsafe_unquote] reads back.
 _sum = Reflect.qapp (Reflect.quote (Nat.add 1)) [Reflect.quote 2]
+# : F239 (△ (△ (△ △ (△ △ (△ (△ △ (△ △ (△ (△ △ △) (△ … …)))) …))) …) …)
 _to_string = Option.to_source Nat.to_source
+# : DB94 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 Option.map Reflect.unsafe_unquote $ normalize_eager _budget _sum
 # = (some 3)
 # Out of budget is a [none], not a wrong answer.
@@ -188,10 +204,13 @@ Option.map Reflect.unsafe_unquote $ normalize_eager (Snat.from_nat 10) _sum
 
 # Reduction goes on under a constructor, where [eval] stops.
 _stem_of_a_redex = Reflect.qstem (Reflect.qapp (Reflect.quote Bool.not) [Reflect.quote true])
+# : 1D63 (△ △ (△ (△ (△ △ (△ (△ △ (△ △ △)) (△ (△ △ △) …))) …) …))
 _to_string = _render
+# : 3A2C (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 eval _stem_of_a_redex
 # = △ (△ (△ (△ △) (△ △ △)) △ (△ △))
 _to_string = Option.to_source Quoted.to_string
+# : F89E (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 normalize_eager _budget _stem_of_a_redex
 # = (some △ △)
 
@@ -199,8 +218,11 @@ normalize_eager _budget _stem_of_a_redex
 # form and [const] drops it, so head reduction returns — as long as rule 2 left
 # it alone rather than reducing it on the way past.
 _never = fix $ \self \x self x
+# : 295D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _drops_a_loop = \x const △ (_never x)
+# : A5E2 (△ (△ (△ △ (△ △ △))) (△ (△ (△ △ (△ (△ △ △) (△ … …)))) …))
 _to_string = _render
+# : 3A2C (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 eval (Reflect.qapp (Reflect.quote _drops_a_loop) [△ "t"])
 # = △
 
@@ -208,17 +230,23 @@ eval (Reflect.qapp (Reflect.quote _drops_a_loop) [△ "t"])
 # itself, so the head reduction returns and nothing below it does. Reducing on
 # down through that is spine.lamb's business, and needs a budget for it.
 _counts_forever = fix $ \self \x Snat.succ (self x)
+# : E8D6 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 _to_string = Bool.to_source
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 Option.match true (\_ false) $ Pair.snd $ eval (Reflect.qapp (Reflect.quote _counts_forever) [△ "t"])
 # = true
 
 # [self_apply self_apply] has no normal form, so quoting it takes qapp rather
 # than quote. Discarding it is a value in one order and a divergence in the other.
 _omega = Reflect.qapp (Reflect.quote self_apply) [Reflect.quote self_apply]
+# : AD3F (△ (△ (△ △ (△ △ (△ (△ △ (△ △ (△ △ △))) △))) (△ … …)) …)
 _discarding_omega = Reflect.qapp (Reflect.quote (\a \b a)) [Reflect.quote △; _omega]
+# : C2FB (△ (△ (△ △ △) △) (△ (△ (△ △ (△ △ (△ (△ △ (△ … …)) …))) …) …))
 _to_string = _render
+# : 3A2C (△ (△ △ △) (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ …) …))) …))) …)) …))
 eval _discarding_omega
 # = △
 _to_string = Option.to_source Quoted.to_string
+# : F89E (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))) …) …) …)
 normalize_eager _budget _discarding_omega
 # = none

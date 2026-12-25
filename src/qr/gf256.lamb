@@ -2,14 +2,18 @@
 # Primitive polynomial: x^8 + x^4 + x^3 + x^2 + 1 = 0x11D = 285
 
 _primitive = 285
+# : 555A (△ (△ △) (△ △ (△ (△ △) (△ (△ △) (△ (△ △) (△ △ …))))))
 
 # Addition in GF(256) is XOR
 gf_add = Qr.xor
+# : 2927 (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) …))) …)))))) …)
 
 # Reduce a value that may have overflowed 8 bits back into GF(256)
 # If value >= 256, XOR with primitive polynomial
 _is_gte_256 = \n Bool.not $ Nat.is_zero $ List.drop 8 n
+# : 388F (△ (△ (△ △ (△ (△ (△ △) (△ △ △)) △))) (△ (△ (△ △ …)) …))
 _gf_reduce = \a Bool.match a (Qr.xor a _primitive) $ _is_gte_256 a
+# : D186 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ …)) …)) …)) …))) …)) …)) …)
 
 # Multiplication in GF(256) using Russian peasant method
 # Fold over 8 bits of b: for each bit, conditionally XOR a into result,
@@ -24,18 +28,23 @@ gf_mul = \a \b
       acc)
     (△ 0 a)
     (Qr.byte b)
+# : 6202 (△ (△ (△ △ (△ (△ (△ △ (△ (△ △ △) (△ △))))))) (△ (△ …) …))
 
 # Exponentiation by repeated squaring (binary exponentiation)
 gf_pow = \base \exp Fn.pow_fast exp gf_mul 1 base
+# : 9BAF (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ …)))) …)) …)) …))))) …)
 
 # alpha = 2 (primitive element of the field)
 _alpha = 2
+# : 1283 (△ △ (△ (△ △) △))
 
 # Compute alpha^n (powers of the generator element)
 gf_alpha_pow = gf_pow _alpha
+# : 7286 (△ (△ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ (△ (△ △ …)) …))))) …)) …)) …)) …)
 
 # Tests
 _to_string = Nat.to_source
+# : A5B8 (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ (△ …) …)) …))) …))) …)) …)) …)
 
 # Addition (XOR)
 gf_add 0 0

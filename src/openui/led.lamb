@@ -24,8 +24,11 @@ _font = List.map (Pair.match $ \c \rows △ c (List.map (equal '#') (List.filter
   △ '@' "### #.# ### #.. .##"; △ '|' ".#. .#. .#. .#. .#.";
   △ '`' "#.. .#. ... ... ..."; △ '\' "#.. #.. .#. ..# ..#"; △ '{' ".## .#. ##. .#. .##"; △ '}' "##. .#. .## .#. ##.";
   △ '^' ".#. #.# ... ... ..."; △ '~' "... .## ##. ... ..."]
+# : 15C8 (△ (△ (△ △ (△ △ (△ △ (△ △ (△ △ (△ (△ △) △)))))) …) …)
 _unknown = List.map (\i Nat.is_zero (Nat.mod i 2)) (List.range 15)
+# : 8CE0 (△ (△ △) (△ △ (△ (△ △) (△ △ (△ (△ △) (△ △ (△ … …)))))))
 _glyph = \c List.lookup_or _unknown (Bool.match c (Nat.sub c 32) (Nat.in_range 97 122 c)) _font
+# : B47B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ (△ (△ … …) …)))))) …))) …)) …)
 
 # Whether pixel (ix, iy) of a cell is lit: box drawing as lines through the
 # cell's pixel (1, 2), meeting its neighbours'; any other character as its glyph.
@@ -35,8 +38,10 @@ _lit = \c \ix \iy let (Openui.arms c) $ \arms let (\d List.any (equal d) arms) $
       (Bool.and (equal iy 2) (Bool.or (equal ix 1) (Bool.match (has 'r') (has 'l') (Nat.is_zero ix))))
       (Bool.and (equal ix 1) (Bool.match (has 'd') (has 'u') (Nat.is_lt iy 2))))
     arms
+# : untyped: more than 10000 nodes
 
 _off = [0; 0; 0]
+# : 1594 (△ △ (△ △ (△ △ △)))
 
 led = \lines
   let (Nat.mul 4 (Openui.width lines)) $ \w let (Nat.add w 8) $ \period
@@ -50,12 +55,15 @@ led = \lines
             (_lit c (Nat.mod bx 4) (Nat.mod y 6))) rest) style) (List.nth_or (△ ' ' (△ "" (△ "" false))) (Nat.div bx 4) line))
         (Bool.and (Nat.is_lt y 24) (Nat.is_lt bx w))))) $ \strip
   \t \y \x Pico.lookup 5 (Pico.lookup bits strip (Nat.mod (Nat.add t x) total)) y
+# : untyped: more than 10000 nodes
 
 # On the board, ten columns a second; what it draws, the first 5 s of it:
 led_show = \lines Pico.Matrix.paced_show Pico.Matrix.show_settled 100 (led lines)
+# : untyped: more than 10000 nodes
 
 # Tests
 _demo = Openui.grid [Openui.Frame "Orders" [Openui.Row [Openui.Stat "Open" "12"; Openui.Badge "green" "ok"];
   Openui.Grid ["id"; "name"] [["1"; "Ada"]; ["22"; "Bo"]]]; Openui.Row [Openui.Press "primary" "Save"; Openui.Badge "red" "late"]]
+# : untyped: more than 10000 nodes
 Pico.Matrix.svg "demo-led.svg" 50 (led_show _demo)
 # = demo-led.svg image/svg+xml 211491 bytes sha256:51ed1cd40f8b23042de3da6f22f242f633fffbcc636a6c99f0769f04f47c1034
