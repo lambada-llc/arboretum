@@ -2,9 +2,9 @@
 # Calculus" (https://github.com/barry-jay-personal/typing-rules-as-programs,
 # release v4.0): infer o t is △ T when t has type T, and △ when it is refused.
 # Types are trees. A concrete program is its own type; what is more abstract
-# comes from the ontology o, which declares types by name: o n tp is △ D for a
-# name n declared with D, a guard and an eliminator as a pair (\f f g e), and △
-# for any other.
+# comes from the ontology o, which reads a label's declaration: o n tp is △ D
+# for a label n declared with D, a guard and an eliminator as a pair
+# (\f f g e), and △ for any other.
 
 # A label names a type; a tag marks f as a value of the type named n.
 label = \n △ (△ (△ △)) (△ △ n)
@@ -53,8 +53,10 @@ infer = \o fix $ \infer \t triage
     (get_tagged t) u1)
   t
 
-# Arboretum declares nothing yet, so every program's type is itself.
-ontology = \_ \_ △
+# A label carries its own declaration: n, given tp, is △ D or △. So the
+# ontology is the identity, nothing global has to grow as types are declared,
+# and a value brings the declarations of its types wherever it goes.
+ontology = \n n
 
 # A tree in △ notation, cut off with … once n nodes are written. k continues
 # the output with the budget that is left.
@@ -95,3 +97,13 @@ infer ontology Nat.add
 # = FC19 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 infer ontology Lambada.compile
 # = refused
+
+# A declared type: its guard admits the two booleans, and it can't be applied.
+# A value tagged with it has its label as type, and so does id applied to one.
+_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △))
+infer ontology (tagged true _bool)
+# = 028A (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+infer ontology (tagged 7 _bool)
+# = refused
+tp ontology id (label _bool)
+# = 028A (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
