@@ -14,40 +14,50 @@
 # - A declaration is a triple (\f f guard elim repr): repr lists the types of
 #   the shapes its members can have, so a triage at the label is not refused
 #   but opened (see open). The paper refuses it (triage_abstract_refused).
+# - Results that differ are joined into a union (see join), itself a label,
+#   so a program with several cases still gets one type.
 # - Written as plain LambAda, not star-abstracted from the Rocq terms, so the
 #   trees differ; the behaviour is checked to agree, symbol by symbol.
 
 # A label names a type; a tag marks f as a value of the type named n.
 label = \n △ (△ (△ △)) (△ △ n)
-# : 524E (△ (△ (△ △ (△ (△ (△ △))))) (△ △))
 tagged = \f \n △ (△ (△ △ f)) (label n)
-# : 458B (△ (△ (△ (△ (△ △ (△ (△ (△ △ (△ (△ (△ △ △)) △))) …))) …)) …)
 # △ n at label n, △ elsewhere. Only the parts the shapes fix are compared, so
 # this costs the same whatever n is.
 get_label = triage △ (\_ △) (\a \b Bool.match △
   (triage △ (\_ △) (\x \n Bool.match △ (△ n) (equal x △)) b)
   (equal a (△ (△ △))))
-# : 53E6 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ △ (△ (△ …)))) …))) …))
 # △ (△ f n) at tagged f n, △ elsewhere.
 get_tagged = triage △ (\_ △) (\a \l triage △
   (triage △ (\_ △) (\x \f Bool.match △ (triage △ (\n △ (△ f n)) (\_ \_ △) (get_label l)) (equal x △)))
   (\_ \_ △) a)
-# : 7A90 (△ (△ △ (△ △ △)) (△ (△ (△ △ (△ (△ (△ (△ (△ (△ …) …)) …))))) …))
 # Neither a tag nor a label.
 plain = \t Bool.and (equal (get_tagged t) △) (equal (get_label t) △)
-# : 2B43 (△ (△ (△ (△ (△ △ (△ (△ (△ △ △) (△ △ (△ (△ (△ …)) …))) …))) …)) …)
+
+# Results of one program at several types, as one type: △ T for T, △ when one
+# is refused. All alike, they are that type. Else a label that admits each of
+# them (by its guard) or is each of them, tried among cands and the labels in
+# the results: that label. Else their union, a label whose members are any of
+# them, and which applied gives the results of applying each.
+join = fix $ \join \tp \cands \rs Bool.match
+  (\_ △)
+  (\rs let (List.map (triage △ id (\_ \_ △)) rs) $ \ts
+    List.match △ (\t0 \rest Bool.match
+      (\ts let (List.filter (\l List.all (\t Bool.or (equal t l) (triage false
+          (\n triage false (\d equal (d (\g \_ \_ g) t) (△ △)) (\_ \_ false) (n tp))
+          (\_ \_ false) (get_label l))) ts)
+        (List.concat cands (List.filter (\t Bool.not (equal (get_label t) △)) ts))) $
+        List.match
+          (△ (label (\tp △ (\f f (\v List.any (equal v) ts) (\_ \tp \u join tp [] (List.map (\t tp t u) ts)) ts))))
+          (\l \_ △ l))
+      (\_ △ t0)
+      (List.all (equal t0) rest) ts) ts)
+  (List.all (triage false (\_ true) (\_ \_ false)) rs) rs
 
 # A triage F at a label u, opened: F is typed at each shape u's declaration
-# represents. Results that are all one type are that type; results that are all
-# members of u (by its guard) are u; anything else is refused.
-open = \tp \f \u triage △ (\n triage △ (\d
-    let (List.map (tp f) (d (\_ \_ \r r))) $ \rs
-    List.match △ (\r0 \rest Bool.match
-      (Bool.match △ (△ u) (List.all (triage false (\t equal (d (\g \_ \_ g) t) (△ △)) (\_ \_ false)) rs))
-      r0
-      (List.all (equal r0) rest)) rs)
+# represents, and the results joined, with u as a candidate.
+open = \tp \f \u triage △ (\n triage △ (\d join tp [u] (List.map (tp f) (d (\_ \_ \r r))))
   (\_ \_ △) (n tp)) (\_ \_ △) (get_label u)
-# : F456 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
 
 # Type application: tp F U is △ V when a program of type F, applied to a
 # value of type U, gives a value of type V. It runs F on U, opening a label F
@@ -69,7 +79,6 @@ tp = fix $ \tp \f \u triage
   (\n \_ triage △ (\d d (\_ \e \_ e) n tp u) (\_ \_ △) (n tp))
   (\_ \_ \_ △)
   (get_label f) f
-# : 851D (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 infer = fix $ \infer \t triage
   (△ △)
@@ -81,7 +90,6 @@ infer = fix $ \infer \t triage
     (\_ \_ \_ △)
     (get_tagged t) u1)
   t
-# : untyped: more than 10000 nodes
 
 # A tree in △ notation, cut off with … once n nodes are written. k continues
 # the output with the budget that is left.
@@ -90,17 +98,14 @@ show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
   (\a △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ')' (k m)))
   (\a \b △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ' ' $ self m b (\m △ ')' (k m))))
   t) n k
-# : 6981 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # A 16-bit hash of a tree, as four hex digits before each type: two types cut off by
 # show_upto are the same when their hashes are.
 hash = let (\x \y Nat.mod (Nat.add (Nat.mul x 257) y) 65521) $ \mix
   fix $ \self \t triage 1 (\a mix 2 (self a)) (\a \b mix (mix 3 (self a)) (self b)) t
-# : untyped: more than 10000 nodes
 
 # What infer returns: △ T for the type T, △ for a refusal.
 to_string = triage "refused" (\t List.concat (List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t) $ △ ' ' $ show_upto 16 t (\_ "")) (\_ \_ "(not a result)")
-# : untyped: more than 10000 nodes
 
 # △ m when t has at most n nodes (t first: a partial `self n` would be
 # unfolded n times ahead of use), m being what is left of n; △ otherwise.
@@ -110,16 +115,13 @@ within = fix $ \self \t \n Nat.match (\_ △) (\m triage
   (\a self a m)
   (\a \b triage △ (\m self b m) (\_ \_ △) (self a m))
   t) n
-# : EC8E (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 
 # A definition's type, as the build writes it below the definition. Inference
 # walks a tree node by node, shared parts once per use, so a tree of more than
 # 10,000 nodes is left untyped rather than left to take minutes.
 of = \t triage (\_ "untyped: more than 10000 nodes") (\_ \t to_string (infer t)) (\_ \_ \_ △) (within t 10000) t
-# : untyped: more than 10000 nodes
 
 _to_string = to_string
-# : untyped: more than 10000 nodes
 infer id
 # = 0F72 (△ (△ (△ △)) △)
 infer Bool.not
@@ -129,20 +131,34 @@ infer Nat.add
 infer Lambada.compile
 # = refused
 
-# A declared type: its guard admits the two booleans, it can't be applied, and
-# its members are false and true. A value tagged with it has its label as
-# type, and so does id applied to one, and so does Bool.not.
-_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △) [false; true])
-# : C32A (△ △ (△ (△ (△ (△ (△ (△ (△ (△ (△ (△ △)) △)) (△ △ …))) …)) …)))
-infer (tagged true _bool)
-# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
-infer (tagged 7 _bool)
+# Bool as a declared type: its members are the two trees false and true, and
+# a Bool can't be applied. It lives here until declarations come from the
+# compiler. A value tagged with it has its label as type, and so does id
+# applied to one, and so does Bool.not.
+bool = \_ △ (\f f (triage true (triage true (\_ false) (\_ \_ false)) (\_ \_ false)) (\_ \_ \_ △) [false; true])
+infer (tagged true bool)
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+infer (tagged 7 bool)
 # = refused
-tp id (label _bool)
-# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
-tp Bool.not (label _bool)
-# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
-tp (Bool.match 5 5) (label _bool)
+tp id (label bool)
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+tp Bool.not (label bool)
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# Both cases giving 5 is 5.
+tp (Bool.match 5 5) (label bool)
 # = 1DD4 (△ (△ △) (△ △ (△ (△ △) △)))
-tp (Bool.match 0 1) (label _bool)
-# = refused
+# 0 and 1 are not one type, nor both Bools: they are 0 or 1.
+tp (Bool.match 0 1) (label bool)
+# = A6DE (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# Two arguments: Bool.and at a Bool is \_ false or id, a union; at another
+# Bool that gives false or Bool, which is Bool.
+tp Bool.and (label bool)
+# = 22EC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.and (label bool))
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.or (label bool))
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.xor (label bool))
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.equal (label bool))
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
