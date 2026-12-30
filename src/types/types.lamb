@@ -195,6 +195,7 @@ triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.equal (label bool))
 # The type of every tree: its members are a leaf, a stem of one, and a fork of
 # two, so a declared field can be any tree until its own type is known.
 any = fix $ \any \tp △ (\f f (\_ \_ \_ △) [△; △ (label any); △ (label any) (label any)])
+# : 2701 (△ (△ (△ △ (△ (△ △ △) (△ (△ (△ (△ (△ △)) △)) △)))) …)
 infer (tagged Nat.add any)
 # = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
 infer (tagged 7 any)
@@ -208,6 +209,7 @@ tp Bool.not (label any)
 # The compiler writes a declared type under each tree-shaped declaration, its
 # fields of type any. Bool's is the one above.
 _to_string = Bool.to_string
+# : A050 (△ (△ (△ (△ △ (△ (△ △) (△ (△ △) (△ △ (△ △ (△ … …)))))) …) …) …)
 equal Bool.Bool_type (label bool)
 # = true
 equal (tp Bool.not Bool.Bool_type) (△ Bool.Bool_type)
