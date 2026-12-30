@@ -1169,6 +1169,16 @@ _ematch = \n (fix $ \self \m Nat.match _eT (\mp _eapp (_ebn m _eC) (self mp)) m)
 _smatch = \n let (List.range n) $ \hs
     _tabs (List.concat hs [n]) $ List.foldl (\acc \h _tapp acc (_tid h)) (_tid n) hs
 _tmatch_name = \type_name List.concat type_name "_match"
+# A tree as its emitter: the program that is that tree.
+_eleaf = _emk_leaf ":t"
+_etree = fix $ \self \t triage _eleaf (\u _eapp _eleaf (self u)) (\a \b _eapp (_eapp _eleaf (self a)) (self b)) t
+# The value a variant's syntax spells, each field given type any.
+_tshape = fix $ \self \t Syntax_tree_match (\_ Types.label Types.any) △ _ _ _ _ (\_ \_ _)
+    (\f \x self f (self x)) (\_ \_ _) (\_ \_ \_ _) (\_ \_ \_ _) t
+# The declared type: a label whose members have the variants' shapes, with
+# nothing to apply.
+_ttype = \node \pairs let (List.mapi (\pair \i _tshape (_tvalue node i (List.map Syntax_identifier (Pair.snd pair)))) pairs) $ \repr
+    Types.label (\_ △ (\f f (\_ \_ \_ △) repr))
 _syntax_emit_tree_adt = \type_name \pairs
     let (_tassign (List.mapi (\pair \i △ i (List.length (Pair.snd pair))) pairs)) $ \node
     List.concat
@@ -1177,6 +1187,7 @@ _syntax_emit_tree_adt = \type_name \pairs
           ; Native_assignment (List.concat name "_Dispatch") (_syntax_to_native (_tdispatch node i)) ])
         (List.mapi △ pairs))
       [ Native_assignment (_tmatch_name type_name) (_syntax_to_native (_tmatch node (List.length pairs)))
+      ; Native_assignment (List.concat type_name "_type") (_etree (_ttype node pairs))
       ; Native_shown (_equote_str (_tencoding node pairs)) ]
 _syntax_emit_scott_adt = \type_name \pairs
     List.concat (_syntax_emit_adt type_name (List.mapi △ pairs))
@@ -1513,8 +1524,8 @@ compile_to_dag_bench "Foo \\= Foo x x4 x1 | Bar x0 x1 x2 x4"
 compile_to_dag_bench "Foo = Foo x x4 x1 | Bar x0 x1 x2 x4"
 # = Tokenize: 5258
 #   Parse:    835
-#   Lower:    103675
-#   Emit:     37126
+#   Lower:    177111
+#   Emit:     558064
 
 # Abstraction over an application spine, which used to be exponential in how
 # many applications the bound variable reaches: each further [a] under \a
