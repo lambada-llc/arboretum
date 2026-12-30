@@ -23,6 +23,8 @@ is_newline__fastest = Memo.precompute_alt Memo.gen_ascii_low false is_newline
 is_alpha = is_alpha__fastest
 is_alphanum = is_alphanum__fastest
 is_digit = is_digit__fastest
+# A regex's \w: what a word or an identifier is made of.
+is_word = Memo.precompute_alt Memo.gen_ascii false $ Fn.p_or _is_alphanum (equal_const '_')
 
 _single_quote = List.match _ (\hd \tl hd) "'"
 to_source = \c [_single_quote; c; _single_quote]
@@ -65,6 +67,12 @@ is_alphanum 'a'
 is_alphanum '3'
 # = true
 is_alphanum ' '
+# = false
+is_word '_'
+# = true
+is_word '7'
+# = true
+is_word '-'
 # = false
 
 is_whitespace ' '

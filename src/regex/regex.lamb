@@ -11,12 +11,11 @@
 
 Re \= One p | Seq a b | Alt a b | Rep r min max greedy | Start | End | Empty
 
-_is_word = \c Bool.or (Char.is_alphanum c) (equal c '_')
 _is_space = \c Bool.or (List.any (equal c) [9; 10; 11; 12; 13; 32; 160; 5760; 8232; 8233; 8239; 8287; 12288; 65279]) (Nat.in_range 8192 8202 c)
 _not = \p \c Bool.not (p c)
 _control = \c List.lookup_or c c [△ 'n' 10; △ 't' 9; △ 'r' 13; △ 'f' 12; △ 'v' 11; △ '0' 0]
 _escape = \c List.lookup_or (equal (_control c)) c
-  [△ 'd' Char.is_digit; △ 'D' (_not Char.is_digit); △ 'w' _is_word; △ 'W' (_not _is_word); △ 's' _is_space; △ 'S' (_not _is_space)]
+  [△ 'd' Char.is_digit; △ 'D' (_not Char.is_digit); △ 'w' Char.is_word; △ 'W' (_not Char.is_word); △ 's' _is_space; △ 'S' (_not _is_space)]
 
 # The predicates of a class up to its ], as △ predicates rest.
 _items = fix $ \self \cs \acc List.match (△ acc []) (\c \rest Bool.match
