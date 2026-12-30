@@ -176,3 +176,16 @@ triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.xor (label bool))
 # = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.equal (label bool))
 # = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+
+# The type of every tree: its members are a leaf, a stem of one, and a fork of
+# two, so a declared field can be any tree until its own type is known.
+any = fix $ \any \tp △ (\f f (\_ \_ \_ △) [△; △ (label any); △ (label any) (label any)])
+infer (tagged Nat.add any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+infer (tagged 7 any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+tp id (label any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+# A triage at any is opened like one at any other label.
+tp Bool.not (label any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
