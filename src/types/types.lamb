@@ -11,6 +11,9 @@
 #   nothing global grows as types are declared, and a value brings the
 #   declarations of its types with it. (The paper's rules with the ontology
 #   \n n are these.)
+# - A declaration is a triple (\f f guard elim repr): repr lists the types of
+#   the shapes its members can have, so a triage at the label is not refused
+#   but opened (see open). The paper refuses it (triage_abstract_refused).
 # - Written as plain LambAda, not star-abstracted from the Rocq terms, so the
 #   trees differ; the behaviour is checked to agree, symbol by symbol.
 
@@ -29,9 +32,20 @@ get_tagged = triage △ (\_ △) (\a \l triage △
 # Neither a tag nor a label.
 plain = \t Bool.and (equal (get_tagged t) △) (equal (get_label t) △)
 
+# A triage F at a label u, opened: F is typed at each shape u's declaration
+# represents. Results that are all one type are that type; results that are all
+# members of u (by its guard) are u; anything else is refused.
+open = \tp \f \u triage △ (\n triage △ (\d
+    let (List.map (tp f) (d (\_ \_ \r r))) $ \rs
+    List.match △ (\r0 \rest Bool.match
+      (Bool.match △ (△ u) (List.all (triage false (\t equal (d (\g \_ \_ g) t) (△ △)) (\_ \_ false)) rs))
+      r0
+      (List.all (equal r0) rest)) rs)
+  (\_ \_ △) (n tp)) (\_ \_ △) (get_label u)
+
 # Type application: tp F U is △ V when a program of type F, applied to a
 # value of type U, gives a value of type V. It runs F on U, opening a label F
-# with its declaration's eliminator, and refusing to take a label U apart.
+# with its declaration's eliminator, and opening a triage at a label U.
 tp = fix $ \tp \f \u triage
   (\f triage
     (△ (△ u))
@@ -39,14 +53,14 @@ tp = fix $ \tp \f \u triage
     (\x \y Bool.match (\_ △) (\x triage
       (△ y)
       (\g triage (\_ △) (\v \u triage △ (\w tp v w) (\_ \_ △) (tp y u)) (\_ \_ \_ △) (tp g u) u)
-      (\f0 \f1 Bool.match (\_ △) (\u triage
+      (\f0 \f1 Bool.match (\u open tp (△ x y) u) (\u triage
         (△ f0)
         (\x tp f1 x)
         (\x \z triage △ (\g tp g z) (\_ \_ △) (tp y x))
         u) (equal (get_label u) △) u)
       x) (plain x) x)
     f)
-  (\n \_ triage △ (\d d (\_ \e e) n tp u) (\_ \_ △) (n tp))
+  (\n \_ triage △ (\d d (\_ \e \_ e) n tp u) (\_ \_ △) (n tp))
   (\_ \_ \_ △)
   (get_label f) f
 
@@ -56,7 +70,7 @@ infer = fix $ \infer \t triage
   (\u1 \u2 triage
     (\u1 triage (\_ △) (\v1 \u2 triage △ (\v2 tp (△ v1) v2) (\_ \_ △) (infer u2)) (\_ \_ \_ △) (infer u1) u2)
     (\p \_ triage △ (\_ △) (\f \n triage △ (\v triage △ (\d
-        Bool.match △ (△ (label n)) (equal (d (\g \_ g) v) (△ △))) (\_ \_ △) (n tp)) (\_ \_ △) (infer f)) p)
+        Bool.match △ (△ (label n)) (equal (d (\g \_ \_ g) v) (△ △))) (\_ \_ △) (n tp)) (\_ \_ △) (infer f)) p)
     (\_ \_ \_ △)
     (get_tagged t) u1)
   t
@@ -101,12 +115,19 @@ infer Nat.add
 infer Lambada.compile
 # = refused
 
-# A declared type: its guard admits the two booleans, and it can't be applied.
-# A value tagged with it has its label as type, and so does id applied to one.
-_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △))
+# A declared type: its guard admits the two booleans, it can't be applied, and
+# its members are false and true. A value tagged with it has its label as
+# type, and so does id applied to one, and so does Bool.not.
+_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △) [false; true])
 infer (tagged true _bool)
-# = 028A (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
 infer (tagged 7 _bool)
 # = refused
 tp id (label _bool)
-# = 028A (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+tp Bool.not (label _bool)
+# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+tp (Bool.match 5 5) (label _bool)
+# = 1DD4 (△ (△ △) (△ △ (△ (△ △) △)))
+tp (Bool.match 0 1) (label _bool)
+# = refused
