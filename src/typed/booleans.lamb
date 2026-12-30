@@ -12,12 +12,17 @@ bool = \_ △ (\f f
 true = Types.tagged Pair.fst bool
 false = Types.tagged Pair.snd bool
 
+# Option A, as the paper declares it in data_types.v: its guard admits fst,
+# the carrier of none, and snd applied to a value of type A, the carrier of
+# some; at a pair of types B, S it gives B, if S at A gives B.
+option = \a \_ △ (\f f
+  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ a))))
+  (\_ \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s a))))
+
 # A Nat is a Scott numeral: zero picks the first case, succ m applies the
-# second to m. Its guard admits fst and that application with m a Nat; at a
-# pair of types B, S it gives B, if S at Nat gives B.
-nat = fix $ \nat \_ △ (\f f
-  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ (Types.label nat)))))
-  (\n \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s (Types.label n)))))
+# second to m. That is an Option of Nat, which is how the paper's declaration
+# of Nat reads too.
+nat = fix $ \nat option (Types.label nat)
 zero = Types.tagged Pair.fst nat
 succ = \m Types.tagged (△ (△ Pair.snd) (△ △ m)) nat
 
@@ -50,7 +55,7 @@ _at = \f \u triage △ (\t Types.tp t u) (\_ \_ △) f
 Types.infer true
 # = 63DD (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 Types.infer (succ zero)
-# = 275A (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+# = 13E5 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
 # The guards refuse other carriers: succ of a Bool is no Nat.
 Types.infer (Types.tagged id bool)
 # = refused
@@ -58,7 +63,7 @@ Types.infer (succ true)
 # = refused
 # If-then-else: Bool at Nat, Nat is Nat; at Nat, Bool it is refused.
 Types.tp _b (△ _n _n)
-# = 275A (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+# = 13E5 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
 Types.tp _b (△ _n _b)
 # = refused
 Types.infer (false (△ false true))
@@ -74,7 +79,7 @@ _at (_at (Types.infer or) _b) _b
 _at (Types.infer is_zero) _n
 # = 63DD (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 _at (Types.infer pred) _n
-# = 275A (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+# = 13E5 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
 # Cases of different types are refused, as in the paper.
 Types.tp (\b b (△ 0 1)) _b
 # = refused
