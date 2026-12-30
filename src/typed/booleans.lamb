@@ -32,20 +32,25 @@ or = \a \b a (△ true b)
 is_zero = \n n (△ true (\_ false))
 pred = \n n (△ zero id)
 
+# As text and as a plain number, by the same eliminators.
+to_string = \b b (△ "true" "false")
+to_nat = fix $ \to_nat \n n (△ 0 (\m Nat.succ (to_nat m)))
+
 # They compute.
-_to_string = Bool.to_string
-equal (not true) false
+_to_string = to_string
+not true
+# = false
+and true false
+# = false
+or false true
 # = true
-equal (and true false) false
-# = true
-equal (or false true) true
-# = true
-equal (true (△ zero (succ zero))) zero
-# = true
-equal (is_zero (succ zero)) false
-# = true
-equal (pred (succ (succ zero))) (succ zero)
-# = true
+is_zero (succ zero)
+# = false
+_to_string = \n Nat.to_string (to_nat n)
+true (△ zero (succ zero))
+# = 0
+pred (succ (succ zero))
+# = 1
 
 # Their types. A type applied to a type is Types.tp, under △.
 _to_string = Types.to_string
