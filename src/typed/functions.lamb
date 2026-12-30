@@ -18,12 +18,12 @@ _to_string = \t Types.to_string (△ t)
 Types.label (fun _b _b)
 # = 2CC7 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 Types.label (fun _n _b)
-# = 1AC1 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = E395 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 _to_string = Types.to_string
 Types.infer _not
 # = 2CC7 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 Types.infer _is_zero
-# = 1AC1 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = E395 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 # A program that does not do what its type says is refused.
 Types.infer (lam Typed.not _n _b)
 # = refused

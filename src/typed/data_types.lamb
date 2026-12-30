@@ -7,11 +7,12 @@ is_none = \o o (△ Typed.true (\_ Typed.false))
 get_or = \d \o o (△ d id)
 
 # They compute.
-_to_string = Bool.to_string
-equal (is_none (none 0)) Typed.true
+_to_string = Typed.to_string
+is_none (none 0)
 # = true
-equal (get_or Typed.zero (some 0 (Typed.succ Typed.zero))) (Typed.succ Typed.zero)
-# = true
+_to_string = \n Nat.to_string (Typed.to_nat n)
+get_or Typed.zero (some 0 (Typed.succ Typed.zero))
+# = 1
 
 # Their types.
 _to_string = Types.to_string
@@ -20,12 +21,14 @@ _n = Types.label Typed.nat
 _on = Types.label (Typed.option _n)
 _at = \f \u triage △ (\t Types.tp t u) (\_ \_ △) f
 # none and some of a Nat are Options of Nat; some of a Bool is not.
-_to_string = Bool.to_string
-equal (Types.infer (none _n)) (△ _on)
-# = true
-equal (Types.infer (some _n Typed.zero)) (△ _on)
-# = true
+_to_string = \t Types.to_string (△ t)
+_on
+# = 5E0E (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 _to_string = Types.to_string
+Types.infer (none _n)
+# = 5E0E (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+Types.infer (some _n Typed.zero)
+# = 5E0E (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 Types.infer (some _n Typed.true)
 # = refused
 # is_none : Option Nat → Bool, and get_or : Nat → Option Nat → Nat.
