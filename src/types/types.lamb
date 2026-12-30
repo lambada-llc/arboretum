@@ -190,13 +190,20 @@ tp Bool.not (label any)
 
 # The compiler writes a declared type under each tree-shaped declaration, its
 # fields of type any. Bool's is the one above.
-_to_string = Bool.to_string
-equal Bool.Bool_type (label bool)
-# = true
-equal (tp Bool.not Bool.Bool_type) (△ Bool.Bool_type)
-# = true
-equal (tp (List.match 0 (\_ \_ 0)) List.List_type) (△ 0)
-# = true
+_to_string = \t to_string (△ t)
+Bool.Bool_type
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+label bool
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+_to_string = to_string
+tp Bool.not Bool.Bool_type
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+tp (List.match 0 (\_ \_ 0)) List.List_type
+# = 0001 △
 # false and true are an Option's two shapes, so either is an Option.
-equal (tp (Option.match Bool.false (\_ Bool.true)) Option.Option_type) (△ Option.Option_type)
-# = true
+_to_string = \t to_string (△ t)
+Option.Option_type
+# = 427B (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+_to_string = to_string
+tp (Option.match Bool.false (\_ Bool.true)) Option.Option_type
+# = 427B (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
