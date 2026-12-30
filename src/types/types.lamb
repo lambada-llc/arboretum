@@ -2,18 +2,20 @@
 # Calculus" (https://github.com/barry-jay-personal/typing-rules-as-programs,
 # release v4.0): infer t is △ T when t has type T, and △ when it is refused.
 # Types are trees. A concrete program is its own type; what is more abstract
-# comes from labels, each declaring its type with a guard and an eliminator.
+# comes from labels, each declaring its type by its members' shapes and an
+# eliminator.
 #
-# Where this differs from the paper, without changing what it does:
+# Where this differs from the paper:
 # - A label carries its declaration: in label n, n given tp is △ D, D the pair
-#   (\f f guard elim), or △ for none. The paper's labels are names, looked up
+#   (\f f elim repr), or △ for none. The paper's labels are names, looked up
 #   in an ontology passed to infer and tp; here there is no ontology, so
 #   nothing global grows as types are declared, and a value brings the
-#   declarations of its types with it. (The paper's rules with the ontology
-#   \n n are these.)
-# - A declaration is a triple (\f f guard elim repr): repr lists the types of
-#   the shapes its members can have, so a triage at the label is not refused
-#   but opened (see open). The paper refuses it (triage_abstract_refused).
+#   declarations of its types with it.
+# - A declaration lists repr, the types of the shapes its members can have,
+#   in place of the paper's guard: membership is read from repr (see member),
+#   so a declaration is data a compiler can write, with no code of its own.
+# - A triage at a label is opened by repr (see open), not refused as in the
+#   paper (triage_abstract_refused).
 # - Results that differ are joined into a union (see join), itself a label,
 #   so a program with several cases still gets one type.
 # - Written as plain LambAda, not star-abstracted from the Rocq terms, so the
@@ -34,21 +36,34 @@ get_tagged = triage △ (\_ △) (\a \l triage △
 # Neither a tag nor a label.
 plain = \t Bool.and (equal (get_tagged t) △) (equal (get_label t) △)
 
+# Whether v is a member of type t: v is t, or t is a label with a shape in its
+# repr that v is a member of, or t and v have the same shape and their
+# children are members.
+member = \tp fix $ \member \t \v Bool.match
+  (\t triage
+    (\t triage false
+      (\a triage false (\b member a b) (\_ \_ false) v)
+      (\a \b triage false (\_ false) (\c \e Bool.and (member a c) (member b e)) v)
+      t)
+    (\n \_ triage false (\d List.any (\s member s v) (d (\_ \r r))) (\_ \_ false) (n tp))
+    (\_ \_ \_ false)
+    (get_label t) t)
+  (\_ true)
+  (equal t v) t
+
 # Results of one program at several types, as one type: △ T for T, △ when one
-# is refused. All alike, they are that type. Else a label that admits each of
-# them (by its guard) or is each of them, tried among cands and the labels in
-# the results: that label. Else their union, a label whose members are any of
-# them, and which applied gives the results of applying each.
+# is refused. All alike, they are that type. Else a label that each of them is
+# a member of, tried among cands and the labels in the results: that label.
+# Else their union, a label whose members are any of them, and which applied
+# gives the results of applying each.
 join = fix $ \join \tp \cands \rs Bool.match
   (\_ △)
   (\rs let (List.map (triage △ id (\_ \_ △)) rs) $ \ts
     List.match △ (\t0 \rest Bool.match
-      (\ts let (List.filter (\l List.all (\t Bool.or (equal t l) (triage false
-          (\n triage false (\d equal (d (\g \_ \_ g) t) (△ △)) (\_ \_ false) (n tp))
-          (\_ \_ false) (get_label l))) ts)
+      (\ts let (List.filter (\l List.all (member tp l) ts)
         (List.concat cands (List.filter (\t Bool.not (equal (get_label t) △)) ts))) $
         List.match
-          (△ (label (\tp △ (\f f (\v List.any (equal v) ts) (\_ \tp \u join tp [] (List.map (\t tp t u) ts)) ts))))
+          (△ (label (\tp △ (\f f (\_ \tp \u join tp [] (List.map (\t tp t u) ts)) ts))))
           (\l \_ △ l))
       (\_ △ t0)
       (List.all (equal t0) rest) ts) ts)
@@ -56,7 +71,7 @@ join = fix $ \join \tp \cands \rs Bool.match
 
 # A triage F at a label u, opened: F is typed at each shape u's declaration
 # represents, and the results joined, with u as a candidate.
-open = \tp \f \u triage △ (\n triage △ (\d join tp [u] (List.map (tp f) (d (\_ \_ \r r))))
+open = \tp \f \u triage △ (\n triage △ (\d join tp [u] (List.map (tp f) (d (\_ \r r))))
   (\_ \_ △) (n tp)) (\_ \_ △) (get_label u)
 
 # Type application: tp F U is △ V when a program of type F, applied to a
@@ -76,7 +91,7 @@ tp = fix $ \tp \f \u triage
         u) (equal (get_label u) △) u)
       x) (plain x) x)
     f)
-  (\n \_ triage △ (\d d (\_ \e \_ e) n tp u) (\_ \_ △) (n tp))
+  (\n \_ triage △ (\d d (\e \_ e) n tp u) (\_ \_ △) (n tp))
   (\_ \_ \_ △)
   (get_label f) f
 
@@ -85,8 +100,7 @@ infer = fix $ \infer \t triage
   (\u triage △ (\v △ (△ v)) (\_ \_ △) (infer u))
   (\u1 \u2 triage
     (\u1 triage (\_ △) (\v1 \u2 triage △ (\v2 tp (△ v1) v2) (\_ \_ △) (infer u2)) (\_ \_ \_ △) (infer u1) u2)
-    (\p \_ triage △ (\_ △) (\f \n triage △ (\v triage △ (\d
-        Bool.match △ (△ (label n)) (equal (d (\g \_ \_ g) v) (△ △))) (\_ \_ △) (n tp)) (\_ \_ △) (infer f)) p)
+    (\p \_ triage △ (\_ △) (\f \n triage △ (\v Bool.match △ (△ (label n)) (member tp (label n) v)) (\_ \_ △) (infer f)) p)
     (\_ \_ \_ △)
     (get_tagged t) u1)
   t
@@ -131,34 +145,34 @@ infer Nat.add
 infer Lambada.compile
 # = refused
 
-# Bool as a declared type: its members are the two trees false and true, and
-# a Bool can't be applied. It lives here until declarations come from the
+# Bool as a declared type: a Bool can't be applied, and its members are the
+# two trees false and true. It lives here until declarations come from the
 # compiler. A value tagged with it has its label as type, and so does id
 # applied to one, and so does Bool.not.
-bool = \_ △ (\f f (triage true (triage true (\_ false) (\_ \_ false)) (\_ \_ false)) (\_ \_ \_ △) [false; true])
+bool = \_ △ (\f f (\_ \_ \_ △) [false; true])
 infer (tagged true bool)
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 infer (tagged 7 bool)
 # = refused
 tp id (label bool)
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 tp Bool.not (label bool)
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 # Both cases giving 5 is 5.
 tp (Bool.match 5 5) (label bool)
 # = 1DD4 (△ (△ △) (△ △ (△ (△ △) △)))
 # 0 and 1 are not one type, nor both Bools: they are 0 or 1.
 tp (Bool.match 0 1) (label bool)
-# = A6DE (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = B472 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 # Two arguments: Bool.and at a Bool is \_ false or id, a union; at another
 # Bool that gives false or Bool, which is Bool.
 tp Bool.and (label bool)
-# = 22EC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 69E0 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.and (label bool))
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.or (label bool))
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.xor (label bool))
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.equal (label bool))
-# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
