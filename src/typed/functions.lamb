@@ -1,0 +1,33 @@
+# Function types as the paper declares them (functions.v): Fun A B is a label
+# whose guard admits a program F exactly when F at A gives B, and which at A
+# gives B. A lambda program tagged with it has Fun A B as its type, so its
+# type says what it does rather than how.
+fun = \a \b \_ △ (\f f
+  (\v equal (Types.tp v a) (△ b))
+  (\_ \_ \x Bool.match △ (△ b) (equal x a)))
+lam = \f \a \b Types.tagged f (fun a b)
+
+_to_string = Types.to_string
+_b = Types.label Typed.bool
+_n = Types.label Typed.nat
+_not = lam Typed.not _b _b
+_is_zero = lam Typed.is_zero _n _b
+# Typed with their declared types, once the guard has checked them.
+_to_string = Bool.to_string
+equal (Types.infer _not) (△ (Types.label (fun _b _b)))
+# = true
+equal (Types.infer _is_zero) (△ (Types.label (fun _n _b)))
+# = true
+_to_string = Types.to_string
+# A program that does not do what its type says is refused.
+Types.infer (lam Typed.not _n _b)
+# = refused
+# Applied to the domain it gives the codomain; to anything else, nothing.
+Types.tp (Types.label (fun _b _b)) _b
+# = 63DD (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+Types.tp (Types.label (fun _b _b)) _n
+# = refused
+_to_string = Bool.to_string
+# It computes as the program does.
+equal (_not Typed.true) Typed.false
+# = true
