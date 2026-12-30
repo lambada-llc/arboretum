@@ -12,13 +12,18 @@ _b = Types.label Typed.bool
 _n = Types.label Typed.nat
 _not = lam Typed.not _b _b
 _is_zero = lam Typed.is_zero _n _b
-# Typed with their declared types, once the guard has checked them.
-_to_string = Bool.to_string
-equal (Types.infer _not) (△ (Types.label (fun _b _b)))
-# = true
-equal (Types.infer _is_zero) (△ (Types.label (fun _n _b)))
-# = true
+# Typed with their declared types, once the guard has checked them: the
+# types first, then what infer says.
+_to_string = \t Types.to_string (△ t)
+Types.label (fun _b _b)
+# = 2CC7 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+Types.label (fun _n _b)
+# = 1AC1 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 _to_string = Types.to_string
+Types.infer _not
+# = 2CC7 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+Types.infer _is_zero
+# = 1AC1 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 # A program that does not do what its type says is refused.
 Types.infer (lam Typed.not _n _b)
 # = refused
@@ -27,7 +32,7 @@ Types.tp (Types.label (fun _b _b)) _b
 # = 63DD (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 Types.tp (Types.label (fun _b _b)) _n
 # = refused
-_to_string = Bool.to_string
 # It computes as the program does.
-equal (_not Typed.true) Typed.false
-# = true
+_to_string = Typed.to_string
+_not Typed.true
+# = false
