@@ -115,19 +115,25 @@ infer Nat.add
 infer Lambada.compile
 # = refused
 
-# A declared type: its guard admits the two booleans, it can't be applied, and
-# its members are false and true. A value tagged with it has its label as
-# type, and so does id applied to one, and so does Bool.not.
-_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △) [false; true])
-infer (tagged true _bool)
-# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
-infer (tagged 7 _bool)
+# Bool as a declared type: its members are the two trees false and true, and
+# a Bool can't be applied. It lives here until declarations come from the
+# compiler. A value tagged with it has its label as type, and so does id
+# applied to one, and so does Bool.not.
+bool = \_ △ (\f f (triage true (triage true (\_ false) (\_ \_ false)) (\_ \_ false)) (\_ \_ \_ △) [false; true])
+infer (tagged true bool)
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+infer (tagged 7 bool)
 # = refused
-tp id (label _bool)
-# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
-tp Bool.not (label _bool)
-# = D9CC (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
-tp (Bool.match 5 5) (label _bool)
+tp id (label bool)
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+tp Bool.not (label bool)
+# = B06C (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ … …)) …)) …)) …)))))
+# Both cases giving 5 is 5; 0 and 1 are neither one type nor both Bools.
+tp (Bool.match 5 5) (label bool)
 # = 1DD4 (△ (△ △) (△ △ (△ (△ △) △)))
-tp (Bool.match 0 1) (label _bool)
+tp (Bool.match 0 1) (label bool)
+# = refused
+# Two arguments: and/or/xor/equal are refused until their cases, which are
+# different functions, can be joined (unions).
+tp Bool.and (label bool)
 # = refused
