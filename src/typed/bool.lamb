@@ -1,0 +1,44 @@
+# Booleans typed the way Barry Jay's paper types data (see src/types): a value
+# is tagged with its type, and an operation applies the value rather than
+# taking it apart with triage, so Types.tp types it with nothing added.
+#
+# The type: its guard admits the two choice functions, and its eliminator
+# types b x y as the type of x, provided y has the same type. Applying b to x
+# gives a label whose eliminator does the second half of that check.
+bool = \_ △ (\f f
+  (\v Bool.or (equal v (\x \y x)) (equal v (\x \y y)))
+  (\_ \_ \u △ (Types.label (\_ △ (\f f (\_ false) (\_ \_ \w Bool.match △ (△ u) (equal u w)))))))
+true = Types.tagged (\x \y x) bool
+false = Types.tagged (\x \y y) bool
+not = \b b false true
+and = \a \b a b false
+or = \a \b a true b
+
+# They compute as booleans do.
+_to_string = Bool.to_string
+equal (not true) false
+# = true
+equal (and true false) false
+# = true
+equal (or false true) true
+# = true
+
+# Types: B is the label, and a type applied to a type is Types.tp under △.
+_to_string = Types.to_string
+_b = Types.label bool
+_at = \f \u triage △ (\t Types.tp t u) (\_ \_ △) f
+# The values have B as their type.
+Types.infer true
+# = 1B65 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+Types.infer false
+# = 1B65 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# not : B → B, and and, or : B → B → B.
+_at (Types.infer not) _b
+# = 1B65 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+_at (_at (Types.infer and) _b) _b
+# = 1B65 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+_at (_at (Types.infer or) _b) _b
+# = 1B65 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# Branches of different types are refused, as in the paper.
+Types.tp (\b b 0 1) _b
+# = refused
