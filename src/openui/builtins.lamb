@@ -62,13 +62,6 @@ _key_lte = \a \b Bool.match
   (_lex_lte (_key (Openui.str_or_empty a)) (_key (Openui.str_or_empty b)))
   (Bool.not (Openui.lt (Openui.to_num b) (Openui.to_num a)))
   (Bool.and (_numeric a) (_numeric b))
-# A stable merge sort: contiguous halves, the left one winning ties.
-_merge = \lte fix $ \self List.match id (\ahd \atl List.match (△ ahd atl) (\bhd \btl Bool.match
-  (\ahd \atl \bhd \btl △ bhd $ self (△ ahd atl) btl)
-  (\ahd \atl \bhd \btl △ ahd $ self atl (△ bhd btl))
-  (lte ahd bhd) ahd atl bhd btl))
-_sort = \lte fix $ \self \xs List.match [] (\x \rest List.match (\_ [x]) (\_ \_ \xs
-    let (Nat.div (List.length xs) 2) $ \h _merge lte (self (List.take h xs)) (self (List.drop h xs))) rest xs) xs
 
 _test = \op \value \v let (Openui.to_num v) $ \n let (Openui.to_num value) $ \w
   List.lookup_or (\_ false) op [
@@ -96,7 +89,7 @@ function = \name \args let (\i _arg i args) $ \a List.lookup_or (\_ Openui.VNull
     Openui.VArr (List.filter (\x _test op (a 3) (_field f x)) (_arr (a 0))));
   △ "Sort" (\a let (Openui.str_or_empty (a 1)) $ \f
     let (Bool.match (\x \y _key_lte (_field f x) (_field f y)) (\x \y _key_lte (_field f y) (_field f x)) (equal (Openui.str_or_empty (a 2)) "desc")) $ \lte
-    Bool.match (a 0) (Openui.VArr (_sort lte (_arr (a 0)))) (_is_arr (a 0)))] a
+    Bool.match (a 0) (Openui.VArr (List.sort lte (_arr (a 0)))) (_is_arr (a 0)))] a
 
 # Tests
 _to_string = \v Json.to_string (Openui.to_json v)
