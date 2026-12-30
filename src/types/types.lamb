@@ -158,8 +158,6 @@ infer Bool.not
 # = 9CC2 (△ (△ (△ △) (△ △ △)) △)
 infer Nat.add
 # = FC19 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
-infer Lambada.compile
-# = refused
 
 # Bool as a declared type: a Bool can't be applied, and its members are the
 # two trees false and true. It lives here until declarations come from the
@@ -193,3 +191,29 @@ triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.xor (label bool))
 # = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
 triage △ (\t tp t (label bool)) (\_ \_ △) (tp Bool.equal (label bool))
 # = 5F37 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+
+# The type of every tree: its members are a leaf, a stem of one, and a fork of
+# two, so a declared field can be any tree until its own type is known.
+any = fix $ \any \tp △ (\f f (\_ \_ \_ △) [△; △ (label any); △ (label any) (label any)])
+infer (tagged Nat.add any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+infer (tagged 7 any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+tp id (label any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+# A triage at any is opened like one at any other label.
+tp Bool.not (label any)
+# = 3DA3 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+
+# The compiler writes a declared type under each tree-shaped declaration, its
+# fields of type any. Bool's is the one above.
+_to_string = Bool.to_string
+equal Bool.Bool_type (label bool)
+# = true
+equal (tp Bool.not Bool.Bool_type) (△ Bool.Bool_type)
+# = true
+equal (tp (List.match 0 (\_ \_ 0)) List.List_type) (△ 0)
+# = true
+# false and true are an Option's two shapes, so either is an Option.
+equal (tp (Option.match Bool.false (\_ Bool.true)) Option.Option_type) (△ Option.Option_type)
+# = true
