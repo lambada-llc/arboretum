@@ -21,21 +21,17 @@ _n = Types.label Typed.nat
 _on = Types.label (Typed.option _n)
 _at = \f \u triage △ (\t Types.tp t u) (\_ \_ △) f
 # none and some of a Nat are Options of Nat; some of a Bool is not.
-_to_string = \t Types.to_string (△ t)
-_on
-# = 5E0E (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
-_to_string = Types.to_string
 Types.infer (none _n)
-# = 5E0E (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = 0CBC Option Nat
 Types.infer (some _n Typed.zero)
-# = 5E0E (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = 0CBC Option Nat
 Types.infer (some _n Typed.true)
 # = refused
 # is_none : Option Nat → Bool, and get_or : Nat → Option Nat → Nat.
 _at (Types.infer is_none) _on
-# = 63DD (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = 5DF6 Bool
 _at (_at (Types.infer get_or) _n) _on
-# = 13E5 (△ (△ (△ △)) (△ △ (△ (△ (△ △ (△ (△ △ △) (△ (△ …) …)))) …)))
+# = 0C7E Nat
 # A default of another type is refused.
 _at (_at (Types.infer get_or) _b) _on
 # = refused

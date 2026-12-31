@@ -4,7 +4,8 @@
 # type says what it does rather than how.
 fun = \a \b \_ △ (\f f
   (\v equal (Types.tp v a) (△ b))
-  (\_ \_ \x Bool.match △ (△ b) (equal x a)))
+  (\_ \_ \x Bool.match △ (△ b) (equal x a))
+  (List.concat_list [Types.show a; " → "; Types.show b]))
 lam = \f \a \b Types.tagged f (fun a b)
 
 _to_string = Types.to_string
@@ -12,24 +13,17 @@ _b = Types.label Typed.bool
 _n = Types.label Typed.nat
 _not = lam Typed.not _b _b
 _is_zero = lam Typed.is_zero _n _b
-# Typed with their declared types, once the guard has checked them: the
-# types first, then what infer says.
-_to_string = \t Types.to_string (△ t)
-Types.label (fun _b _b)
-# = 2CC7 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
-Types.label (fun _n _b)
-# = E395 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
-_to_string = Types.to_string
+# Typed with their declared types, once the guard has checked them.
 Types.infer _not
-# = 2CC7 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = D3F6 Bool → Bool
 Types.infer _is_zero
-# = E395 (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = 0950 Nat → Bool
 # A program that does not do what its type says is refused.
 Types.infer (lam Typed.not _n _b)
 # = refused
 # Applied to the domain it gives the codomain; to anything else, nothing.
 Types.tp (Types.label (fun _b _b)) _b
-# = 63DD (△ (△ (△ △)) (△ △ (△ △ (△ (△ (△ (△ (△ (△ (△ (△ …)) …)) …)) …)))))
+# = 5DF6 Bool
 Types.tp (Types.label (fun _b _b)) _n
 # = refused
 # It computes as the program does.
