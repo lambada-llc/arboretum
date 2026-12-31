@@ -144,11 +144,10 @@ _strip_comments = \s List.join "\n" (_lines (List.split_on 10 s) 0)
 # fence, so each code line is scanned for strings, and for brackets, whose
 # depth decides whether a line outside a fence continues a statement.
 _is_blank = \c Bool.or (equal c 32) (equal c 9)
-_is_word = \c Bool.or (Char.is_alphanum c) (equal c '_')
 _fence_mark = "```"
 _starts_statement = \l let (List.drop_while Char.is_whitespace l) $ \l
   let (Bool.match l (List.drop 1 l) (equal '$' (List.head_or 0 l))) $ \l
-  let (List.drop_while Char.is_whitespace (List.drop_while _is_word l)) $ \r
+  let (List.drop_while Char.is_whitespace (List.drop_while Char.is_word l)) $ \r
   Bool.and (Bool.or (Char.is_alpha (List.head_or 0 l)) (equal '_' (List.head_or 0 l)))
     (Bool.and (equal '=' (List.head_or 0 r)) (Bool.not (equal '=' (List.nth_or 0 1 r))))
 _starts_program = \block _starts_statement (List.concat_list (List.drop_while
@@ -157,7 +156,7 @@ _starts_program = \block _starts_statement (List.concat_list (List.drop_while
 # △ tag rest of a fence line.
 _fence = \line let (List.drop_while _is_blank line) $ \l Bool.match Option.none
   (let (List.drop_while _is_blank (List.drop 3 l)) $ \after
-    let (List.take_while (\c Bool.or (_is_word c) (List.any (equal c) ".+-")) after) $ \tag
+    let (List.take_while (\c Bool.or (Char.is_word c) (List.any (equal c) ".+-")) after) $ \tag
     Option.some (△ tag (List.reverse (List.drop_while (\c Bool.or (_is_blank c) (equal c 13))
       (List.reverse (List.drop_while _is_blank (List.drop (List.length tag) after)))))))
   (List.is_prefix _fence_mark l)

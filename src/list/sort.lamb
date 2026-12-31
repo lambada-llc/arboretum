@@ -1,10 +1,20 @@
-_halve = List.foldr (\e Pair.match $ \a \b Pair.create (△ e b) a) (Pair.create [] [])
 _merge = \lte fix $ \self List.match id (\ahd \atl List.match (△ ahd atl) (\bhd \btl Bool.match
   (\ahd \atl \bhd \btl △ bhd $ self (△ ahd atl) btl)
   (\ahd \atl \bhd \btl △ ahd $ self atl (△ bhd btl))
   (lte ahd bhd) ahd atl bhd btl))
-sort = \lte let (_merge lte) $ \merge fix $ \self List.match [] $ \hd1 List.match [hd1] $ \hd2 \tl Pair.match (\tl1 \tl2 merge (self $ △ hd1 tl1) (self $ △ hd2 tl2)) $ _halve tl
-
+# [_runs merge n xs] is the first n elements of xs sorted, paired with the rest.
+# Splitting by count keeps each half contiguous, so the left half wins ties and
+# the sort is stable, and no pass deals the list into halves: n is binary, low
+# bit first, so n = low + 2·high halves into high and high + low.
+_runs = \merge fix $ \self \n \xs List.match
+  (\_self \xs △ [] xs)
+  (\low \high List.match
+    (\_low \_self \xs List.match (△ [] []) (\hd \tl △ [hd] tl) xs)
+    (\_ \_ \low \self \xs Pair.match (\s1 \r1 Pair.match (\s2 \r2 △ (merge s1 s2) r2)
+      (self (Bool.match high (Nat.succ high) low) r1)) (self high xs))
+    high low)
+  n self xs
+sort = \lte let (_runs (_merge lte)) $ \runs \xs Pair.fst (runs (List.length xs) xs)
 _to_string = List.to_source Nat.to_source
 sort Nat.is_lte [3; 1; 2]
 # = [1; 2; 3]
@@ -14,3 +24,7 @@ sort Nat.is_lte [1]
 # = [1]
 sort Nat.is_lte [5; 3; 8; 1; 2; 7; 4; 6]
 # = [1; 2; 3; 4; 5; 6; 7; 8]
+# Stable: equal keys keep their order.
+_to_string = List.to_source (Pair.to_source Nat.to_source Nat.to_source)
+sort (\a \b Nat.is_lte (Pair.fst a) (Pair.fst b)) [△ 1 0; △ 0 1; △ 1 2; △ 0 3; △ 1 4]
+# = [(△ 0 1); (△ 0 3); (△ 1 0); (△ 1 2); (△ 1 4)]
