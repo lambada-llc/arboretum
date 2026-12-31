@@ -82,8 +82,12 @@ show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
 hash = let (\x \y Nat.mod (Nat.add (Nat.mul x 257) y) 65521) $ \mix
   fix $ \self \t triage 1 (\a mix 2 (self a)) (\a \b mix (mix 3 (self a)) (self b)) t
 
+# A type as text, its first 16 nodes; a name is how a declaration that builds
+# on other types writes theirs.
+show = \t show_upto 16 t (\_ "")
+
 # What infer returns: △ T for the type T, △ for a refusal.
-to_string = triage "refused" (\t List.concat (List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t) $ △ ' ' $ show_upto 16 t (\_ "")) (\_ \_ "(not a result)")
+to_string = triage "refused" (\t List.concat (List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t) $ △ ' ' $ show t) (\_ \_ "(not a result)")
 
 # △ m when t has at most n nodes (t first: a partial `self n` would be
 # unfolded n times ahead of use), m being what is left of n; △ otherwise.
