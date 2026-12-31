@@ -12,7 +12,6 @@
 Token \= Name s | Type s | State s | At s | Str s | Num s | Sym s | Nl | True | False | Null
 
 _is_ident_start = \c Bool.or (Char.is_alpha c) (equal c '_')
-_is_ident = \c Bool.or (Char.is_alphanum c) (equal c '_')
 _is_hspace = \c List.any (equal c) [32; 9; 13]
 _next_is = \p List.match false (\c \_ p c)
 
@@ -63,7 +62,7 @@ _number = \s Pair.match (\int \rest
 _two_char = [△ "==" "=="; △ "!=" "!="; △ ">=" ">="; △ "<=" "<="; △ "&&" "&&"; △ "||" "||"; △ "&" "&&"; △ "|" "||"]
 _one_char = "=!<>+-*/%.?:,()[]{}"
 
-_word = \c \rest Pair.match (\w \after △ (△ c w) after) (List.span _is_ident rest)
+_word = \c \rest Pair.match (\w \after △ (△ c w) after) (List.span Char.is_word rest)
 _keyword = \w Option.get_or ((Bool.match Name Type (Char.is_uppercase (List.head_or 0 w))) w)
   (List.lookup w [△ "true" True; △ "false" False; △ "null" Null])
 _is_value = \t t (\_ true) (\_ true) (\_ true) (\_ true) (\_ true) (\_ true)
@@ -81,9 +80,9 @@ _step = \prev \c \rest List.foldr (\case \acc Pair.match (\p \h Bool.match acc h
      (\rest Pair.match (\n \after △ (Option.some (Num (Bool.match n (List.concat "-" n) (equal c '-')))) after)
           (_number (Bool.match (△ c rest) rest (equal c '-'))));
    △ (Bool.and (equal c '$') (_next_is _is_ident_start rest))
-     (\rest Pair.match (\w \after △ (Option.some (State (△ '$' w))) after) (List.span _is_ident rest));
+     (\rest Pair.match (\w \after △ (Option.some (State (△ '$' w))) after) (List.span Char.is_word rest));
    △ (Bool.and (equal c '@') (_next_is _is_ident_start rest))
-     (\rest Pair.match (\w \after △ (Option.some (At w)) after) (List.span _is_ident rest));
+     (\rest Pair.match (\w \after △ (Option.some (At w)) after) (List.span Char.is_word rest));
    △ (_is_ident_start c) (\rest Pair.match (\w \after △ (Option.some (_keyword w)) after) (_word c rest));
    △ (Option.match false (\rest true) (List.lookup [c; List.head_or 0 rest] _two_char))
      (\rest △ (Option.map Sym (List.lookup [c; List.head_or 0 rest] _two_char)) (List.drop 1 rest));
