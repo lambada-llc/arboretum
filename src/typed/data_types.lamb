@@ -18,19 +18,25 @@ get_or Typed.zero (some Typed.nat (Typed.succ Typed.zero))
 _to_string = Types.to_string
 # none and some of a Nat are Options of Nat; some of a Bool is not.
 Types.infer (none Typed.nat)
-# = 0CBC Option Nat
+# = Option Nat
 Types.infer (some Typed.nat Typed.zero)
-# = 0CBC Option Nat
+# = Option Nat
 Types.infer (some Typed.nat Typed.true)
 # = refused
+# A parameter with no name prints as a tree when it is small, as a hash when
+# it is not.
+Types.infer (none △)
+# = Option △
+Types.infer (none Nat.add)
+# = Option #FC19
 # is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
 # of Nat.
 Types.infer (Typed.fn (Typed.option Typed.nat) is_none)
-# = 7916 Option Nat → Bool
+# = Option Nat → Bool
 Types.infer (Typed.fn Typed.nat is_none)
-# = 0950 Nat → Bool
+# = Nat → Bool
 # get_or with a default of Nat: Option Nat → Nat; with a Bool it is refused.
 Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.zero))
-# = 6B4F Option Nat → Nat
+# = Option Nat → Nat
 Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.true))
 # = refused
