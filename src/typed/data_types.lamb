@@ -6,37 +6,33 @@ some = \a \x Types.tagged (△ (△ Pair.snd) (△ △ x)) (Typed.option_decl a)
 is_none = \o o (△ Typed.true (\_ Typed.false))
 get_or = \d \o o (△ d id)
 
-# They compute.
-_to_string = Typed.to_string
+# They compute, and are typed.
+_to_string = Types.show_typed
 is_none (none Typed.nat)
-# = true
-_to_string = \n Nat.to_string (Typed.to_nat n)
+# = true : Bool
 get_or Typed.zero (some Typed.nat (Typed.succ Typed.zero))
-# = 1
-
-# Their types.
-_to_string = Types.to_string
+# = 1 : Nat
 # none and some of a Nat are Options of Nat; some of a Bool is not.
-Types.infer (none Typed.nat)
-# = Option Nat
-Types.infer (some Typed.nat Typed.zero)
-# = Option Nat
-Types.infer (some Typed.nat Typed.true)
-# = refused
+none Typed.nat
+# = none : Option Nat
+some Typed.nat Typed.zero
+# = some 0 : Option Nat
+some Typed.nat Typed.true
+# = △2D54 : refused
 # A parameter with no name prints as a tree when it is small, as a hash when
 # it is not.
-Types.infer (none △)
-# = Option △
-Types.infer (none Nat.add)
-# = Option #FC19
+none △
+# = none : Option △
+none Nat.add
+# = none : Option △FC19
 # is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
 # of Nat.
-Types.infer (Typed.fn (Typed.option Typed.nat) is_none)
-# = Option Nat → Bool
-Types.infer (Typed.fn Typed.nat is_none)
-# = Nat → Bool
+Typed.fn (Typed.option Typed.nat) is_none
+# = △048D : Option Nat → Bool
+Typed.fn Typed.nat is_none
+# = △309C : Nat → Bool
 # get_or with a default of Nat: Option Nat → Nat; with a Bool it is refused.
-Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.zero))
-# = Option Nat → Nat
-Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.true))
-# = refused
+Typed.fn (Typed.option Typed.nat) (get_or Typed.zero)
+# = △1C15 : Option Nat → Nat
+Typed.fn (Typed.option Typed.nat) (get_or Typed.true)
+# = △9204 : refused
