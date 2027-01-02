@@ -1,0 +1,64 @@
+# Bool and Nat as Barry Jay's paper declares them (booleans.v in
+# https://github.com/barry-jay-personal/typing-rules-as-programs, v4.0), so
+# that Types types their operations with nothing added to it. A value is
+# tagged with its type, and an operation applies the value to a pair of
+# cases instead of taking it apart with triage.
+
+# A Bool chooses from a pair: its guard admits fst and snd, and at a pair of
+# types A, A it gives A. bool is the type, bool_decl its declaration.
+bool_decl = \_ △ (\f f
+  (\v Bool.or (equal v Pair.fst) (equal v Pair.snd))
+  (\_ \_ triage △ (\_ △) (\a \c Bool.match △ (△ a) (equal a c)))
+  "Bool")
+bool = Types.label bool_decl
+true = Types.tagged Pair.fst bool_decl
+false = Types.tagged Pair.snd bool_decl
+
+# A Nat is a Scott numeral: zero picks the first case, succ m applies the
+# second to m. Its guard admits fst and that application with m a Nat; at a
+# pair of types B, S it gives B, if S at Nat gives B.
+nat_decl = fix $ \d \_ △ (\f f
+  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ (Types.label d)))))
+  (\n \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s (Types.label n))))
+  "Nat")
+nat = Types.label nat_decl
+zero = Types.tagged Pair.fst nat_decl
+succ = \m Types.tagged (△ (△ Pair.snd) (△ △ m)) nat_decl
+
+not = \b b (△ false true)
+and = \a \b a (△ b false)
+or = \a \b a (△ true b)
+is_zero = \n n (△ true (\_ false))
+pred = \n n (△ zero id)
+
+# As text and as a plain number, by the same eliminators.
+to_string = \b b (△ "true" "false")
+to_nat = fix $ \to_nat \n n (△ 0 (\m Nat.succ (to_nat m)))
+
+# They compute.
+_to_string = to_string
+not true
+# = false
+and true false
+# = false
+or false true
+# = true
+is_zero (succ zero)
+# = false
+_to_string = \n Nat.to_string (to_nat n)
+true (△ zero (succ zero))
+# = 0
+pred (succ (succ zero))
+# = 1
+
+# Their types.
+_to_string = Types.to_string
+Types.infer true
+# = 5DF6 Bool
+Types.infer (succ zero)
+# = 999F Nat
+# The guards refuse other carriers: succ of a Bool is no Nat.
+Types.infer (Types.tagged id bool_decl)
+# = refused
+Types.infer (succ true)
+# = refused
