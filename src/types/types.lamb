@@ -82,8 +82,6 @@ show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
 hash = let (\x \y Nat.mod (Nat.add (Nat.mul x 257) y) 65521) $ \mix
   fix $ \self \t triage 1 (\a mix 2 (self a)) (\a \b mix (mix 3 (self a)) (self b)) t
 
-# The type of f applied to arguments of the types us, as infer gives it.
-at = \f \us List.foldl (\r \u triage △ (\t tp t u) (\_ \_ △) r) (infer f) us
 
 # A type as text, its first 16 nodes; a name is how a declaration that builds
 # on other types writes theirs.
