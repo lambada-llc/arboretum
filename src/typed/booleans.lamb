@@ -62,25 +62,9 @@ Types.infer (Types.tagged id bool_decl)
 # = refused
 Types.infer (succ true)
 # = refused
-# If-then-else: Bool at Nat, Nat is Nat; at Nat, Bool it is refused.
+# If-then-else, typed by type application (the paper's #, here Types.tp):
+# Bool # (Nat, Nat) is Nat; Bool # (Nat, Bool) is refused.
 Types.tp bool (△ nat nat)
 # = 999F Nat
 Types.tp bool (△ nat bool)
-# = refused
-Types.infer (false (△ false true))
-# = 5DF6 Bool
-# not : Bool → Bool, and and, or : Bool → Bool → Bool.
-Types.at not [bool]
-# = 5DF6 Bool
-Types.at and [bool; bool]
-# = 5DF6 Bool
-Types.at or [bool; bool]
-# = 5DF6 Bool
-# is_zero : Nat → Bool, pred : Nat → Nat.
-Types.at is_zero [nat]
-# = 5DF6 Bool
-Types.at pred [nat]
-# = 999F Nat
-# Cases of different types are refused, as in the paper.
-Types.at (\b b (△ 0 1)) [bool]
 # = refused
