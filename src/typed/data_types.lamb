@@ -1,7 +1,7 @@
-# Options as the paper declares them (data_types.v); the declaration, option,
-# is beside Nat's, which is one.
-none = \a Types.tagged Pair.fst (Typed.option a)
-some = \a \x Types.tagged (△ (△ Pair.snd) (△ △ x)) (Typed.option a)
+# Options as the paper declares them (data_types.v); the type, option, is
+# beside Nat, which is one.
+none = \a Types.tagged Pair.fst (Typed.option_decl a)
+some = \a \x Types.tagged (△ (△ Pair.snd) (△ △ x)) (Typed.option_decl a)
 
 is_none = \o o (△ Typed.true (\_ Typed.false))
 get_or = \d \o o (△ d id)
@@ -16,22 +16,18 @@ get_or Typed.zero (some 0 (Typed.succ Typed.zero))
 
 # Their types.
 _to_string = Types.to_string
-_b = Types.label Typed.bool
-_n = Types.label Typed.nat
-_on = Types.label (Typed.option _n)
-_at = \f \u triage △ (\t Types.tp t u) (\_ \_ △) f
 # none and some of a Nat are Options of Nat; some of a Bool is not.
-Types.infer (none _n)
+Types.infer (none Typed.nat)
 # = 0CBC Option Nat
-Types.infer (some _n Typed.zero)
+Types.infer (some Typed.nat Typed.zero)
 # = 0CBC Option Nat
-Types.infer (some _n Typed.true)
+Types.infer (some Typed.nat Typed.true)
 # = refused
 # is_none : Option Nat → Bool, and get_or : Nat → Option Nat → Nat.
-_at (Types.infer is_none) _on
+Types.at is_none [Typed.option Typed.nat]
 # = 5DF6 Bool
-_at (_at (Types.infer get_or) _n) _on
+Types.at get_or [Typed.nat; Typed.option Typed.nat]
 # = 0C7E Nat
 # A default of another type is refused.
-_at (_at (Types.infer get_or) _b) _on
+Types.at get_or [Typed.bool; Typed.option Typed.nat]
 # = refused
