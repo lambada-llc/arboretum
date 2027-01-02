@@ -19,13 +19,13 @@ _to_string = Types.to_string
 Types.infer (lam Typed.not Typed.bool Typed.bool)
 # = D3F6 Bool → Bool
 Types.infer (lam Typed.is_zero Typed.nat Typed.bool)
-# = 040B Nat → Bool
+# = 0950 Nat → Bool
 Types.infer (lam Typed.pred Typed.nat Typed.nat)
-# = 5FA9 Nat → Nat
+# = FB7A Nat → Nat
 # If-then-else: choosing between two Nats is Bool → Nat; between a Nat and a
 # Bool it is refused, whatever the codomain.
 Types.infer (lam (\b b (△ Typed.zero (Typed.succ Typed.zero))) Typed.bool Typed.nat)
-# = 2FA3 Bool → Nat
+# = C62F Bool → Nat
 Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.nat)
 # = refused
 Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool)
@@ -34,9 +34,9 @@ Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool)
 Types.infer (fn Typed.bool Typed.not)
 # = D3F6 Bool → Bool
 Types.infer (fn Typed.nat Typed.pred)
-# = 5FA9 Nat → Nat
+# = FB7A Nat → Nat
 Types.infer (fn Typed.bool (\b b (△ Typed.zero (Typed.succ Typed.zero))))
-# = 2FA3 Bool → Nat
+# = C62F Bool → Nat
 Types.infer (fn Typed.bool (\b b (△ Typed.zero Typed.true)))
 # = refused
 Types.infer (fn Typed.nat Typed.not)

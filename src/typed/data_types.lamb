@@ -1,0 +1,36 @@
+# Options as the paper declares them (data_types.v); the type, option, is
+# beside Nat, which is one.
+none = \a Types.tagged Pair.fst (Typed.option_decl a)
+some = \a \x Types.tagged (△ (△ Pair.snd) (△ △ x)) (Typed.option_decl a)
+
+is_none = \o o (△ Typed.true (\_ Typed.false))
+get_or = \d \o o (△ d id)
+
+# They compute.
+_to_string = Typed.to_string
+is_none (none Typed.nat)
+# = true
+_to_string = \n Nat.to_string (Typed.to_nat n)
+get_or Typed.zero (some Typed.nat (Typed.succ Typed.zero))
+# = 1
+
+# Their types.
+_to_string = Types.to_string
+# none and some of a Nat are Options of Nat; some of a Bool is not.
+Types.infer (none Typed.nat)
+# = 0CBC Option Nat
+Types.infer (some Typed.nat Typed.zero)
+# = 0CBC Option Nat
+Types.infer (some Typed.nat Typed.true)
+# = refused
+# is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
+# of Nat.
+Types.infer (Typed.fn (Typed.option Typed.nat) is_none)
+# = 7916 Option Nat → Bool
+Types.infer (Typed.fn Typed.nat is_none)
+# = 0950 Nat → Bool
+# get_or with a default of Nat: Option Nat → Nat; with a Bool it is refused.
+Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.zero))
+# = 6B4F Option Nat → Nat
+Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.true))
+# = refused

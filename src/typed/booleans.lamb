@@ -14,13 +14,21 @@ bool = Types.label bool_decl
 true = Types.tagged Pair.fst bool_decl
 false = Types.tagged Pair.snd bool_decl
 
+# Option A, as the paper declares it in data_types.v: its guard admits fst,
+# the carrier of none, and snd applied to a value of type A, the carrier of
+# some; at a pair of types B, S it gives B, if S at A gives B. Named by the
+# caller, so that Nat, an Option of itself, can be named Nat.
+option_decl_named = \name \a \_ △ (\f f
+  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ a))))
+  (\_ \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s a)))
+  name)
+option_decl = \a option_decl_named (List.concat "Option " (Types.show a)) a
+option = \a Types.label (option_decl a)
+
 # A Nat is a Scott numeral: zero picks the first case, succ m applies the
-# second to m. Its guard admits fst and that application with m a Nat; at a
-# pair of types B, S it gives B, if S at Nat gives B.
-nat_decl = fix $ \d \_ △ (\f f
-  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ (Types.label d)))))
-  (\n \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s (Types.label n))))
-  "Nat")
+# second to m. That is an Option of Nat, which is how the paper's declaration
+# of Nat reads too.
+nat_decl = fix $ \d option_decl_named "Nat" (Types.label d)
 nat = Types.label nat_decl
 zero = Types.tagged Pair.fst nat_decl
 succ = \m Types.tagged (△ (△ Pair.snd) (△ △ m)) nat_decl
@@ -56,7 +64,7 @@ _to_string = Types.to_string
 Types.infer true
 # = 5DF6 Bool
 Types.infer (succ zero)
-# = 999F Nat
+# = 0C7E Nat
 # The guards refuse other carriers: succ of a Bool is no Nat.
 Types.infer (Types.tagged id bool_decl)
 # = refused
