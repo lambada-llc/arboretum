@@ -8,10 +8,10 @@ get_or = \d \o o (△ d id)
 
 # They compute.
 _to_string = Typed.to_string
-is_none (none 0)
+is_none (none Typed.nat)
 # = true
 _to_string = \n Nat.to_string (Typed.to_nat n)
-get_or Typed.zero (some 0 (Typed.succ Typed.zero))
+get_or Typed.zero (some Typed.nat (Typed.succ Typed.zero))
 # = 1
 
 # Their types.
