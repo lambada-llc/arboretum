@@ -62,9 +62,9 @@ pred (succ (succ zero))
 # Their types.
 _to_string = Types.to_string
 Types.infer true
-# = 5DF6 Bool
+# = Bool
 Types.infer (succ zero)
-# = 0C7E Nat
+# = Nat
 # The guards refuse other carriers: succ of a Bool is no Nat.
 Types.infer (Types.tagged id bool_decl)
 # = refused

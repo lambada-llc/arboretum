@@ -66,39 +66,48 @@ infer = fix $ \infer \t triage
 # △ name at a label whose declaration names it, △ elsewhere.
 name_of = \t triage △ (\n triage △ (\d △ (d (\_ \_ \s s))) (\_ \_ △) (n tp)) (\_ \_ △) (get_label t)
 
-# A tree in △ notation, a named label by its name, cut off with … once n
-# nodes are written. k continues the output with the budget that is left.
-show_upto = fix $ \self \n \t \k Nat.match (\k △ '…' (k 0)) (\m \k triage
+# △ m when t has at most n nodes, m being what is left of n, △ otherwise; a
+# part p with stop p a stem counts as one node. t comes first: a partial
+# `self n` would be unfolded n times ahead of use. It stops counting at n, so
+# it costs at most n steps of the walk.
+within_by = \stop fix $ \self \t \n Nat.match (\_ △) (\m triage
   (\t triage
-    (△ '△' (k m))
-    (\a △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ')' (k m)))
-    (\a \b △ '(' $ △ '△' $ △ ' ' $ self m a (\m △ ' ' $ self m b (\m △ ')' (k m))))
+    (△ m)
+    (\a self a m)
+    (\a \b triage △ (\m self b m) (\_ \_ △) (self a m))
     t)
-  (\s \_ List.concat s (k m))
+  (\_ \_ △ m)
   (\_ \_ \_ △)
-  (name_of t) t) n k
+  (stop t) t) n
+within = within_by (\_ △)
 
-# A 16-bit hash of a tree, as four hex digits before each type: two types cut off by
-# show_upto are the same when their hashes are.
+# A tree in △ notation, a named label by its name.
+show_all = fix $ \self \t triage
+  (\t triage
+    "△"
+    (\a List.concat_list ["(△ "; self a; ")"])
+    (\a \b List.concat_list ["(△ "; self a; " "; self b; ")"])
+    t)
+  (\s \_ s)
+  (\_ \_ \_ △)
+  (name_of t) t
+
+# A 16-bit hash of a tree: two types shown as the same # are the same type
+# but for a collision.
 hash = let (\x \y Nat.mod (Nat.add (Nat.mul x 257) y) 65521) $ \mix
   fix $ \self \t triage 1 (\a mix 2 (self a)) (\a \b mix (mix 3 (self a)) (self b)) t
 
-
-# A type as text, its first 16 nodes; a name is how a declaration that builds
-# on other types writes theirs.
-show = \t show_upto 16 t (\_ "")
+# A type as text: in △ notation, with a named label as its name, when that
+# takes at most 16 nodes, a name counting as one; otherwise # and its hash.
+# A name is how a declaration that builds on other types writes theirs.
+show = \t triage
+  (\t List.concat "#" $ List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t)
+  (\_ \t show_all t)
+  (\_ \_ \_ △)
+  (within_by name_of t 16) t
 
 # What infer returns: △ T for the type T, △ for a refusal.
-to_string = triage "refused" (\t List.concat (List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t) $ △ ' ' $ show t) (\_ \_ "(not a result)")
-
-# △ m when t has at most n nodes (t first: a partial `self n` would be
-# unfolded n times ahead of use), m being what is left of n; △ otherwise.
-# It stops counting at n, so it costs at most n steps of the walk.
-within = fix $ \self \t \n Nat.match (\_ △) (\m triage
-  (△ m)
-  (\a self a m)
-  (\a \b triage △ (\m self b m) (\_ \_ △) (self a m))
-  t) n
+to_string = triage "refused" show (\_ \_ "(not a result)")
 
 # A definition's type, as the build writes it below the definition. Inference
 # walks a tree node by node, shared parts once per use, so a tree of more than
@@ -107,11 +116,11 @@ of = \t triage (\_ "untyped: more than 10000 nodes") (\_ \t to_string (infer t))
 
 _to_string = to_string
 infer id
-# = 0F72 (△ (△ (△ △)) △)
+# = (△ (△ (△ △)) △)
 infer Bool.not
-# = 9CC2 (△ (△ (△ △) (△ △ △)) △)
+# = (△ (△ (△ △) (△ △ △)) △)
 infer Nat.add
-# = FC19 (△ (△ (△ △ (△ (△ (△ (△ (△ (△ (△ △ (△ (△ (△ △ …)) …))) …)) …)) …))) …)
+# = #FC19
 infer Lambada.compile
 # = refused
 
@@ -119,8 +128,8 @@ infer Lambada.compile
 # A value tagged with it has its label as type, and so does id applied to one.
 _bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △) "Bool")
 infer (tagged true _bool)
-# = A3E5 Bool
+# = Bool
 infer (tagged 7 _bool)
 # = refused
 tp id (label _bool)
-# = A3E5 Bool
+# = Bool
