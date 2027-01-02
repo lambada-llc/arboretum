@@ -5,23 +5,25 @@
 # cases instead of taking it apart with triage.
 
 # A Bool chooses from a pair: its guard admits fst and snd, and at a pair of
-# types A, A it gives A.
-bool = \_ △ (\f f
+# types A, A it gives A. bool is the type, bool_decl its declaration.
+bool_decl = \_ △ (\f f
   (\v Bool.or (equal v Pair.fst) (equal v Pair.snd))
   (\_ \_ triage △ (\_ △) (\a \c Bool.match △ (△ a) (equal a c)))
   "Bool")
-true = Types.tagged Pair.fst bool
-false = Types.tagged Pair.snd bool
+bool = Types.label bool_decl
+true = Types.tagged Pair.fst bool_decl
+false = Types.tagged Pair.snd bool_decl
 
 # A Nat is a Scott numeral: zero picks the first case, succ m applies the
 # second to m. Its guard admits fst and that application with m a Nat; at a
 # pair of types B, S it gives B, if S at Nat gives B.
-nat = fix $ \nat \_ △ (\f f
-  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ (Types.label nat)))))
+nat_decl = fix $ \d \_ △ (\f f
+  (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ (Types.label d)))))
   (\n \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s (Types.label n))))
   "Nat")
-zero = Types.tagged Pair.fst nat
-succ = \m Types.tagged (△ (△ Pair.snd) (△ △ m)) nat
+nat = Types.label nat_decl
+zero = Types.tagged Pair.fst nat_decl
+succ = \m Types.tagged (△ (△ Pair.snd) (△ △ m)) nat_decl
 
 not = \b b (△ false true)
 and = \a \b a (△ b false)
@@ -49,39 +51,36 @@ true (△ zero (succ zero))
 pred (succ (succ zero))
 # = 1
 
-# Their types. A type applied to a type is Types.tp, under △.
+# Their types.
 _to_string = Types.to_string
-_b = Types.label bool
-_n = Types.label nat
-_at = \f \u triage △ (\t Types.tp t u) (\_ \_ △) f
 Types.infer true
 # = 5DF6 Bool
 Types.infer (succ zero)
 # = 999F Nat
 # The guards refuse other carriers: succ of a Bool is no Nat.
-Types.infer (Types.tagged id bool)
+Types.infer (Types.tagged id bool_decl)
 # = refused
 Types.infer (succ true)
 # = refused
 # If-then-else: Bool at Nat, Nat is Nat; at Nat, Bool it is refused.
-Types.tp _b (△ _n _n)
+Types.tp bool (△ nat nat)
 # = 999F Nat
-Types.tp _b (△ _n _b)
+Types.tp bool (△ nat bool)
 # = refused
 Types.infer (false (△ false true))
 # = 5DF6 Bool
 # not : Bool → Bool, and and, or : Bool → Bool → Bool.
-_at (Types.infer not) _b
+Types.at not [bool]
 # = 5DF6 Bool
-_at (_at (Types.infer and) _b) _b
+Types.at and [bool; bool]
 # = 5DF6 Bool
-_at (_at (Types.infer or) _b) _b
+Types.at or [bool; bool]
 # = 5DF6 Bool
 # is_zero : Nat → Bool, pred : Nat → Nat.
-_at (Types.infer is_zero) _n
+Types.at is_zero [nat]
 # = 5DF6 Bool
-_at (Types.infer pred) _n
+Types.at pred [nat]
 # = 999F Nat
 # Cases of different types are refused, as in the paper.
-Types.tp (\b b (△ 0 1)) _b
+Types.at (\b b (△ 0 1)) [bool]
 # = refused
