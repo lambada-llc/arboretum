@@ -16,8 +16,12 @@ Types.infer (lam Typed.not Typed.bool Typed.bool)
 # = D3F6 Bool → Bool
 Types.infer (lam Typed.is_zero Typed.nat Typed.bool)
 # = 0950 Nat → Bool
+Types.infer (lam Typed.pred Typed.nat Typed.nat)
+# = FB7A Nat → Nat
 # A program that does not do what its type says is refused.
 Types.infer (lam Typed.not Typed.nat Typed.bool)
+# = refused
+Types.infer (lam Typed.pred Typed.nat Typed.bool)
 # = refused
 # Applied to the domain it gives the codomain; to anything else, nothing.
 Types.tp (fun Typed.bool Typed.bool) Typed.bool

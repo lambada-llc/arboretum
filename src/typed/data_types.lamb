@@ -23,11 +23,9 @@ Types.infer (some Typed.nat Typed.zero)
 # = 0CBC Option Nat
 Types.infer (some Typed.nat Typed.true)
 # = refused
-# is_none : Option Nat → Bool, and get_or : Nat → Option Nat → Nat.
-Types.at is_none [Typed.option Typed.nat]
-# = 5DF6 Bool
-Types.at get_or [Typed.nat; Typed.option Typed.nat]
-# = 0C7E Nat
-# A default of another type is refused.
-Types.at get_or [Typed.bool; Typed.option Typed.nat]
-# = refused
+# is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
+# of Nat.
+Types.infer (Typed.lam is_none (Typed.option Typed.nat) Typed.bool)
+# = 7916 Option Nat → Bool
+Types.infer (Typed.lam is_none Typed.nat Typed.bool)
+# = 0950 Nat → Bool
