@@ -1,0 +1,37 @@
+# Function types as the paper declares them (functions.v): Fun A B is a label
+# whose guard admits a program F exactly when F at A gives B, and which at A
+# gives B. A lambda program tagged with it has Fun A B as its type, so its
+# type says what it does rather than how. fun A B is the type, fun_decl A B
+# its declaration.
+fun_decl = \a \b \_ △ (\f f
+  (\v equal (Types.tp v a) (△ b))
+  (\_ \_ \x Bool.match △ (△ b) (equal x a))
+  (List.concat_list [Types.show a; " → "; Types.show b]))
+fun = \a \b Types.label (fun_decl a b)
+lam = \f \a \b Types.tagged f (fun_decl a b)
+
+_to_string = Types.to_string
+# Typed with their declared types, once the guard has checked them.
+Types.infer (lam Typed.not Typed.bool Typed.bool)
+# = D3F6 Bool → Bool
+Types.infer (lam Typed.is_zero Typed.nat Typed.bool)
+# = 040B Nat → Bool
+Types.infer (lam Typed.pred Typed.nat Typed.nat)
+# = 5FA9 Nat → Nat
+# If-then-else: choosing between two Nats is Bool → Nat; between a Nat and a
+# Bool it is refused, whatever the codomain.
+Types.infer (lam (\b b (△ Typed.zero (Typed.succ Typed.zero))) Typed.bool Typed.nat)
+# = 2FA3 Bool → Nat
+Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.nat)
+# = refused
+Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool)
+# = refused
+# A program that does not do what its type says is refused.
+Types.infer (lam Typed.not Typed.nat Typed.bool)
+# = refused
+Types.infer (lam Typed.pred Typed.nat Typed.bool)
+# = refused
+# It computes as the program does.
+_to_string = Typed.to_string
+lam Typed.not Typed.bool Typed.bool Typed.true
+# = false
