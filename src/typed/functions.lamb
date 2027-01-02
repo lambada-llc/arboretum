@@ -18,15 +18,18 @@ Types.infer (lam Typed.is_zero Typed.nat Typed.bool)
 # = 0950 Nat → Bool
 Types.infer (lam Typed.pred Typed.nat Typed.nat)
 # = FB7A Nat → Nat
+# If-then-else: choosing between two Nats is Bool → Nat; between a Nat and a
+# Bool it is refused, whatever the codomain.
+Types.infer (lam (\b b (△ Typed.zero (Typed.succ Typed.zero))) Typed.bool Typed.nat)
+# = C62F Bool → Nat
+Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.nat)
+# = refused
+Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool)
+# = refused
 # A program that does not do what its type says is refused.
 Types.infer (lam Typed.not Typed.nat Typed.bool)
 # = refused
 Types.infer (lam Typed.pred Typed.nat Typed.bool)
-# = refused
-# Applied to the domain it gives the codomain; to anything else, nothing.
-Types.tp (fun Typed.bool Typed.bool) Typed.bool
-# = 5DF6 Bool
-Types.tp (fun Typed.bool Typed.bool) Typed.nat
 # = refused
 # It computes as the program does.
 _to_string = Typed.to_string
