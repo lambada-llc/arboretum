@@ -9,26 +9,31 @@
 bool_decl = \_ △ (\f f
   (\v Bool.or (equal v Pair.fst) (equal v Pair.snd))
   (\_ \_ triage △ (\_ △) (\a \c Bool.match △ (△ a) (equal a c)))
-  "Bool")
+  "Bool"
+  (\b b (△ "true" "false")))
 bool = Types.label bool_decl
 true = Types.tagged Pair.fst bool_decl
 false = Types.tagged Pair.snd bool_decl
 
 # Option A, as the paper declares it in data_types.v: its guard admits fst,
 # the carrier of none, and snd applied to a value of type A, the carrier of
-# some; at a pair of types B, S it gives B, if S at A gives B. Named by the
-# caller, so that Nat, an Option of itself, can be named Nat.
-option_decl_named = \name \a \_ △ (\f f
+# some; at a pair of types B, S it gives B, if S at A gives B. Named and
+# written by the caller, so that Nat, an Option of itself, can be Nat.
+option_decl_as = \name \text \a \_ △ (\f f
   (\v Bool.or (equal v Pair.fst) (equal v (△ (△ Pair.snd) (△ △ a))))
   (\_ \tp triage △ (\_ △) (\b \s triage △ (\r Bool.match △ (△ b) (equal r b)) (\_ \_ △) (tp s a)))
-  name)
-option_decl = \a option_decl_named (List.concat "Option " (Types.show a)) a
+  name text)
+option_decl = \a option_decl_as
+  (List.concat "Option " (Types.show a))
+  (\o o (△ "none" (\x List.concat "some " (Types.show_at a x))))
+  a
 option = \a Types.label (option_decl a)
 
 # A Nat is a Scott numeral: zero picks the first case, succ m applies the
 # second to m. That is an Option of Nat, which is how the paper's declaration
-# of Nat reads too.
-nat_decl = fix $ \d option_decl_named "Nat" (Types.label d)
+# of Nat reads too. It is written as a number.
+to_nat = fix $ \to_nat \n n (△ 0 (\m Nat.succ (to_nat m)))
+nat_decl = fix $ \d option_decl_as "Nat" (\n Nat.to_string (to_nat n)) (Types.label d)
 nat = Types.label nat_decl
 zero = Types.tagged Pair.fst nat_decl
 succ = \m Types.tagged (△ (△ Pair.snd) (△ △ m)) nat_decl
@@ -39,34 +44,23 @@ or = \a \b a (△ true b)
 is_zero = \n n (△ true (\_ false))
 pred = \n n (△ zero id)
 
-# As text and as a plain number, by the same eliminators.
-to_string = \b b (△ "true" "false")
-to_nat = fix $ \to_nat \n n (△ 0 (\m Nat.succ (to_nat m)))
 
-# They compute.
-_to_string = to_string
+# They compute, and are typed: each result is shown with its type.
+_to_string = Types.show_typed
 not true
-# = false
+# = false : Bool
 and true false
-# = false
+# = false : Bool
 or false true
-# = true
+# = true : Bool
 is_zero (succ zero)
-# = false
-_to_string = \n Nat.to_string (to_nat n)
+# = false : Bool
 true (△ zero (succ zero))
-# = 0
+# = 0 : Nat
 pred (succ (succ zero))
-# = 1
-
-# Their types.
-_to_string = Types.to_string
-Types.infer true
-# = Bool
-Types.infer (succ zero)
-# = Nat
+# = 1 : Nat
 # The guards refuse other carriers: succ of a Bool is no Nat.
-Types.infer (Types.tagged id bool_decl)
-# = refused
-Types.infer (succ true)
-# = refused
+Types.tagged id bool_decl
+# = (△ (△ (△ △ (△ (△ (△ △)) △))) Bool) : refused
+succ true
+# = #2122 : refused

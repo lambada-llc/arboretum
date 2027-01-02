@@ -6,8 +6,8 @@
 #
 # Where this differs from the paper, without changing what it does:
 # - A label carries its declaration: in label n, n given tp is △ D, D the pair
-#   (\f f guard elim name), or △ for none; name is how
-#   the type is printed. The paper's labels are names, looked up
+#   (\f f guard elim name text), or △ for none; name is how
+#   the type is printed, text how its values are. The paper's labels are names, looked up
 #   in an ontology passed to infer and tp; here there is no ontology, so
 #   nothing global grows as types are declared, and a value brings the
 #   declarations of its types with it. (The paper's rules with the ontology
@@ -48,7 +48,7 @@ tp = fix $ \tp \f \u triage
         u) (equal (get_label u) △) u)
       x) (plain x) x)
     f)
-  (\n \_ triage △ (\d d (\_ \e \_ e) n tp u) (\_ \_ △) (n tp))
+  (\n \_ triage △ (\d d (\_ \e \_ \_ e) n tp u) (\_ \_ △) (n tp))
   (\_ \_ \_ △)
   (get_label f) f
 
@@ -58,13 +58,13 @@ infer = fix $ \infer \t triage
   (\u1 \u2 triage
     (\u1 triage (\_ △) (\v1 \u2 triage △ (\v2 tp (△ v1) v2) (\_ \_ △) (infer u2)) (\_ \_ \_ △) (infer u1) u2)
     (\p \_ triage △ (\_ △) (\f \n triage △ (\v triage △ (\d
-        Bool.match △ (△ (label n)) (equal (d (\g \_ \_ g) v) (△ △))) (\_ \_ △) (n tp)) (\_ \_ △) (infer f)) p)
+        Bool.match △ (△ (label n)) (equal (d (\g \_ \_ \_ g) v) (△ △))) (\_ \_ △) (n tp)) (\_ \_ △) (infer f)) p)
     (\_ \_ \_ △)
     (get_tagged t) u1)
   t
 
 # △ name at a label whose declaration names it, △ elsewhere.
-name_of = \t triage △ (\n triage △ (\d △ (d (\_ \_ \s s))) (\_ \_ △) (n tp)) (\_ \_ △) (get_label t)
+name_of = \t triage △ (\n triage △ (\d △ (d (\_ \_ \s \_ s))) (\_ \_ △) (n tp)) (\_ \_ △) (get_label t)
 
 # △ m when t has at most n nodes, m being what is left of n, △ otherwise; a
 # part p with stop p a stem counts as one node. t comes first: a partial
@@ -109,6 +109,21 @@ show = \t triage
 # What infer returns: △ T for the type T, △ for a refusal.
 to_string = triage "refused" show (\_ \_ "(not a result)")
 
+# v as a value of type u: as u's declaration writes its values, else as show
+# writes any tree.
+show_at = \u \v triage
+  (\v show v)
+  (\n \v triage (\v show v) (\d \v d (\_ \_ \_ \t t) v) (\_ \_ \_ △) (n tp) v)
+  (\_ \_ \_ △)
+  (get_label u) v
+
+# v and its type, as "v : T".
+show_typed = \v triage
+  (\v List.concat (show v) " : refused")
+  (\u \v List.concat_list [show_at u v; " : "; show u])
+  (\_ \_ \_ △)
+  (infer v) v
+
 # A definition's type, as the build writes it below the definition. Inference
 # walks a tree node by node, shared parts once per use, so a tree of more than
 # 10,000 nodes is left untyped rather than left to take minutes.
@@ -126,7 +141,7 @@ infer Lambada.compile
 
 # A declared type: its guard admits the two booleans, and it can't be applied.
 # A value tagged with it has its label as type, and so does id applied to one.
-_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △) "Bool")
+_bool = \_ △ (\f f (\v Bool.or (equal v false) (equal v true)) (\_ \_ \_ △) "Bool" show)
 infer (tagged true _bool)
 # = Bool
 infer (tagged 7 _bool)
