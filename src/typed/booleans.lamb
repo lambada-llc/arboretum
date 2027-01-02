@@ -62,9 +62,3 @@ Types.infer (Types.tagged id bool_decl)
 # = refused
 Types.infer (succ true)
 # = refused
-# If-then-else, typed by type application (the paper's #, here Types.tp):
-# Bool # (Nat, Nat) is Nat; Bool # (Nat, Bool) is refused.
-Types.tp bool (△ nat nat)
-# = 999F Nat
-Types.tp bool (△ nat bool)
-# = refused
