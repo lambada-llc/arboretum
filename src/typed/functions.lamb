@@ -9,9 +9,10 @@ fun_decl = \a \b \_ △ (\f f
   (List.concat_list [Types.show a; " → "; Types.show b]))
 fun = \a \b Types.label (fun_decl a b)
 lam = \f \a \b Types.tagged f (fun_decl a b)
-# lam f A with the codomain inferred: B is what f's type at A gives. Not in the
+# fn A f is lam f A B with the codomain inferred, the domain first as in
+# \x:A. body: B is what f's type at A gives. Not in the
 # paper, which always states B; a refused f gets no B the guard admits.
-fn = \f \a lam f a (triage △ (\t triage △ id (\_ \_ △) (Types.tp t a)) (\_ \_ △) (Types.infer f))
+fn = \a \f lam f a (triage △ (\t triage △ id (\_ \_ △) (Types.tp t a)) (\_ \_ △) (Types.infer f))
 
 _to_string = Types.to_string
 # Typed with their declared types, once the guard has checked them.
@@ -30,15 +31,15 @@ Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.nat)
 Types.infer (lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool)
 # = refused
 # fn infers the codomain.
-Types.infer (fn Typed.not Typed.bool)
+Types.infer (fn Typed.bool Typed.not)
 # = D3F6 Bool → Bool
-Types.infer (fn Typed.pred Typed.nat)
+Types.infer (fn Typed.nat Typed.pred)
 # = FB7A Nat → Nat
-Types.infer (fn (\b b (△ Typed.zero (Typed.succ Typed.zero))) Typed.bool)
+Types.infer (fn Typed.bool (\b b (△ Typed.zero (Typed.succ Typed.zero))))
 # = C62F Bool → Nat
-Types.infer (fn (\b b (△ Typed.zero Typed.true)) Typed.bool)
+Types.infer (fn Typed.bool (\b b (△ Typed.zero Typed.true)))
 # = refused
-Types.infer (fn Typed.not Typed.nat)
+Types.infer (fn Typed.nat Typed.not)
 # = refused
 # A program that does not do what its type says is refused.
 Types.infer (lam Typed.not Typed.nat Typed.bool)

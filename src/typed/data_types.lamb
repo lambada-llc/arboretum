@@ -25,12 +25,12 @@ Types.infer (some Typed.nat Typed.true)
 # = refused
 # is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
 # of Nat.
-Types.infer (Typed.fn is_none (Typed.option Typed.nat))
+Types.infer (Typed.fn (Typed.option Typed.nat) is_none)
 # = 7916 Option Nat → Bool
-Types.infer (Typed.fn is_none Typed.nat)
+Types.infer (Typed.fn Typed.nat is_none)
 # = 0950 Nat → Bool
 # get_or with a default of Nat: Option Nat → Nat; with a Bool it is refused.
-Types.infer (Typed.fn (get_or Typed.zero) (Typed.option Typed.nat))
+Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.zero))
 # = 6B4F Option Nat → Nat
-Types.infer (Typed.fn (get_or Typed.true) (Typed.option Typed.nat))
+Types.infer (Typed.fn (Typed.option Typed.nat) (get_or Typed.true))
 # = refused
