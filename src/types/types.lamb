@@ -14,7 +14,7 @@
 #   \n n are these.)
 # - Written as plain LambAda, not star-abstracted from the Rocq terms, so the
 #   trees differ; the behaviour is checked to agree, symbol by symbol.
-# - Typed.fn f A is the paper's lam f A B with B inferred, as f at A.
+# - Typed.fn A f is the paper's lam f A B with B inferred, as f at A.
 
 # A label names a type; a tag marks f as a value of the type named n.
 label = \n △ (△ (△ △)) (△ △ n)
