@@ -7,7 +7,7 @@ fun_decl = \a \b \_ △ (\f f
   (\v equal (Types.tp v a) (△ b))
   (\_ \_ \x Bool.match △ (△ b) (equal x a))
   (List.concat_list [Types.show a; " → "; Types.show b])
-  (\f List.concat "λ" (Types.hex f)))
+  Types.show)
 fun = \a \b Types.label (fun_decl a b)
 lam = \f \a \b Types.tagged f (fun_decl a b)
 # fn A f is lam f A B with the codomain inferred, the domain first as in
@@ -18,35 +18,35 @@ fn = \a \f lam f a (triage △ (\t triage △ id (\_ \_ △) (Types.tp t a)) (\_
 _to_string = Types.show_typed
 # Typed with their declared types, once the guard has checked them.
 lam Typed.not Typed.bool Typed.bool
-# = λA205 : Bool → Bool
+# = △4BF7 : Bool → Bool
 lam Typed.is_zero Typed.nat Typed.bool
-# = λ86AA : Nat → Bool
+# = △309C : Nat → Bool
 lam Typed.pred Typed.nat Typed.nat
-# = λ9E32 : Nat → Nat
+# = △4824 : Nat → Nat
 # If-then-else: choosing between two Nats is Bool → Nat; between a Nat and a
 # Bool it is refused, whatever the codomain.
 lam (\b b (△ Typed.zero (Typed.succ Typed.zero))) Typed.bool Typed.nat
-# = λ6587 : Bool → Nat
+# = △0F79 : Bool → Nat
 lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.nat
-# = △C922 : refused
+# = △7314 : refused
 lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool
-# = △C622 : refused
+# = △7014 : refused
 # fn infers the codomain.
 fn Typed.bool Typed.not
-# = λA205 : Bool → Bool
+# = △4BF7 : Bool → Bool
 fn Typed.nat Typed.pred
-# = λ9E32 : Nat → Nat
+# = △4824 : Nat → Nat
 fn Typed.bool (\b b (△ Typed.zero (Typed.succ Typed.zero)))
-# = λ6587 : Bool → Nat
+# = △0F79 : Bool → Nat
 fn Typed.bool (\b b (△ Typed.zero Typed.true))
-# = △6DF6 : refused
+# = △17E8 : refused
 fn Typed.nat Typed.not
-# = △7418 : refused
+# = △1E0A : refused
 # A program that does not do what its type says is refused.
 lam Typed.not Typed.nat Typed.bool
-# = △CC44 : refused
+# = △7636 : refused
 lam Typed.pred Typed.nat Typed.bool
-# = △9B32 : refused
+# = △4524 : refused
 # It computes as the program does.
 lam Typed.not Typed.bool Typed.bool Typed.true
 # = false : Bool

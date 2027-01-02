@@ -28,11 +28,11 @@ none Nat.add
 # is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
 # of Nat.
 Typed.fn (Typed.option Typed.nat) is_none
-# = λ5A9B : Option Nat → Bool
+# = △048D : Option Nat → Bool
 Typed.fn Typed.nat is_none
-# = λ86AA : Nat → Bool
+# = △309C : Nat → Bool
 # get_or with a default of Nat: Option Nat → Nat; with a Bool it is refused.
 Typed.fn (Typed.option Typed.nat) (get_or Typed.zero)
-# = λ7223 : Option Nat → Nat
+# = △1C15 : Option Nat → Nat
 Typed.fn (Typed.option Typed.nat) (get_or Typed.true)
-# = △E812 : refused
+# = △9204 : refused
