@@ -18,21 +18,21 @@ none Typed.nat
 some Typed.nat Typed.zero
 # = some 0 : Option Nat
 some Typed.nat Typed.true
-# = #2D54 : refused
+# = △2D54 : refused
 # A parameter with no name prints as a tree when it is small, as a hash when
 # it is not.
 none △
 # = none : Option △
 none Nat.add
-# = none : Option #FC19
+# = none : Option △FC19
 # is_none : Option Nat → Bool, and also Nat → Bool, since a Nat is an Option
 # of Nat.
 Typed.fn (Typed.option Typed.nat) is_none
-# = λ : Option Nat → Bool
+# = λ5A9B : Option Nat → Bool
 Typed.fn Typed.nat is_none
-# = λ : Nat → Bool
+# = λ86AA : Nat → Bool
 # get_or with a default of Nat: Option Nat → Nat; with a Bool it is refused.
 Typed.fn (Typed.option Typed.nat) (get_or Typed.zero)
-# = λ : Option Nat → Nat
+# = λ7223 : Option Nat → Nat
 Typed.fn (Typed.option Typed.nat) (get_or Typed.true)
-# = #4EBE : refused
+# = △E812 : refused

@@ -63,4 +63,4 @@ pred (succ (succ zero))
 Types.tagged id bool_decl
 # = (△ (△ (△ △ (△ (△ (△ △)) △))) Bool) : refused
 succ true
-# = #2122 : refused
+# = △2122 : refused

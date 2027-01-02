@@ -92,16 +92,19 @@ show_all = fix $ \self \t triage
   (\_ \_ \_ △)
   (name_of t) t
 
-# A 16-bit hash of a tree: two types shown as the same # are the same type
+# A 16-bit hash of a tree: two types shown as the same hash are the same type
 # but for a collision.
 hash = let (\x \y Nat.mod (Nat.add (Nat.mul x 257) y) 65521) $ \mix
   fix $ \self \t triage 1 (\a mix 2 (self a)) (\a \b mix (mix 3 (self a)) (self b)) t
 
+# The hash as four hex digits.
+hex = \t List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t
+
 # A type as text: in △ notation, with a named label as its name, when that
-# takes at most 16 nodes, a name counting as one; otherwise # and its hash.
+# takes at most 16 nodes, a name counting as one; otherwise △ and its hash.
 # A name is how a declaration that builds on other types writes theirs.
 show = \t triage
-  (\t List.concat "#" $ List.drop 1 $ Nat.to_hex $ Nat.add 65536 $ hash t)
+  (\t List.concat "△" (hex t))
   (\_ \t show_all t)
   (\_ \_ \_ △)
   (within_by name_of t 16) t
@@ -135,7 +138,7 @@ infer id
 infer Bool.not
 # = (△ (△ (△ △) (△ △ △)) △)
 infer Nat.add
-# = #FC19
+# = △FC19
 infer Lambada.compile
 # = refused
 

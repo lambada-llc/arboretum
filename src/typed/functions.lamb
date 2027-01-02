@@ -7,7 +7,7 @@ fun_decl = \a \b \_ △ (\f f
   (\v equal (Types.tp v a) (△ b))
   (\_ \_ \x Bool.match △ (△ b) (equal x a))
   (List.concat_list [Types.show a; " → "; Types.show b])
-  (\_ "λ"))
+  (\f List.concat "λ" (Types.hex f)))
 fun = \a \b Types.label (fun_decl a b)
 lam = \f \a \b Types.tagged f (fun_decl a b)
 # fn A f is lam f A B with the codomain inferred, the domain first as in
@@ -18,35 +18,35 @@ fn = \a \f lam f a (triage △ (\t triage △ id (\_ \_ △) (Types.tp t a)) (\_
 _to_string = Types.show_typed
 # Typed with their declared types, once the guard has checked them.
 lam Typed.not Typed.bool Typed.bool
-# = λ : Bool → Bool
+# = λA205 : Bool → Bool
 lam Typed.is_zero Typed.nat Typed.bool
-# = λ : Nat → Bool
+# = λ86AA : Nat → Bool
 lam Typed.pred Typed.nat Typed.nat
-# = λ : Nat → Nat
+# = λ9E32 : Nat → Nat
 # If-then-else: choosing between two Nats is Bool → Nat; between a Nat and a
 # Bool it is refused, whatever the codomain.
 lam (\b b (△ Typed.zero (Typed.succ Typed.zero))) Typed.bool Typed.nat
-# = λ : Bool → Nat
+# = λ6587 : Bool → Nat
 lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.nat
-# = #2FCE : refused
+# = △C922 : refused
 lam (\b b (△ Typed.zero Typed.true)) Typed.bool Typed.bool
-# = #2CCE : refused
+# = △C622 : refused
 # fn infers the codomain.
 fn Typed.bool Typed.not
-# = λ : Bool → Bool
+# = λA205 : Bool → Bool
 fn Typed.nat Typed.pred
-# = λ : Nat → Nat
+# = λ9E32 : Nat → Nat
 fn Typed.bool (\b b (△ Typed.zero (Typed.succ Typed.zero)))
-# = λ : Bool → Nat
+# = λ6587 : Bool → Nat
 fn Typed.bool (\b b (△ Typed.zero Typed.true))
-# = #D493 : refused
+# = △6DF6 : refused
 fn Typed.nat Typed.not
-# = #DAB5 : refused
+# = △7418 : refused
 # A program that does not do what its type says is refused.
 lam Typed.not Typed.nat Typed.bool
-# = #32F0 : refused
+# = △CC44 : refused
 lam Typed.pred Typed.nat Typed.bool
-# = #01DE : refused
+# = △9B32 : refused
 # It computes as the program does.
 lam Typed.not Typed.bool Typed.bool Typed.true
 # = false : Bool
