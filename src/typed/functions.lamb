@@ -1,32 +1,30 @@
 # Function types as the paper declares them (functions.v): Fun A B is a label
 # whose guard admits a program F exactly when F at A gives B, and which at A
 # gives B. A lambda program tagged with it has Fun A B as its type, so its
-# type says what it does rather than how.
-fun = \a \b \_ △ (\f f
+# type says what it does rather than how. fun A B is the type, fun_decl A B
+# its declaration.
+fun_decl = \a \b \_ △ (\f f
   (\v equal (Types.tp v a) (△ b))
   (\_ \_ \x Bool.match △ (△ b) (equal x a))
   (List.concat_list [Types.show a; " → "; Types.show b]))
-lam = \f \a \b Types.tagged f (fun a b)
+fun = \a \b Types.label (fun_decl a b)
+lam = \f \a \b Types.tagged f (fun_decl a b)
 
 _to_string = Types.to_string
-_b = Types.label Typed.bool
-_n = Types.label Typed.nat
-_not = lam Typed.not _b _b
-_is_zero = lam Typed.is_zero _n _b
 # Typed with their declared types, once the guard has checked them.
-Types.infer _not
+Types.infer (lam Typed.not Typed.bool Typed.bool)
 # = D3F6 Bool → Bool
-Types.infer _is_zero
+Types.infer (lam Typed.is_zero Typed.nat Typed.bool)
 # = 040B Nat → Bool
 # A program that does not do what its type says is refused.
-Types.infer (lam Typed.not _n _b)
+Types.infer (lam Typed.not Typed.nat Typed.bool)
 # = refused
 # Applied to the domain it gives the codomain; to anything else, nothing.
-Types.tp (Types.label (fun _b _b)) _b
+Types.tp (fun Typed.bool Typed.bool) Typed.bool
 # = 5DF6 Bool
-Types.tp (Types.label (fun _b _b)) _n
+Types.tp (fun Typed.bool Typed.bool) Typed.nat
 # = refused
 # It computes as the program does.
 _to_string = Typed.to_string
-_not Typed.true
+lam Typed.not Typed.bool Typed.bool Typed.true
 # = false
